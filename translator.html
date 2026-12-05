@@ -188,7 +188,7 @@
       transform: rotate(180deg);
     }
   
-    .translation-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+    .translation-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px;flex-wrap:wrap}
     .translation-actions button{border:1px solid var(--br);background:var(--bg);color:var(--txt);border-radius:9px;padding:8px 13px;font:inherit;font-size:13px;cursor:pointer}
     .translation-actions button:disabled{opacity:.45;cursor:not-allowed}
     .translation-actions button.primary{background:linear-gradient(120deg,var(--a),var(--a2));border-color:transparent;color:#fff}
@@ -522,14 +522,15 @@
     const speakButton = document.getElementById("speakTranslationBtn");
     const stopButton = document.getElementById("stopTranslationBtn");
     const SPEECH_LOCALES = {
-      English:"en-US", Spanish:"es-ES", "Mandarin Chinese":"zh-CN", French:"fr-FR", Arabic:"ar", Hindi:"hi-IN",
-      Portuguese:"pt-PT", Russian:"ru-RU", German:"de-DE", Japanese:"ja-JP", Italian:"it-IT", Dutch:"nl-NL",
-      Polish:"pl-PL", Swedish:"sv-SE", Norwegian:"nb-NO", Danish:"da-DK", Finnish:"fi-FI", Greek:"el-GR",
-      Czech:"cs-CZ", Romanian:"ro-RO", Hungarian:"hu-HU", Slovak:"sk-SK", Bulgarian:"bg-BG", Croatian:"hr-HR",
-      Serbian:"sr-RS", Ukrainian:"uk-UA", Catalan:"ca-ES", Lithuanian:"lt-LT", Latvian:"lv-LV", Estonian:"et-EE",
-      Slovenian:"sl-SI", Albanian:"sq-AL", Macedonian:"mk-MK", Maltese:"mt-MT", Welsh:"cy-GB", Irish:"ga-IE",
-      Korean:"ko-KR", Vietnamese:"vi-VN", Thai:"th-TH", Indonesian:"id-ID", Malay:"ms-MY", Filipino:"fil-PH",
-      Bengali:"bn-BD", Urdu:"ur-PK", Punjabi:"pa-IN"
+      English:"en-US", Spanish:"es-ES", "Mandarin Chinese":"zh-CN", French:"fr-FR", Arabic:"ar",
+      Hindi:"hi-IN", Portuguese:"pt-PT", Russian:"ru-RU", German:"de-DE", Japanese:"ja-JP",
+      Italian:"it-IT", Dutch:"nl-NL", Polish:"pl-PL", Swedish:"sv-SE", Norwegian:"nb-NO",
+      Danish:"da-DK", Finnish:"fi-FI", Greek:"el-GR", Czech:"cs-CZ", Romanian:"ro-RO",
+      Hungarian:"hu-HU", Slovak:"sk-SK", Bulgarian:"bg-BG", Croatian:"hr-HR", Serbian:"sr-RS",
+      Ukrainian:"uk-UA", Catalan:"ca-ES", Lithuanian:"lt-LT", Latvian:"lv-LV", Estonian:"et-EE",
+      Slovenian:"sl-SI", Albanian:"sq-AL", Macedonian:"mk-MK", Maltese:"mt-MT", Welsh:"cy-GB",
+      Irish:"ga-IE", Korean:"ko-KR", Vietnamese:"vi-VN", Thai:"th-TH", Indonesian:"id-ID",
+      Malay:"ms-MY", Filipino:"fil-PH", Bengali:"bn-BD", Urdu:"ur-PK", Punjabi:"pa-IN"
     };
 
     function stopTranslationSpeech(){

@@ -32,6 +32,7 @@
   let currentRange = "6mo";
   let chartInstance = null;
   let searchDebounce = null;
+  let loadSequence = 0;
 
   const PREF_SYMBOL_KEY = "stocksSymbol";
   const PREF_RANGE_KEY = "stocksRange";
@@ -245,11 +246,15 @@
   async function loadSymbol(symbol, range, silent = false) {
     currentSymbol = symbol.toUpperCase();
     currentRange = range || currentRange;
+    const requestId = ++loadSequence;
     if (!silent) setLoading(true);
+    const refreshButton = document.getElementById("stocksRefreshBtn");
+    if (refreshButton) refreshButton.disabled = true;
     setActiveWatchlistChip(currentSymbol);
     setActiveRangeBtn(currentRange);
     try {
       const data = await fetchStock(currentSymbol, currentRange);
+      if (requestId !== loadSequence) return;
       renderQuote(data);
       const updatedAt = document.getElementById("stocksUpdatedAt");
       if (updatedAt) updatedAt.textContent = "Updated " + new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}) + " · refreshes every minute";
@@ -266,7 +271,15 @@
       url.searchParams.set("symbol", currentSymbol);
       window.history.replaceState({}, "", url);
     } catch (err) {
-      setError(`Couldn't load data for "${currentSymbol}". ${err.message || ""}`.trim());
+      if (requestId !== loadSequence) return;
+      if (silent && els.grid.classList.contains("visible")) {
+        const updatedAt = document.getElementById("stocksUpdatedAt");
+        if (updatedAt) updatedAt.textContent = "Refresh failed · showing the last available data";
+      } else {
+        setError("Could not load data for " + currentSymbol + ". " + (err.message || ""));
+      }
+    } finally {
+      if (requestId === loadSequence && refreshButton) refreshButton.disabled = false;
     }
   }
 
@@ -325,14 +338,16 @@
     if (!e.target.closest(".stocks-search")) els.searchResults.classList.remove("open");
   });
 
-  // --- init ---
-  const urlSymbol = new URLSearchParams(window.location.search).get("symbol");
-  const initialSymbol = urlSymbol || localStorage.getItem(PREF_SYMBOL_KEY) || "AAPL";
-  const initialRange = localStorage.getItem(PREF_RANGE_KEY) || "6mo";
-  loadSymbol(initialSymbol, initialRange);
+  // Keep the quote current while the page is open.
   const refreshButton = document.getElementById("stocksRefreshBtn");
   if (refreshButton) refreshButton.addEventListener("click", () => loadSymbol(currentSymbol, currentRange, true));
   setInterval(() => {
     if (!document.hidden) loadSymbol(currentSymbol, currentRange, true);
   }, 60000);
+
+  // --- init ---
+  const urlSymbol = new URLSearchParams(window.location.search).get("symbol");
+  const initialSymbol = urlSymbol || localStorage.getItem(PREF_SYMBOL_KEY) || "AAPL";
+  const initialRange = localStorage.getItem(PREF_RANGE_KEY) || "6mo";
+  loadSymbol(initialSymbol, initialRange);
 })();

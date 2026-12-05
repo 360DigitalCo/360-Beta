@@ -107,8 +107,8 @@
 <button class="watchlist-chip" data-symbol="TSLA">TSLA</button>
 <button class="watchlist-chip" data-symbol="SPY">SPY</button>
 </div>
-<p class="stocks-intro">Latest available market data for the companies and funds you follow. Quotes refresh automatically while this page is open.</p>
-<div class="stocks-refresh-row"><span id="stocksUpdatedAt">Latest available market data</span><button id="stocksRefreshBtn" type="button">Refresh</button></div>
+<p class="stocks-intro">The latest available market data for the companies and funds you follow. Quotes refresh automatically while this page is open.</p>
+<div class="stocks-refresh-row"><span id="stocksUpdatedAt">Market data may be delayed</span><button id="stocksRefreshBtn" type="button">Refresh</button></div>
 <div class="stocks-loading" id="stocksLoading">Loading market data…</div>
 <div class="stocks-error" id="stocksError" style="display:none;"></div>
 <div class="stocks-grid" id="stocksGrid">
@@ -144,7 +144,7 @@
 <!-- RIGHT COLUMN -->
 <div>
 <div class="s-card" style="margin-bottom:20px;">
-<div class="s-card-title">Recent Price Trend</div><p class="stocks-card-help">This summary describes recent price movements. It is not a prediction of future performance.</p>
+<div class="s-card-title">Recent Price Trend</div>
 <span class="s-outlook-badge neutral" id="outlookBadge">—</span>
 <div class="s-gauge-row">
 <span class="s-gauge-label">Bear</span>
@@ -153,15 +153,12 @@
 </div>
 <ul class="s-signals" id="signalsList"></ul>
 <div class="s-disclaimer">
-<strong>Not financial advice.</strong> This "outlook" is a plain read of common technical indicators
-            (moving averages, RSI, short-term trend slope) — it describes what the recent price action looks like,
-            not a forecast of what will happen next. No model, including this one, can accurately predict future
-            stock prices. Markets are affected by countless unpredictable factors. Always do your own research
-            and consider consulting a licensed financial advisor before making investment decisions.
+<strong>Not financial advice.</strong> This summary is a plain-language read of common technical indicators
+            (moving averages, RSI, short-term trend slope) — it describes recent price activity, not what will happen next. Analyst estimates are opinions that can change and are not guarantees. Markets can move for many reasons, and past performance does not predict future results.
           </div>
 </div>
 <div class="s-card">
-<div class="s-card-title">Analyst Estimates</div><p class="stocks-card-help">These figures summarize analyst opinions and estimates. They can change and are not guarantees.</p>
+<div class="s-card-title">Analyst Estimates</div>
 <div class="s-stats-grid" id="analystGrid"></div>
 </div>
 </div>

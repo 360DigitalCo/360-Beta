@@ -27,13 +27,9 @@
 <meta content="Create shorter, shareable links with the 360 URL Shortener." name="description"/><meta content="index, follow" name="robots"/><meta content="website" property="og:type"/><meta content="360 URL Shortener — Shorten Links" property="og:title"/><meta content="Create shorter, shareable links with the 360 URL Shortener." property="og:description"/><meta content="https://360-search.com/url-shortener.html" property="og:url"/><meta content="360" property="og:site_name"/><meta content="summary" name="twitter:card"/><meta content="360 URL Shortener — Shorten Links" name="twitter:title"/><meta content="Create shorter, shareable links with the 360 URL Shortener." name="twitter:description"/><link href="https://360-search.com/url-shortener.html" rel="canonical"/><link rel="stylesheet" href="/assets/css/mobile-nav.css">
 
 <style>
-.shortener-page{max-width:760px;margin:0 auto;padding:76px 22px 60px}
-.shortener-page h2{margin-bottom:10px}
 .shortener-box{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,.45fr) auto;gap:10px;align-items:center}
-.shortener-box input{min-width:0;width:100%;box-sizing:border-box;padding:13px 14px;border:1px solid var(--br);border-radius:10px;background:var(--bg);color:var(--txt);font:inherit}
-.shortener-box input:focus{outline:2px solid color-mix(in srgb,var(--a) 30%,transparent);border-color:var(--a)}
-.shortener-box button{padding:13px 20px;border:0;border-radius:10px;background:linear-gradient(120deg,var(--a),var(--a2));color:#fff;font:inherit;font-weight:700;cursor:pointer}
-#shortResult{display:none;margin-top:20px;padding:18px;border:1px solid var(--br);border-radius:12px;background:var(--bg)}
+.shortener-box input{min-width:0}
+#shortResult{display:none;margin-top:18px;padding:18px;border:1px solid var(--br);border-radius:12px;background:var(--bg);color:var(--txt)}
 .short-result-layout{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .short-result-copy{min-width:0;flex:1}
 .short-result-label{color:var(--mut);font-size:12px;margin-bottom:5px}
@@ -42,7 +38,7 @@
 .short-result-actions button{border:1px solid var(--br);background:transparent;color:var(--txt);border-radius:8px;padding:8px 13px;font:inherit;cursor:pointer}
 #shortQr{display:flex;align-items:center;justify-content:center;min-width:156px;min-height:156px;padding:8px;background:#fff;border-radius:8px}
 #shortError{display:none;color:#dc2626;font-size:13px;margin-top:12px}
-@media(max-width:650px){.shortener-box{grid-template-columns:1fr}.shortener-box button{width:100%}}
+@media(max-width:650px){.shortener-box{grid-template-columns:1fr}}
 </style>
 
 </head>
@@ -115,9 +111,9 @@
 <div class="shortener-box">
 <input id="shortInput" placeholder="Paste a long URL..." type="url" autocomplete="url"/>
 <input id="aliasInput" placeholder="Custom alias (optional)" type="text" maxlength="40" autocomplete="off"/>
-<button id="shortBtn" type="button">Shorten</button>
+<button id="shortBtn">Shorten</button>
 </div>
-<div id="shortResult"><div class="short-result-layout"><div class="short-result-copy"><div class="short-result-label">Your short link</div><a id="shortUrlText" class="short-result-link" target="_blank" rel="noopener noreferrer"></a><div class="short-result-actions"><button id="copyShortBtn" type="button">Copy link</button><button id="downloadQrBtn" type="button">Save QR code</button></div></div><div id="shortQr" aria-label="QR code for the short link"></div></div></div><div id="shortError" role="alert"></div>
+<div id="shortResult" role="status" aria-live="polite"><div class="short-result-layout"><div class="short-result-copy"><div class="short-result-label">Your short link</div><a id="shortUrlText" class="short-result-link" target="_blank" rel="noopener noreferrer"></a><div class="short-result-actions"><button id="copyShortBtn" type="button">Copy link</button><button id="downloadQrBtn" type="button">Save QR code</button></div></div><div id="shortQr" aria-label="QR code for the short link"></div></div></div><div id="shortError" role="alert"></div>
 </div>
 <audio id="clickSound" preload="auto" src="../click-sound.mp3"></audio>
 <script src="/assets/js/main.js"></script>
@@ -126,7 +122,6 @@
 <script src="/assets/js/gallium.js"></script>
 <script src="/assets/js/cookie.js"></script>
 <script src="/assets/js/cursor.js"></script>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 (() => {
@@ -171,7 +166,7 @@
       currentShortUrl = data.shortUrl;
       link.href = currentShortUrl;
       link.textContent = currentShortUrl;
-      qrBox.innerHTML = "";
+      qrBox.replaceChildren();
       if(window.QRCode){
         new QRCode(qrBox,{text:currentShortUrl,width:156,height:156,correctLevel:QRCode.CorrectLevel.M});
       }else{
@@ -204,15 +199,39 @@
   document.getElementById("downloadQrBtn").addEventListener("click",() => {
     const canvas = qrBox.querySelector("canvas");
     const image = qrBox.querySelector("img");
-    const url = canvas ? canvas.toDataURL("image/png") : image?.src;
-    if(!url) return;
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "360-short-link-qr.png";
-    a.click();
+    const downloadUrl = canvas ? canvas.toDataURL("image/png") : image?.src;
+    if(!downloadUrl) return;
+    const anchor = document.createElement("a");
+    anchor.href = downloadUrl;
+    anchor.download = "360-short-link-qr.png";
+    anchor.click();
   });
 })();
 </script>
+<script>
+(() => {
+      const url    = document.getElementById("shortInput").value.trim();
+      const result = document.getElementById("shortResult");
+      if (!url) { result.style.display="block"; result.textContent="Please enter a URL."; return; }
+      result.style.display = "block";
+      result.textContent = "Shortening...";
+      try {
+        const res = await fetch("https://wiswfpfsjiowtrdyqpxy.supabase.co/functions/v1/smooth-endpoint", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url })
+        });
+        const data = await res.json();
+        if (!data.shortUrl) {
+          result.textContent = "Failed to shorten URL.";
+          return;
+        }
+        const short = data.shortUrl;
+        result.innerHTML = "Short URL: <a href=\"" + short + "\" target=\"_blank\">" + short + "</a><br><button onclick=\"navigator.clipboard.writeText('" + short + "');this.textContent='Copied!'\" style=\"margin-top:8px;padding:6px 14px;border-radius:8px;border:none;background:linear-gradient(110deg,var(--a),var(--a2));color:#050816;font-weight:700;cursor:pointer;\">Copy</button>";
+      } catch { result.textContent = "Failed to shorten URL."; }
+    };
+    document.getElementById("shortInput").addEventListener("keydown", e => { if (e.key==="Enter") document.getElementById("shortBtn").click(); });
+  </script>
 <script src="/assets/js/mobile-nav.js" defer></script>
 </body>
 </html>

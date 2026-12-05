@@ -457,8 +457,8 @@
       .stats-strip { grid-template-columns: repeat(3, 1fr); padding: 14px 16px; }
     }
   
-    .weather-map-forecast{width:min(280px,calc(100vw - 90px));padding:12px 14px;border:1px solid var(--br);border-radius:12px;background:var(--bg);color:var(--txt);box-shadow:0 5px 22px rgba(0,0,0,.18);font-family:inherit}
-    .weather-map-forecast .map-time-heading{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);font-weight:700;margin-bottom:6px}
+    .weather-map-forecast{width:min(270px,calc(100vw - 92px));padding:12px 14px;border:1px solid var(--br);border-radius:12px;background:var(--bg);color:var(--txt);box-shadow:0 5px 22px rgba(0,0,0,.18);font-family:inherit}
+    .weather-map-forecast .map-time-heading{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);font-weight:700;margin-bottom:7px}
     .weather-map-forecast .map-time-main{display:flex;align-items:center;gap:10px}
     .weather-map-forecast .map-time-icon{font-size:29px;line-height:1}
     .weather-map-forecast .map-time-temp{font-size:24px;font-weight:700;line-height:1.1}
@@ -639,6 +639,7 @@
   const WEATHER_PROXY = "https://wiswfpfsjiowtrdyqpxy.supabase.co/functions/v1/weather-proxy";
 
   let map = null, marker = null, mapForecastControl = null, mapForecastControlEl = null;
+  let mapForecastOffset = 0;
   let unit = localStorage.getItem("360_weather_unit") || "C";
   let lastData = null; // store raw meteo data for unit switching
   let lastCity = "";
@@ -716,9 +717,8 @@
 
 
   function renderMapForecastControl(data){
-    if(!map) return;
     const hourly = data.hourly;
-    if(!hourly?.time?.length) return;
+    if(!map || !hourly?.time?.length || !hourly.temperature_2m?.length) return;
 
     if(!mapForecastControl){
       const ForecastControl = L.Control.extend({
@@ -736,10 +736,15 @@
       mapForecastControl.addTo(map);
     }
 
-    const offset = Number(data.utc_offset_seconds || 0);
-    const cityNow = new Date(Date.now() + offset * 1000).toISOString().slice(0,16);
-    let start = hourly.time.findIndex(value => value >= cityNow);
-    if(start < 0) start = 0;
+    const now = new Date();
+    let start = 0;
+    for(let i=0;i<hourly.time.length;i++){
+      const stamp = new Date(hourly.time[i]);
+      if(stamp.getHours() === now.getHours() && stamp.getDate() === now.getDate()){
+        start = i;
+        break;
+      }
+    }
 
     const slider = mapForecastControlEl.querySelector("#mapTimeSlider");
     const icon = mapForecastControlEl.querySelector("#mapTimeIcon");
@@ -747,19 +752,21 @@
     const desc = mapForecastControlEl.querySelector("#mapTimeDesc");
     const label = mapForecastControlEl.querySelector("#mapTimeLabel");
     const rain = mapForecastControlEl.querySelector("#mapTimeRain");
-    const count = Math.min(23, hourly.time.length - start - 1);
-    slider.max = String(Math.max(0,count));
-    slider.value = "0";
+    const count = Math.max(0,Math.min(23,hourly.time.length-start-1));
+    slider.max = String(count);
+    mapForecastOffset = Math.min(mapForecastOffset,count);
+    slider.value = String(mapForecastOffset);
 
     const update = () => {
-      const index = Math.min(start + Number(slider.value), hourly.time.length - 1);
+      mapForecastOffset = Number(slider.value);
+      const index = Math.min(start+mapForecastOffset,hourly.time.length-1);
       const code = hourly.weather_code[index];
       const chance = hourly.precipitation_probability?.[index] ?? 0;
       icon.textContent = WMO_ICON[code] || "🌡️";
       temp.textContent = toDisp(hourly.temperature_2m[index]);
       desc.textContent = WMO_DESC[code] || "Forecast";
-      label.textContent = hourly.time[index].slice(11,16);
-      rain.textContent = chance > 0 ? `Precipitation chance: ${chance}%` : "No measurable rain expected";
+      label.textContent = new Date(hourly.time[index]).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+      rain.textContent = chance > 0 ? "Precipitation chance: " + chance + "%" : "No measurable rain expected";
     };
     slider.oninput = update;
     update();
