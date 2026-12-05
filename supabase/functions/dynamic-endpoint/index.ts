@@ -95,6 +95,10 @@ Deno.serve(async (req: Request) => {
     return reply({ error: "The request body must be valid JSON." }, 400);
   }
 
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return reply({ error: "The request body must be a JSON object." }, 400);
+  }
+
   const text = typeof body.text === "string" ? body.text : "";
   const to = typeof body.to === "string" ? body.to.trim() : "";
   const rawFrom = typeof body.from === "string" ? body.from.trim() : "";
