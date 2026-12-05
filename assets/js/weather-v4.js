@@ -434,7 +434,7 @@
     if(state.radarLayerCache[key]){
       const nextLayer=state.radarLayerCache[key];
       if(state.radarLayer && state.radarLayer!==nextLayer) state.radarLayer.setOpacity(0);
-      nextLayer.setOpacity(state.mapView==="radar"?.78:0);
+      nextLayer.setOpacity(state.mapView==="radar" ? .78 : 0);
       state.radarLayer=nextLayer;
       state.radarIndex=index;
       state.radarLastUsed[key]=Date.now();
@@ -469,7 +469,7 @@
         return;
       }
       if(state.radarLayer && state.radarLayer!==layer) state.radarLayer.setOpacity(0);
-      layer.setOpacity(state.mapView==="radar"?.78:0);
+      layer.setOpacity(state.mapView==="radar" ? .78 : 0);
       state.radarLayer=layer;
       state.radarLayerCache[key]=layer;
       state.radarLastUsed[key]=Date.now();
@@ -499,6 +499,7 @@
 
   async function loadRadarFrames(force){
     if(state.radarLoading) return state.radarLoadPromise;
+    if(force && state.radarPlaying) stopRadar();
     if(!force && state.radarFrames.length && Date.now()-state.radarLoadedAt<8*60*1000){
       if(!state.radarLayer) showRadarFrame(state.radarIndex);
       return;
