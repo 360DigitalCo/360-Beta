@@ -58,7 +58,7 @@
     }else if(maxWind >= 45){
       headline = "Gusty conditions are expected, with forecast gusts reaching about " + Math.round(maxWind) + " km/h.";
     }else if(Number.isFinite(current) && Number.isFinite(maxTemp) && Number.isFinite(minTemp) && maxTemp - minTemp >= 7){
-      headline = "Temperatures may swing by about " + Math.round(maxTemp-minTemp) + "°C through the next 12 hours.";
+      headline = "Temperatures may swing by about " + Math.round((maxTemp-minTemp) * (unit()==="F" ? 9/5 : 1)) + "°" + unit() + " through the next 12 hours.";
     }else if(data.current?.weather_code >= 95){
       headline = "Thunderstorms are currently being reported in the forecast. Check the alert panel before heading out.";
     }else if(data.current?.weather_code >= 61 && data.current?.weather_code <= 82){
