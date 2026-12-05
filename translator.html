@@ -521,6 +521,16 @@
 
     const speakButton = document.getElementById("speakTranslationBtn");
     const stopButton = document.getElementById("stopTranslationBtn");
+    const SPEECH_LOCALES = {
+      English:"en-US", Spanish:"es-ES", "Mandarin Chinese":"zh-CN", French:"fr-FR", Arabic:"ar", Hindi:"hi-IN",
+      Portuguese:"pt-PT", Russian:"ru-RU", German:"de-DE", Japanese:"ja-JP", Italian:"it-IT", Dutch:"nl-NL",
+      Polish:"pl-PL", Swedish:"sv-SE", Norwegian:"nb-NO", Danish:"da-DK", Finnish:"fi-FI", Greek:"el-GR",
+      Czech:"cs-CZ", Romanian:"ro-RO", Hungarian:"hu-HU", Slovak:"sk-SK", Bulgarian:"bg-BG", Croatian:"hr-HR",
+      Serbian:"sr-RS", Ukrainian:"uk-UA", Catalan:"ca-ES", Lithuanian:"lt-LT", Latvian:"lv-LV", Estonian:"et-EE",
+      Slovenian:"sl-SI", Albanian:"sq-AL", Macedonian:"mk-MK", Maltese:"mt-MT", Welsh:"cy-GB", Irish:"ga-IE",
+      Korean:"ko-KR", Vietnamese:"vi-VN", Thai:"th-TH", Indonesian:"id-ID", Malay:"ms-MY", Filipino:"fil-PH",
+      Bengali:"bn-BD", Urdu:"ur-PK", Punjabi:"pa-IN"
+    };
 
     function stopTranslationSpeech(){
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
@@ -555,13 +565,13 @@
               if (payload?.error) message = payload.error;
             }
           } catch {}
-          throw new Error(status ? `HTTP ${status}: ${message}` : message);
+          throw new Error(status ? "HTTP " + status + ": " + message : message);
         }
         if (data?.error) throw new Error(data.error);
         if (!data?.translated) { out.textContent = "No translation returned. Please try again."; return; }
 
         out.textContent = data.translated;
-        speakButton.disabled = !("speechSynthesis" in window) || !data.translated.trim();
+        speakButton.disabled = !('speechSynthesis' in window) || !data.translated.trim();
         stopButton.disabled = true;
 
       } catch (err) {
@@ -577,8 +587,9 @@
       if (!translated || !("speechSynthesis" in window)) return;
       stopTranslationSpeech();
       const utterance = new SpeechSynthesisUtterance(translated);
-      utterance.lang = targetValue === "Auto-Detect" ? "en" : targetValue;
-      const voice = window.speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith(utterance.lang.toLowerCase()));
+      utterance.lang = SPEECH_LOCALES[targetValue] || "en-US";
+      const voices = window.speechSynthesis.getVoices();
+      const voice = voices.find(v => v.lang.toLowerCase().startsWith(utterance.lang.toLowerCase().split("-")[0]));
       if (voice) utterance.voice = voice;
       utterance.onstart = () => {
         speakButton.textContent = "Speaking…";
