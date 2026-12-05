@@ -122,6 +122,9 @@
     .news-modal-input { box-sizing:border-box; width:100%; padding:11px 13px; border:1px solid var(--news-line); border-radius:9px; outline:none; background:transparent; color:var(--news-text); font:inherit; font-size:14px; }
     .news-modal-input:focus { border-color:var(--news-accent); }
     .news-modal-list { display:flex; max-height:170px; flex-direction:column; gap:7px; overflow:auto; }
+    .rss-feed-row { display:flex; align-items:center; gap:8px; color:var(--news-muted); font-size:12px; }
+    .rss-feed-row span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .rss-feed-row button { width:28px; height:28px; flex-shrink:0; border:1px solid var(--news-line); border-radius:8px; background:transparent; color:var(--news-text); cursor:pointer; }
     .news-modal-actions { display:flex; justify-content:flex-end; gap:8px; }
     .news-modal-btn-primary, .news-modal-btn-cancel { min-height:36px; padding:8px 13px; border:1px solid var(--news-line); border-radius:999px; background:transparent; color:var(--news-text); font:inherit; font-size:13px; cursor:pointer; }
     .news-modal-btn-primary { border-color:transparent; background:linear-gradient(120deg,var(--a),var(--a2)); color:#fff; }
@@ -523,7 +526,8 @@
 
   const storedUrls = readStored("360_news_saved", []);
   const savedUrls = new Set(Array.isArray(storedUrls) ? storedUrls.map(url => safeHttpUrl(url)).filter(Boolean) : []);
-  const savedItems = readStored("360_news_saved_items", {});
+  let savedItems = readStored("360_news_saved_items", {});
+  if (!savedItems || typeof savedItems !== "object" || Array.isArray(savedItems)) savedItems = {};
   let customFeeds = readStored("360_rss_feeds", []);
   if (!Array.isArray(customFeeds)) customFeeds = [];
   customFeeds = customFeeds.map(url => safeHttpUrl(url)).filter(Boolean);
