@@ -1,8 +1,9 @@
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
 <!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-89NN1P6CEV"></script>
+<script async="" src="https://www.googletagmanager.com/gtag/js?id=G-89NN1P6CEV"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -10,19 +11,19 @@
 
   gtag('config', 'G-89NN1P6CEV');
 </script>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>360 — Translator</title>
-  <link rel="icon" type="image/png" href="../favicon-32x32.png" />
-  <link rel="manifest" href="../manifest.json" />
-  <meta name="theme-color" content="#3b82f6" />
-  <link rel="stylesheet" href="/assets/css/main.css" />
-  <link rel="stylesheet" href="/assets/css/wide.css" />
-  <link rel="stylesheet" href="/assets/css/responsive.css" />
-  <link rel="stylesheet" href="/assets/css/cursor.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <style>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>360 — Translator</title>
+<link href="../favicon-32x32.png" rel="icon" type="image/png"/>
+<link href="../manifest.json" rel="manifest"/>
+<meta content="#3b82f6" name="theme-color"/>
+<link href="/assets/css/main.css" rel="stylesheet"/>
+<link href="/assets/css/wide.css" rel="stylesheet"/>
+<link href="/assets/css/gallium.css" rel="stylesheet"/>
+<link href="/assets/css/responsive.css" rel="stylesheet"/>
+<link href="/assets/css/cursor.css" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
     /* ── Custom Dropdown ── */
     .custom-select-wrapper {
       position: relative;
@@ -186,140 +187,122 @@
       background: rgba(128,128,128,0.18);
       transform: rotate(180deg);
     }
+  
+    .translation-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+    .translation-actions button{border:1px solid var(--br);background:var(--bg);color:var(--txt);border-radius:9px;padding:8px 13px;font:inherit;font-size:13px;cursor:pointer}
+    .translation-actions button:disabled{opacity:.45;cursor:not-allowed}
+    .translation-actions button.primary{background:linear-gradient(120deg,var(--a),var(--a2));border-color:transparent;color:#fff}
+
   </style>
+<script src="assets/js/octicons.js"></script>
+<meta content="Translate text with 360 Translator, a simple web-based translation tool." name="description"/><meta content="index, follow" name="robots"/><meta content="website" property="og:type"/><meta content="360 Translator — Translate Text" property="og:title"/><meta content="Translate text with 360 Translator, a simple web-based translation tool." property="og:description"/><meta content="https://360-search.com/translator.html" property="og:url"/><meta content="360" property="og:site_name"/><meta content="summary" name="twitter:card"/><meta content="360 Translator — Translate Text" name="twitter:title"/><meta content="Translate text with 360 Translator, a simple web-based translation tool." name="twitter:description"/><link href="https://360-search.com/translator.html" rel="canonical"/><link rel="stylesheet" href="/assets/css/mobile-nav.css">
 </head>
 <body>
-
-  <div class="cursor-dot"></div>
-  <div class="cursor-trail"></div>
-  <div class="cursor-crosshair"></div>
-  <div class="cursor-blob"></div>
-
-  <div class="auth-top-right">
-    <button id="signInBtn"  class="auth-btn">Sign In</button>
-    <button id="signUpBtn"  class="auth-btn">Sign Up</button>
-    <button id="signOutBtn" class="auth-btn" style="display:none;">Sign Out</button>
-  </div>
-  <button class="sidebar-toggle" id="sidebarToggle">☰ Menu</button>
-
-  <aside class="sidebar" id="sidebar">
-    <div class="sidebar-header"><div class="logo-mark"></div><button id="settingsBtn">⚙</button></div>
-    <nav class="nav-list">
-      <div class="nav-item" data-href="/">Home</div>
-      <div class="nav-item" data-href="../ai">AI</div>
-      <div class="nav-item" data-href="../weather">Weather</div>
-      <div class="nav-item active" data-href="../translator">Translator</div>
-      <div class="nav-item" data-href="../stocks">Stocks</div>
-      <div class="nav-item" data-href="../url-shortener">URL Shortener</div>
-      <div class="nav-item" data-href="../chat">Chat</div>
-      <div class="nav-item" data-href="../news">News</div>
-      <div class="nav-item" data-href="../apps">Apps</div>
-      <div class="nav-item" data-href="../games">Games</div>
-    </nav>
-    <div class="sidebar-footer"><span id="sidebar-ver">Loading...</span></div>
-  </aside>
-
-  <div class="overlay" id="overlay"></div>
-
-  <div class="settings-panel" id="settingsPanel">
-    <h3>Appearance</h3>
-    <div class="settings-label">Theme</div>
-    <div class="theme-swatches">
-      <div class="theme-option"><div class="swatch" data-theme="ocean"></div><span>Ocean</span></div>
-      <div class="theme-option"><div class="swatch" data-theme="midnight"></div><span>Midnight</span></div>
-      <div class="theme-option"><div class="swatch" data-theme="sunset"></div><span>Sunset</span></div>
-      <div class="theme-option"><div class="swatch" data-theme="mint"></div><span>Mint</span></div>
-      <div class="theme-option"><div class="swatch" data-theme="neon"></div><span>Neon</span></div>
-      <div class="theme-option"><div class="swatch" data-theme="mono"></div><span>Mono</span></div>
-    </div>
-    <div class="settings-label" style="margin-top:20px;">Mode</div>
-    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
-      <span style="font-size:14px;">Dark mode</span>
-      <input type="checkbox" id="darkToggle" />
-    </label>
-    <h3 style="margin-top:20px;">Cursor</h3>
-    <div class="settings-label">Style</div>
-    <div class="cursor-options">
-      <div class="cursor-option active" data-cursor="default"><div class="cursor-preview preview-default"></div>Default</div>
-      <div class="cursor-option" data-cursor="dot"><div class="cursor-preview preview-dot"></div>Dot</div>
-      <div class="cursor-option" data-cursor="ring"><div class="cursor-preview preview-ring"></div>Ring</div>
-      <div class="cursor-option" data-cursor="crosshair"><div class="cursor-preview preview-crosshair"></div>Crosshair</div>
-      <div class="cursor-option" data-cursor="blob"><div class="cursor-preview preview-blob"></div>Blob</div>
-      <div class="cursor-option" data-cursor="system"><div class="cursor-preview preview-system"></div>System</div>
-    </div>
-    <div class="cursor-color-row">
-      <label>Cursor color</label>
-      <input type="color" id="cursorColorPicker" value="#3b82f6" />
-      <button id="cursorColorReset">Reset</button>
-    </div>
-  </div>
-
-  <div id="auth-popup" class="auth-popup hidden">
-    <div class="auth-box">
-      <h2>Account</h2>
-      <input id="auth-email" type="email" placeholder="Email" />
-      <input id="auth-password" type="password" placeholder="Password" />
-      <button id="auth-login-btn">Log In</button>
-      <button id="auth-signup-btn">Sign Up</button>
-      <button id="github-login" class="oauth-btn">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
-        <span>Sign in with GitHub</span>
-      </button>
-      <button id="google-login" class="oauth-btn">
-        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-        <span>Sign in with Google</span>
-      </button>
-      <p id="auth-error" class="auth-error"></p>
-      <button id="auth-close-btn" class="close-btn">Close</button>
-    </div>
-  </div>
-
-  <div class="translator-page">
-    <h2>🌍 Translator</h2>
-    <div class="translator-box">
-      <textarea id="translateInput" rows="4" placeholder="Enter text to translate..." autocomplete="off"></textarea>
-
-      <div class="lang-row">
-        <label>From</label>
-        <div class="custom-select-wrapper" id="sourceWrapper">
-          <div class="custom-select-trigger" id="sourceTrigger">
-            <span id="sourceLabel">🔍 Auto-Detect</span>
-            <span class="arrow">▼</span>
-          </div>
-          <div class="custom-select-dropdown" id="sourceDropdown">
-            <div class="dropdown-search"><input type="text" placeholder="Search language..." id="sourceSearch" /></div>
-            <div class="dropdown-list" id="sourceList"></div>
-          </div>
-        </div>
-
-        <button class="swap-btn" id="swapBtn" title="Swap languages">⇄</button>
-
-        <label>To</label>
-        <div class="custom-select-wrapper" id="targetWrapper">
-          <div class="custom-select-trigger" id="targetTrigger">
-            <span id="targetLabel">🇪🇸 Spanish</span>
-            <span class="arrow">▼</span>
-          </div>
-          <div class="custom-select-dropdown" id="targetDropdown">
-            <div class="dropdown-search"><input type="text" placeholder="Search language..." id="targetSearch" /></div>
-            <div class="dropdown-list" id="targetList"></div>
-          </div>
-        </div>
-
-        <button id="translateBtn">Translate</button>
-      </div>
-
-      <div id="translateResult">Translation will appear here.</div>
-    </div>
-  </div>
-
-  <audio id="clickSound" src="../click-sound.mp3" preload="auto"></audio>
-  <script src="/assets/js/main.js"></script>
-  <script src="/assets/js/auth-fix.js"></script>
-  <script src="/assets/js/wide.js"></script>
-  <script src="/assets/js/cookie.js"></script>
-  <script src="/assets/js/cursor.js"></script>
-  <script type="module">
+<div class="cursor-dot"></div>
+<div class="cursor-trail"></div>
+<div class="cursor-crosshair"></div>
+<div class="cursor-blob"></div>
+<div class="auth-top-right">
+<button class="auth-btn" id="signInBtn">Sign In</button>
+<button class="auth-btn" id="signUpBtn">Sign Up</button>
+<button class="auth-btn" id="signOutBtn" style="display:none;">Sign Out</button>
+</div>
+<button class="sidebar-toggle" id="sidebarToggle"><span data-octicon="three-bars"></span> Menu</button>
+<aside class="sidebar" id="sidebar"><span id="sidebar-slot"></span></aside>
+<div class="overlay" id="overlay"></div>
+<div class="settings-panel" id="settingsPanel">
+<h3>Appearance</h3>
+<div class="settings-label">Theme</div>
+<div class="theme-swatches">
+<div class="theme-option"><div class="swatch" data-theme="ocean"></div><span>Ocean</span></div>
+<div class="theme-option"><div class="swatch" data-theme="midnight"></div><span>Midnight</span></div>
+<div class="theme-option"><div class="swatch" data-theme="sunset"></div><span>Sunset</span></div>
+<div class="theme-option"><div class="swatch" data-theme="mint"></div><span>Mint</span></div>
+<div class="theme-option"><div class="swatch" data-theme="neon"></div><span>Neon</span></div>
+<div class="theme-option"><div class="swatch" data-theme="mono"></div><span>Mono</span></div>
+</div>
+<div class="settings-label" style="margin-top:20px;">Mode</div>
+<label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+<span style="font-size:14px;">Dark mode</span>
+<input id="darkToggle" type="checkbox"/>
+</label>
+<h3 style="margin-top:20px;">Cursor</h3>
+<div class="settings-label">Style</div>
+<div class="cursor-options">
+<div class="cursor-option active" data-cursor="default"><div class="cursor-preview preview-default"></div>Default</div>
+<div class="cursor-option" data-cursor="dot"><div class="cursor-preview preview-dot"></div>Dot</div>
+<div class="cursor-option" data-cursor="ring"><div class="cursor-preview preview-ring"></div>Ring</div>
+<div class="cursor-option" data-cursor="crosshair"><div class="cursor-preview preview-crosshair"></div>Crosshair</div>
+<div class="cursor-option" data-cursor="blob"><div class="cursor-preview preview-blob"></div>Blob</div>
+<div class="cursor-option" data-cursor="system"><div class="cursor-preview preview-system"></div>System</div>
+</div>
+<div class="cursor-color-row">
+<label>Cursor color</label>
+<input id="cursorColorPicker" type="color" value="#3b82f6"/>
+<button id="cursorColorReset">Reset</button>
+</div>
+</div>
+<div class="auth-popup hidden" id="auth-popup">
+<div class="auth-box">
+<h2>Account</h2>
+<input id="auth-email" placeholder="Email" type="email"/>
+<input id="auth-password" placeholder="Password" type="password"/>
+<button id="auth-login-btn">Log In</button>
+<button id="auth-signup-btn">Sign Up</button>
+<button class="oauth-btn" id="github-login">
+<svg fill="currentColor" height="18" viewbox="0 0 24 24" width="18"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"></path></svg>
+<span>Sign in with GitHub</span>
+</button>
+<button class="oauth-btn" id="google-login">
+<svg height="18" viewbox="0 0 24 24" width="18"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"></path><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"></path><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"></path><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"></path></svg>
+<span>Sign in with Google</span>
+</button>
+<p class="auth-error" id="auth-error"></p>
+<button class="close-btn" id="auth-close-btn">Close</button>
+</div>
+</div>
+<div class="translator-page">
+<h2 class="page-title"><span class="title-icon" data-octicon="globe" data-octicon-label="Translator" data-octicon-size="22"></span> Translator</h2>
+<div class="translator-box">
+<textarea autocomplete="off" id="translateInput" placeholder="Enter text to translate..." rows="4"></textarea>
+<div class="lang-row">
+<label>From</label>
+<div class="custom-select-wrapper" id="sourceWrapper">
+<div class="custom-select-trigger" id="sourceTrigger">
+<span id="sourceLabel"><span data-octicon="search"></span> Auto-Detect</span>
+<span class="arrow">▼</span>
+</div>
+<div class="custom-select-dropdown" id="sourceDropdown">
+<div class="dropdown-search"><input id="sourceSearch" placeholder="Search language..." type="text"/></div>
+<div class="dropdown-list" id="sourceList"></div>
+</div>
+</div>
+<button class="swap-btn" id="swapBtn" title="Swap languages">⇄</button>
+<label>To</label>
+<div class="custom-select-wrapper" id="targetWrapper">
+<div class="custom-select-trigger" id="targetTrigger">
+<span id="targetLabel"><span data-octicon="globe"></span> Spanish</span>
+<span class="arrow">▼</span>
+</div>
+<div class="custom-select-dropdown" id="targetDropdown">
+<div class="dropdown-search"><input id="targetSearch" placeholder="Search language..." type="text"/></div>
+<div class="dropdown-list" id="targetList"></div>
+</div>
+</div>
+<button id="translateBtn">Translate</button>
+</div>
+<div id="translateResult">Translation will appear here.</div>
+<div class="translation-actions"><button class="primary" id="speakTranslationBtn" type="button" disabled>Listen</button><button id="stopTranslationBtn" type="button" disabled>Stop</button></div>
+</div>
+</div>
+<audio id="clickSound" preload="auto" src="../click-sound.mp3"></audio>
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/auth-fix.js"></script>
+<script src="/assets/js/wide.js"></script>
+<script src="/assets/js/gallium.js"></script>
+<script src="/assets/js/cookie.js"></script>
+<script src="/assets/js/cursor.js"></script>
+<script type="module">
     import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
 
     const SUPABASE_URL      = "https://wiswfpfsjiowtrdyqpxy.supabase.co";
@@ -328,89 +311,89 @@
 
     // ── Language data ──
     const LANGUAGES = [
-      { value: "Auto-Detect", label: "Auto-Detect", native: "Detect language", flag: "🔍" },
+      { value: "Auto-Detect", label: "Auto-Detect", native: "Detect language", flag: "search" },
       { group: "Most Used" },
-      { value: "English",            label: "English",           native: "English",          flag: "🇬🇧" },
-      { value: "Spanish",            label: "Spanish",           native: "Español",          flag: "🇪🇸" },
-      { value: "Mandarin Chinese",   label: "Mandarin",          native: "普通话",            flag: "🇨🇳" },
-      { value: "French",             label: "French",            native: "Français",         flag: "🇫🇷" },
-      { value: "Arabic",             label: "Arabic",            native: "العربية",           flag: "🇸🇦" },
-      { value: "Hindi",              label: "Hindi",             native: "हिन्दी",             flag: "🇮🇳" },
-      { value: "Portuguese",         label: "Portuguese",        native: "Português",        flag: "🇧🇷" },
-      { value: "Russian",            label: "Russian",           native: "Русский",          flag: "🇷🇺" },
-      { value: "German",             label: "German",            native: "Deutsch",          flag: "🇩🇪" },
-      { value: "Japanese",           label: "Japanese",          native: "日本語",            flag: "🇯🇵" },
+      { value: "English",            label: "English",           native: "English",          flag: "globe" },
+      { value: "Spanish",            label: "Spanish",           native: "Español",          flag: "globe" },
+      { value: "Mandarin Chinese",   label: "Mandarin",          native: "普通话",            flag: "globe" },
+      { value: "French",             label: "French",            native: "Français",         flag: "globe" },
+      { value: "Arabic",             label: "Arabic",            native: "العربية",           flag: "globe" },
+      { value: "Hindi",              label: "Hindi",             native: "हिन्दी",             flag: "globe" },
+      { value: "Portuguese",         label: "Portuguese",        native: "Português",        flag: "globe" },
+      { value: "Russian",            label: "Russian",           native: "Русский",          flag: "globe" },
+      { value: "German",             label: "German",            native: "Deutsch",          flag: "globe" },
+      { value: "Japanese",           label: "Japanese",          native: "日本語",            flag: "globe" },
       { group: "European" },
-      { value: "Italian",            label: "Italian",           native: "Italiano",         flag: "🇮🇹" },
-      { value: "Dutch",              label: "Dutch",             native: "Nederlands",       flag: "🇳🇱" },
-      { value: "Polish",             label: "Polish",            native: "Polski",           flag: "🇵🇱" },
-      { value: "Swedish",            label: "Swedish",           native: "Svenska",          flag: "🇸🇪" },
-      { value: "Norwegian",          label: "Norwegian",         native: "Norsk",            flag: "🇳🇴" },
-      { value: "Danish",             label: "Danish",            native: "Dansk",            flag: "🇩🇰" },
-      { value: "Finnish",            label: "Finnish",           native: "Suomi",            flag: "🇫🇮" },
-      { value: "Greek",              label: "Greek",             native: "Ελληνικά",         flag: "🇬🇷" },
-      { value: "Czech",              label: "Czech",             native: "Čeština",          flag: "🇨🇿" },
-      { value: "Romanian",           label: "Romanian",          native: "Română",           flag: "🇷🇴" },
-      { value: "Hungarian",          label: "Hungarian",         native: "Magyar",           flag: "🇭🇺" },
-      { value: "Slovak",             label: "Slovak",            native: "Slovenčina",       flag: "🇸🇰" },
-      { value: "Bulgarian",          label: "Bulgarian",         native: "Български",        flag: "🇧🇬" },
-      { value: "Croatian",           label: "Croatian",          native: "Hrvatski",         flag: "🇭🇷" },
-      { value: "Serbian",            label: "Serbian",           native: "Српски",           flag: "🇷🇸" },
-      { value: "Ukrainian",          label: "Ukrainian",         native: "Українська",       flag: "🇺🇦" },
-      { value: "Catalan",            label: "Catalan",           native: "Català",           flag: "🏴" },
-      { value: "Lithuanian",         label: "Lithuanian",        native: "Lietuvių",         flag: "🇱🇹" },
-      { value: "Latvian",            label: "Latvian",           native: "Latviešu",         flag: "🇱🇻" },
-      { value: "Estonian",           label: "Estonian",          native: "Eesti",            flag: "🇪🇪" },
-      { value: "Slovenian",          label: "Slovenian",         native: "Slovenščina",      flag: "🇸🇮" },
-      { value: "Albanian",           label: "Albanian",          native: "Shqip",            flag: "🇦🇱" },
-      { value: "Macedonian",         label: "Macedonian",        native: "Македонски",       flag: "🇲🇰" },
-      { value: "Maltese",            label: "Maltese",           native: "Malti",            flag: "🇲🇹" },
-      { value: "Welsh",              label: "Welsh",             native: "Cymraeg",          flag: "🏴" },
-      { value: "Irish",              label: "Irish",             native: "Gaeilge",          flag: "🇮🇪" },
+      { value: "Italian",            label: "Italian",           native: "Italiano",         flag: "globe" },
+      { value: "Dutch",              label: "Dutch",             native: "Nederlands",       flag: "globe" },
+      { value: "Polish",             label: "Polish",            native: "Polski",           flag: "globe" },
+      { value: "Swedish",            label: "Swedish",           native: "Svenska",          flag: "globe" },
+      { value: "Norwegian",          label: "Norwegian",         native: "Norsk",            flag: "globe" },
+      { value: "Danish",             label: "Danish",            native: "Dansk",            flag: "globe" },
+      { value: "Finnish",            label: "Finnish",           native: "Suomi",            flag: "globe" },
+      { value: "Greek",              label: "Greek",             native: "Ελληνικά",         flag: "globe" },
+      { value: "Czech",              label: "Czech",             native: "Čeština",          flag: "globe" },
+      { value: "Romanian",           label: "Romanian",          native: "Română",           flag: "globe" },
+      { value: "Hungarian",          label: "Hungarian",         native: "Magyar",           flag: "globe" },
+      { value: "Slovak",             label: "Slovak",            native: "Slovenčina",       flag: "globe" },
+      { value: "Bulgarian",          label: "Bulgarian",         native: "Български",        flag: "globe" },
+      { value: "Croatian",           label: "Croatian",          native: "Hrvatski",         flag: "globe" },
+      { value: "Serbian",            label: "Serbian",           native: "Српски",           flag: "globe" },
+      { value: "Ukrainian",          label: "Ukrainian",         native: "Українська",       flag: "globe" },
+      { value: "Catalan",            label: "Catalan",           native: "Català",           flag: "globe" },
+      { value: "Lithuanian",         label: "Lithuanian",        native: "Lietuvių",         flag: "globe" },
+      { value: "Latvian",            label: "Latvian",           native: "Latviešu",         flag: "globe" },
+      { value: "Estonian",           label: "Estonian",          native: "Eesti",            flag: "globe" },
+      { value: "Slovenian",          label: "Slovenian",         native: "Slovenščina",      flag: "globe" },
+      { value: "Albanian",           label: "Albanian",          native: "Shqip",            flag: "globe" },
+      { value: "Macedonian",         label: "Macedonian",        native: "Македонски",       flag: "globe" },
+      { value: "Maltese",            label: "Maltese",           native: "Malti",            flag: "globe" },
+      { value: "Welsh",              label: "Welsh",             native: "Cymraeg",          flag: "globe" },
+      { value: "Irish",              label: "Irish",             native: "Gaeilge",          flag: "globe" },
       { group: "Asian" },
-      { value: "Korean",             label: "Korean",            native: "한국어",            flag: "🇰🇷" },
-      { value: "Vietnamese",         label: "Vietnamese",        native: "Tiếng Việt",       flag: "🇻🇳" },
-      { value: "Thai",               label: "Thai",              native: "ภาษาไทย",           flag: "🇹🇭" },
-      { value: "Indonesian",         label: "Indonesian",        native: "Bahasa Indonesia", flag: "🇮🇩" },
-      { value: "Malay",              label: "Malay",             native: "Bahasa Melayu",    flag: "🇲🇾" },
-      { value: "Filipino",           label: "Filipino",          native: "Filipino",         flag: "🇵🇭" },
-      { value: "Bengali",            label: "Bengali",           native: "বাংলা",             flag: "🇧🇩" },
-      { value: "Urdu",               label: "Urdu",              native: "اردو",              flag: "🇵🇰" },
-      { value: "Punjabi",            label: "Punjabi",           native: "ਪੰਜਾਬੀ",            flag: "🇮🇳" },
-      { value: "Tamil",              label: "Tamil",             native: "தமிழ்",             flag: "🇮🇳" },
-      { value: "Telugu",             label: "Telugu",            native: "తెలుగు",            flag: "🇮🇳" },
-      { value: "Marathi",            label: "Marathi",           native: "मराठी",             flag: "🇮🇳" },
-      { value: "Gujarati",           label: "Gujarati",          native: "ગુજરાતી",           flag: "🇮🇳" },
-      { value: "Kannada",            label: "Kannada",           native: "ಕನ್ನಡ",             flag: "🇮🇳" },
-      { value: "Malayalam",          label: "Malayalam",         native: "മലയാളം",            flag: "🇮🇳" },
-      { value: "Sinhala",            label: "Sinhala",           native: "සිංහල",             flag: "🇱🇰" },
-      { value: "Nepali",             label: "Nepali",            native: "नेपाली",            flag: "🇳🇵" },
-      { value: "Burmese",            label: "Burmese",           native: "မြန်မာဘာသာ",        flag: "🇲🇲" },
-      { value: "Khmer",              label: "Khmer",             native: "ភាសាខ្មែរ",          flag: "🇰🇭" },
-      { value: "Lao",                label: "Lao",               native: "ພາສາລາວ",           flag: "🇱🇦" },
-      { value: "Mongolian",          label: "Mongolian",         native: "Монгол",           flag: "🇲🇳" },
-      { value: "Tibetan",            label: "Tibetan",           native: "བོད་སྐད།",           flag: "🏔️" },
+      { value: "Korean",             label: "Korean",            native: "한국어",            flag: "globe" },
+      { value: "Vietnamese",         label: "Vietnamese",        native: "Tiếng Việt",       flag: "globe" },
+      { value: "Thai",               label: "Thai",              native: "ภาษาไทย",           flag: "globe" },
+      { value: "Indonesian",         label: "Indonesian",        native: "Bahasa Indonesia", flag: "globe" },
+      { value: "Malay",              label: "Malay",             native: "Bahasa Melayu",    flag: "globe" },
+      { value: "Filipino",           label: "Filipino",          native: "Filipino",         flag: "globe" },
+      { value: "Bengali",            label: "Bengali",           native: "বাংলা",             flag: "globe" },
+      { value: "Urdu",               label: "Urdu",              native: "اردو",              flag: "globe" },
+      { value: "Punjabi",            label: "Punjabi",           native: "ਪੰਜਾਬੀ",            flag: "globe" },
+      { value: "Tamil",              label: "Tamil",             native: "தமிழ்",             flag: "globe" },
+      { value: "Telugu",             label: "Telugu",            native: "తెలుగు",            flag: "globe" },
+      { value: "Marathi",            label: "Marathi",           native: "मराठी",             flag: "globe" },
+      { value: "Gujarati",           label: "Gujarati",          native: "ગુજરાતી",           flag: "globe" },
+      { value: "Kannada",            label: "Kannada",           native: "ಕನ್ನಡ",             flag: "globe" },
+      { value: "Malayalam",          label: "Malayalam",         native: "മലയാളം",            flag: "globe" },
+      { value: "Sinhala",            label: "Sinhala",           native: "සිංහල",             flag: "globe" },
+      { value: "Nepali",             label: "Nepali",            native: "नेपाली",            flag: "globe" },
+      { value: "Burmese",            label: "Burmese",           native: "မြန်မာဘာသာ",        flag: "globe" },
+      { value: "Khmer",              label: "Khmer",             native: "ភាសាខ្មែរ",          flag: "globe" },
+      { value: "Lao",                label: "Lao",               native: "ພາສາລາວ",           flag: "globe" },
+      { value: "Mongolian",          label: "Mongolian",         native: "Монгол",           flag: "globe" },
+      { value: "Tibetan",            label: "Tibetan",           native: "བོད་སྐད།",           flag: "globe" },
       { group: "Middle Eastern & African" },
-      { value: "Turkish",            label: "Turkish",           native: "Türkçe",           flag: "🇹🇷" },
-      { value: "Persian",            label: "Persian",           native: "فارسی",             flag: "🇮🇷" },
-      { value: "Hebrew",             label: "Hebrew",            native: "עברית",             flag: "🇮🇱" },
-      { value: "Kurdish",            label: "Kurdish",           native: "Kurdî",            flag: "🏳️" },
-      { value: "Swahili",            label: "Swahili",           native: "Kiswahili",        flag: "🇰🇪" },
-      { value: "Amharic",            label: "Amharic",           native: "አማርኛ",             flag: "🇪🇹" },
-      { value: "Hausa",              label: "Hausa",             native: "Hausa",            flag: "🇳🇬" },
-      { value: "Yoruba",             label: "Yoruba",            native: "Yorùbá",           flag: "🇳🇬" },
-      { value: "Igbo",               label: "Igbo",              native: "Igbo",             flag: "🇳🇬" },
-      { value: "Zulu",               label: "Zulu",              native: "isiZulu",          flag: "🇿🇦" },
-      { value: "Afrikaans",          label: "Afrikaans",         native: "Afrikaans",        flag: "🇿🇦" },
-      { value: "Somali",             label: "Somali",            native: "Soomaali",         flag: "🇸🇴" },
-      { value: "Azerbaijani",        label: "Azerbaijani",       native: "Azərbaycan",       flag: "🇦🇿" },
-      { value: "Kazakh",             label: "Kazakh",            native: "Қазақ",            flag: "🇰🇿" },
-      { value: "Uzbek",              label: "Uzbek",             native: "Oʻzbek",           flag: "🇺🇿" },
-      { value: "Georgian",           label: "Georgian",          native: "ქართული",          flag: "🇬🇪" },
-      { value: "Armenian",           label: "Armenian",          native: "Հայերեն",          flag: "🇦🇲" },
+      { value: "Turkish",            label: "Turkish",           native: "Türkçe",           flag: "globe" },
+      { value: "Persian",            label: "Persian",           native: "فارسی",             flag: "globe" },
+      { value: "Hebrew",             label: "Hebrew",            native: "עברית",             flag: "globe" },
+      { value: "Kurdish",            label: "Kurdish",           native: "Kurdî",            flag: "globe" },
+      { value: "Swahili",            label: "Swahili",           native: "Kiswahili",        flag: "globe" },
+      { value: "Amharic",            label: "Amharic",           native: "አማርኛ",             flag: "globe" },
+      { value: "Hausa",              label: "Hausa",             native: "Hausa",            flag: "globe" },
+      { value: "Yoruba",             label: "Yoruba",            native: "Yorùbá",           flag: "globe" },
+      { value: "Igbo",               label: "Igbo",              native: "Igbo",             flag: "globe" },
+      { value: "Zulu",               label: "Zulu",              native: "isiZulu",          flag: "globe" },
+      { value: "Afrikaans",          label: "Afrikaans",         native: "Afrikaans",        flag: "globe" },
+      { value: "Somali",             label: "Somali",            native: "Soomaali",         flag: "globe" },
+      { value: "Azerbaijani",        label: "Azerbaijani",       native: "Azərbaycan",       flag: "globe" },
+      { value: "Kazakh",             label: "Kazakh",            native: "Қазақ",            flag: "globe" },
+      { value: "Uzbek",              label: "Uzbek",             native: "Oʻzbek",           flag: "globe" },
+      { value: "Georgian",           label: "Georgian",          native: "ქართული",          flag: "globe" },
+      { value: "Armenian",           label: "Armenian",          native: "Հայերեն",          flag: "globe" },
       { group: "Other" },
-      { value: "Latin",              label: "Latin",             native: "Latina",           flag: "🏛️" },
-      { value: "Esperanto",          label: "Esperanto",         native: "Esperanto",        flag: "🌍" },
+      { value: "Latin",              label: "Latin",             native: "Latina",           flag: "globe" },
+      { value: "Esperanto",          label: "Esperanto",         native: "Esperanto",        flag: "globe" },
     ];
 
     // ── State ──
@@ -447,7 +430,7 @@
 
           const opt = document.createElement("div");
           opt.className = "dropdown-option" + (item.value === currentValueGetter() ? " selected" : "");
-          opt.innerHTML = `<span class="flag">${item.flag}</span><span class="lang-name">${item.label}</span><span class="lang-native">${item.native}</span>`;
+          opt.innerHTML = `<span class="flag">${window.Octicons.icon(item.flag)}</span><span class="lang-name">${item.label}</span><span class="lang-native">${item.native}</span>`;
           opt.addEventListener("click", () => {
             onSelect(item);
             wrapperEl.classList.remove("open");
@@ -466,12 +449,12 @@
 
     function setSource(item) {
       sourceValue = item.value;
-      document.getElementById("sourceLabel").textContent = item.flag + " " + item.label;
+      document.getElementById("sourceLabel").innerHTML = `${window.Octicons.icon(item.flag)} ${item.label}`;
     }
 
     function setTarget(item) {
       targetValue = item.value;
-      document.getElementById("targetLabel").textContent = item.flag + " " + item.label;
+      document.getElementById("targetLabel").innerHTML = `${window.Octicons.icon(item.flag)} ${item.label}`;
     }
 
     buildList(
@@ -535,6 +518,19 @@
       }
     };
 
+
+    const speakButton = document.getElementById("speakTranslationBtn");
+    const stopButton = document.getElementById("stopTranslationBtn");
+
+    function stopTranslationSpeech(){
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      speakButton.textContent = "Listen";
+      stopButton.disabled = true;
+    }
+
+    speakButton.disabled = !("speechSynthesis" in window);
+    if (!("speechSynthesis" in window)) speakButton.title = "Text-to-speech is not supported in this browser.";
+
     // ── Translate ──
     async function translateText() {
       const text = document.getElementById("translateInput").value.trim();
@@ -550,22 +546,54 @@
           body: { text, from: sourceValue, to: targetValue }
         });
 
-        if (error) throw error;
+        if (error) {
+          let message = error.message || "Translation request failed.";
+          const status = error.context?.status || error.status;
+          try {
+            if (error.context && typeof error.context.clone === "function") {
+              const payload = await error.context.clone().json();
+              if (payload?.error) message = payload.error;
+            }
+          } catch {}
+          throw new Error(status ? `HTTP ${status}: ${message}` : message);
+        }
         if (data?.error) throw new Error(data.error);
         if (!data?.translated) { out.textContent = "No translation returned. Please try again."; return; }
 
         out.textContent = data.translated;
+        speakButton.disabled = !("speechSynthesis" in window) || !data.translated.trim();
+        stopButton.disabled = true;
 
       } catch (err) {
         console.error("Translation error:", err);
         out.textContent = "Translation failed: " + err.message;
+        speakButton.disabled = true;
+        stopButton.disabled = true;
       }
     }
 
+    speakButton.addEventListener("click", () => {
+      const translated = document.getElementById("translateResult").textContent.trim();
+      if (!translated || !("speechSynthesis" in window)) return;
+      stopTranslationSpeech();
+      const utterance = new SpeechSynthesisUtterance(translated);
+      utterance.lang = targetValue === "Auto-Detect" ? "en" : targetValue;
+      const voice = window.speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith(utterance.lang.toLowerCase()));
+      if (voice) utterance.voice = voice;
+      utterance.onstart = () => {
+        speakButton.textContent = "Speaking…";
+        stopButton.disabled = false;
+      };
+      utterance.onend = stopTranslationSpeech;
+      utterance.onerror = stopTranslationSpeech;
+      window.speechSynthesis.speak(utterance);
+    });
+    stopButton.addEventListener("click", stopTranslationSpeech);
     document.getElementById("translateBtn").onclick = translateText;
     document.getElementById("translateInput").addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") translateText();
     });
   </script>
+<script src="/assets/js/mobile-nav.js" defer></script>
 </body>
 </html>
