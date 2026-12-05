@@ -582,7 +582,7 @@
     }
     if(!state.radarFrames.length){
       loadRadarFrames(true).then(()=>{
-        if(state.radarFrames.length) playRadar();
+        if(state.radarFrames.length && state.mapView==="radar") playRadar();
       });
       return;
     }
@@ -704,14 +704,14 @@
       return;
     }
     const labels=mode==="rain"?["Light","Moderate","Heavy","Very heavy"]:
-      mode==="snow"?["Light","Moderate","Heavy"]:
+      mode==="snow"?["Trace","Light","Moderate","Heavy+"]:
       mode==="wind"?["25–30","30–45","45–60","60+ km/h"]:
-      mode==="temperature"?(unit()==="F"?["Below 14°F","14–32°F","32–50°F","50–68°F","68–82°F","82°F+"]:["Below -10°C","-10–0°C","0–10°C","10–20°C","20–28°C","28°C+"]):
+      mode==="temperature"?(unit()==="F"?["≤14°F","14–32°F","32–50°F","50–68°F","68–82°F","82–95°F","95°F+"]:["≤-10°C","-10–0°C","0–10°C","10–20°C","20–28°C","28–35°C","35°C+"]):
       ["0–25%","25–50%","50–75%","75–100%"];
     const colors=mode==="rain"?["#60a5fa","#2563eb","#7c3aed","#a21caf"]:
-      mode==="snow"?["#dbeafe","#93c5fd","#6366f1"]:
+      mode==="snow"?["#dbeafe","#93c5fd","#38bdf8","#6366f1"]:
       mode==="wind"?["#86efac","#facc15","#fb923c","#ef4444"]:
-      mode==="temperature"?["#2563eb","#38bdf8","#22c55e","#facc15","#f97316","#dc2626"]:
+      mode==="temperature"?["#312e81","#2563eb","#38bdf8","#22c55e","#facc15","#f97316","#dc2626"]:
       ["#e2e8f0","#94a3b8","#64748b","#334155"];
     labels.forEach((label,index)=>{
       const item=document.createElement("span");
@@ -743,6 +743,7 @@
         else state.radarLayer.setOpacity(.78);
       }else loadRadarFrames(false);
     }else{
+      clearEventLayers();
       if(state.radarLayer) state.radarLayer.setOpacity(0);
       safeText($("wx4MapHint"),MAP_VIEWS[mode].hint);
       safeText($("wx4MapStatus"),MAP_VIEWS[mode].label+" view");
@@ -880,7 +881,13 @@
   }
 
   function mapMoved(){
-    if(state.mapView==="radar" || state.mapView==="alerts" && !nwsCovers(state.radarMap.getCenter().lat,state.radarMap.getCenter().lng)) return;
+    if(state.mapView==="radar") return;
+    if(state.mapView==="alerts" && !nwsCovers(state.radarMap.getCenter().lat,state.radarMap.getCenter().lng)){
+      state.mapRequest++;
+      clearEventLayers();
+      safeText($("wx4MapStatus"),"Official NWS map alerts are not available in this area.");
+      return;
+    }
     clearTimeout(state.mapMoveTimer);
     state.mapMoveTimer=setTimeout(renderSelectedMapView,500);
   }
