@@ -9,7 +9,7 @@ body.dark .wx4-kicker{color:var(--mutd)}
 .wx4-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .wx4-updated{font-size:11px;color:var(--mut);margin-right:3px}
 body.dark .wx4-updated{color:var(--mutd)}
-.wx4-btn{border:1px solid var(--br);border-radius:10px;background:rgba(255,255,255,.55);color:var(--txt);padding:8px 11px;font:600 12px inherit;cursor:pointer;transition:background .15s,border-color .15s}
+.wx4-btn{border:1px solid var(--br);border-radius:10px;background:rgba(255,255,255,.55);color:var(--txt);padding:8px 11px;font:600 12px system-ui;cursor:pointer;transition:background .15s,border-color .15s}
 body.dark .wx4-btn{background:rgba(15,23,42,.58);color:var(--txtd)}
 .wx4-btn:hover,.wx4-btn.active{border-color:var(--a);background:rgba(59,130,246,.12)}
 .wx4-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:12px}
@@ -42,7 +42,7 @@ body.dark .wx4-pollutant span{color:var(--mutd)}
 .wx4-chart-card{padding:16px 16px 12px}
 .wx4-chart-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .wx4-metrics{display:flex;gap:5px;flex-wrap:wrap}
-.wx4-metrics button{border:1px solid transparent;border-radius:8px;padding:6px 9px;background:transparent;color:var(--mut);font:600 11px inherit;cursor:pointer}
+.wx4-metrics button{border:1px solid transparent;border-radius:8px;padding:6px 9px;background:transparent;color:var(--mut);font:600 11px system-ui;cursor:pointer}
 body.dark .wx4-metrics button{color:var(--mutd)}
 .wx4-metrics button.active{border-color:var(--br);background:rgba(127,127,127,.1);color:var(--txt)}
 body.dark .wx4-metrics button.active{color:var(--txtd)}
