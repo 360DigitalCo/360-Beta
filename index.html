@@ -407,7 +407,12 @@
       action = next;
       actionUntil = performance.now() + duration;
       bobEnergy = Math.min(12, bobEnergy + energy);
-      if (motionQuery.matches) drawBob(performance.now());
+      if (motionQuery.matches) {
+        action = "idle";
+        actionUntil = 0;
+        bobEnergy = 0;
+        drawBob(performance.now());
+      }
     }
 
     function getBobColor() {
