@@ -312,7 +312,7 @@
     const minVal = Math.min(...values);
     const maxVal = Math.max(...values);
     const pad = Math.max((maxVal-minVal)*.18,state.metric==="rain"?8:2);
-    const low = Math.max(0,minVal-pad);
+    const low = state.metric==="temperature" ? minVal-pad : Math.max(0,minVal-pad);
     const high = maxVal+pad || 1;
     const x = i => left+(i/(count-1))*plotW;
     const y = value => top+((high-value)/(high-low))*plotH;
