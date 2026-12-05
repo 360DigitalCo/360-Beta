@@ -370,7 +370,7 @@
     const panel = $("wx4Radar");
     if(!panel || !map || !window.L) return;
     const lat=data._lat,lon=data._lon;
-    const inRadarArea = lat >= 15 && lat <= 72 && lon >= -180 && lon <= -50;
+    const inRadarArea = nwsCovers(lat,lon) || (lat >= 10 && lat <= 25 && lon >= -85 && lon <= -55) || (lat >= 12 && lat <= 15 && lon >= 144 && lon <= 146);
     panel.style.display = inRadarArea ? "flex" : "none";
     if(!inRadarArea) return;
 
@@ -387,22 +387,22 @@
     const slider=$("wx4RadarSlider");
     const timeLabel=$("wx4RadarTime");
     const toggle=$("wx4RadarToggle");
-    const latest=Math.floor(Date.now()/600000)*600000;
+    const latest=Math.floor(Date.now()/600000)*600000-600000;
     const value=Number(slider.value || 24);
     const at=latest-(24-value)*600000;
     state.radarLayer.setParams({time:new Date(at).toISOString()});
-    safeText(timeLabel,value===24?"Latest":new Date(at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}));
+    safeText(timeLabel,value===24?"Latest available":new Date(at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",timeZone:"UTC"})+" UTC");
     toggle.classList.toggle("active",state.radarLayer.options.opacity>0);
     safeText(toggle,state.radarLayer.options.opacity>0?"Radar on":"Radar off");
   }
 
   function radarTimeChanged(){
     if(!state.radarLayer) return;
-    const latest=Math.floor(Date.now()/600000)*600000;
+    const latest=Math.floor(Date.now()/600000)*600000-600000;
     const value=Number($("wx4RadarSlider").value);
     const at=latest-(24-value)*600000;
     state.radarLayer.setParams({time:new Date(at).toISOString()});
-    safeText($("wx4RadarTime"),value===24?"Latest":new Date(at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}));
+    safeText($("wx4RadarTime"),value===24?"Latest available":new Date(at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",timeZone:"UTC"})+" UTC");
   }
 
   function toggleRadar(){
