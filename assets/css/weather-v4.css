@@ -122,3 +122,21 @@ body.dark .wx4-map-foot{color:var(--mutd)}
  .wx4-radar input[type=range]{width:100%;order:3}
  .wx4-radar-source{order:4}
 }
+
+/* NOAA Weather Radio */
+.wx4-radio-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.wx4-radio-live{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--br);border-radius:999px;font-size:10px;color:var(--mut);white-space:nowrap}
+.wx4-radio-live span{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.13)}
+body.dark .wx4-radio-live{color:var(--mutd)}
+.wx4-radio-station{font-size:18px;font-weight:800;letter-spacing:-.02em}
+.wx4-radio-station strong{display:inline-block;margin-left:5px;color:var(--a)}
+.wx4-radio-frequency{font-size:11px;color:var(--mut);font-weight:650}
+body.dark .wx4-radio-frequency{color:var(--mutd)}
+.wx4-radio-copy{font-size:11px;line-height:1.5;color:var(--mut);margin:0}
+body.dark .wx4-radio-copy{color:var(--mutd)}
+.wx4-radio-listen{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 13px;border-radius:10px;background:var(--a);color:#fff;text-decoration:none;font-size:12px;font-weight:750}
+.wx4-radio-listen:hover{filter:brightness(1.08)}
+.wx4-radio-find{font-size:11px;color:var(--a);text-decoration:none;font-weight:650}
+.wx4-radio-find:hover{text-decoration:underline}
+.wx4-radio-note{font-size:10px;line-height:1.45;color:var(--mut);margin-top:2px}
+body.dark .wx4-radio-note{color:var(--mutd)}
