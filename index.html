@@ -70,17 +70,156 @@
     #search-input::placeholder { color: var(--mut); }
     body.dark #search-input::placeholder { color: var(--mutd); }
 
-    /* Bob canvas — floats above the right edge of the search bar */
+    /* Bob stays inside the search bar without changing its height. */
     #bob-canvas-wrap {
       display: none;
       align-items: center;
       justify-content: center;
-      width: 48px;
-      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      flex: 0 0 36px;
       position: relative;
+      color: var(--txt);
     }
+    body.dark #bob-canvas-wrap { color: var(--txtd); }
     #bob-canvas-wrap.visible { display: flex; }
-    #bob-canvas { display: block; width: 48px; height: 48px; overflow: visible; }
+    #bobToggleRow:focus-visible {
+      outline: 2px solid var(--a);
+      outline-offset: 4px;
+      border-radius: 8px;
+    }
+    #bob {
+      display: block;
+      width: 32px;
+      height: 32px;
+      overflow: visible;
+    }
+    #bob .bob-line {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #bob .bob-head {
+      transform-box: view-box;
+      transform-origin: 18px 8px;
+    }
+    #bob .bob-arm {
+      transform-box: view-box;
+      transform-origin: 18px 15px;
+    }
+    #bob .bob-leg {
+      transform-box: view-box;
+      transform-origin: 18px 23px;
+    }
+    #bob .bob-eyes {
+      transform-box: view-box;
+      transform-origin: 18px 8px;
+      animation: bob-blink 5.2s ease-in-out infinite;
+    }
+    #bob.is-enabled .bob-character {
+      transform-box: view-box;
+      transform-origin: 18px 23px;
+      animation: bob-idle 2.8s ease-in-out infinite;
+    }
+    #bob.is-enabled .bob-arm-left { animation: bob-rest-left 2.8s ease-in-out infinite; }
+    #bob.is-enabled .bob-arm-right { animation: bob-rest-right 2.8s ease-in-out infinite; }
+    #bob.is-typing .bob-character { animation: bob-type-body .24s ease-in-out infinite alternate; }
+    #bob.is-typing .bob-head { animation: bob-type-head .32s ease-in-out infinite alternate; }
+    #bob.is-typing .bob-arm-left { animation: bob-type-left .19s ease-in-out infinite alternate; }
+    #bob.is-typing .bob-arm-right { animation: bob-type-right .19s ease-in-out infinite alternate; }
+    #bob.is-typing .bob-leg-left { animation: bob-type-leg-left .3s ease-in-out infinite alternate; }
+    #bob.is-typing .bob-leg-right { animation: bob-type-leg-right .3s ease-in-out infinite alternate; }
+    #bob.is-deleting .bob-character { animation: bob-delete-body .3s ease-in-out infinite alternate; }
+    #bob.is-deleting .bob-head { animation: bob-delete-head .3s ease-in-out infinite alternate; }
+    #bob.is-deleting .bob-arm-left { animation: bob-delete-left .28s ease-in-out infinite alternate; }
+    #bob.is-deleting .bob-arm-right { animation: bob-delete-right .28s ease-in-out infinite alternate; }
+    #bob.is-submitting .bob-character { animation: bob-submit .48s cubic-bezier(.2,.75,.25,1) both; }
+    #bob.is-submitting .bob-arm-left { animation: bob-submit-left .48s ease-out both; }
+    #bob.is-submitting .bob-arm-right { animation: bob-submit-right .48s ease-out both; }
+    #bob.is-focused .bob-head { animation: bob-look 0.32s ease-out both; }
+    #bob.is-paused * { animation-play-state: paused !important; }
+    @keyframes bob-idle {
+      0%,100% { transform: translateY(0) rotate(0); }
+      50% { transform: translateY(-1.4px) rotate(-1deg); }
+    }
+    @keyframes bob-blink {
+      0%,91%,94%,100% { transform: scaleY(1); }
+      92.5% { transform: scaleY(.12); }
+    }
+    @keyframes bob-rest-left {
+      0%,100% { transform: rotate(-3deg); }
+      50% { transform: rotate(4deg); }
+    }
+    @keyframes bob-rest-right {
+      0%,100% { transform: rotate(3deg); }
+      50% { transform: rotate(-4deg); }
+    }
+    @keyframes bob-type-body {
+      from { transform: translateY(0) rotate(-2deg); }
+      to { transform: translateY(-1px) rotate(2deg); }
+    }
+    @keyframes bob-type-head {
+      from { transform: rotate(-3deg); }
+      to { transform: rotate(3deg); }
+    }
+    @keyframes bob-type-left {
+      from { transform: rotate(-34deg); }
+      to { transform: rotate(16deg); }
+    }
+    @keyframes bob-type-right {
+      from { transform: rotate(34deg); }
+      to { transform: rotate(-16deg); }
+    }
+    @keyframes bob-type-leg-left {
+      from { transform: rotate(-8deg); }
+      to { transform: rotate(8deg); }
+    }
+    @keyframes bob-type-leg-right {
+      from { transform: rotate(8deg); }
+      to { transform: rotate(-8deg); }
+    }
+    @keyframes bob-delete-body {
+      from { transform: translateX(-1px) rotate(-3deg); }
+      to { transform: translateX(1px) rotate(3deg); }
+    }
+    @keyframes bob-delete-head {
+      from { transform: rotate(5deg); }
+      to { transform: rotate(-5deg); }
+    }
+    @keyframes bob-delete-left {
+      from { transform: rotate(22deg); }
+      to { transform: rotate(-18deg); }
+    }
+    @keyframes bob-delete-right {
+      from { transform: rotate(-22deg); }
+      to { transform: rotate(18deg); }
+    }
+    @keyframes bob-submit {
+      0% { transform: translateY(0) scale(1); }
+      35% { transform: translateY(-5px) scale(1.04); }
+      68% { transform: translateY(0) scale(.98); }
+      100% { transform: translateY(0) scale(1); }
+    }
+    @keyframes bob-submit-left {
+      0%,100% { transform: rotate(0); }
+      35%,68% { transform: rotate(-38deg); }
+    }
+    @keyframes bob-submit-right {
+      0%,100% { transform: rotate(0); }
+      35%,68% { transform: rotate(38deg); }
+    }
+    @keyframes bob-look {
+      from { transform: rotate(0); }
+      to { transform: rotate(9deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #bob *, #bob::before, #bob::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
 
 
     #voice-search-btn {
@@ -257,7 +396,7 @@
 <!-- ── BOB TOGGLE in Settings ── -->
 <h3 style="margin-top:25px;">Bob</h3>
 <div class="settings-bob-section">
-<div aria-checked="false" aria-label="Enable Bob" class="bob-toggle-row" id="bobToggleRow" role="switch" tabindex="0">
+<div aria-label="Enable Bob" aria-checked="false" class="bob-toggle-row" id="bobToggleRow" role="switch" tabindex="0">
 <div>
 <div class="bob-toggle-label">Enable Bob</div>
 <div class="bob-toggle-sub">Stick figure reacts as you type in the search bar</div>
@@ -326,7 +465,25 @@
 </button>
 <!-- Bob sits here, between input and button -->
 <div id="bob-canvas-wrap">
-<canvas aria-hidden="true" height="48" id="bob-canvas" width="48"></canvas>
+<svg aria-hidden="true" focusable="false" id="bob" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
+<g class="bob-character">
+  <g class="bob-line">
+    <path class="bob-leg bob-leg-left" d="M18 23 L13 31"/>
+    <path class="bob-leg bob-leg-right" d="M18 23 L23 31"/>
+    <path d="M18 12.8 C17.6 16.4 18.2 19.5 18 23"/>
+    <path class="bob-arm bob-arm-left" d="M18 15 L11 20"/>
+    <path class="bob-arm bob-arm-right" d="M18 15 L25 20"/>
+  </g>
+  <g class="bob-head">
+    <circle class="bob-line" cx="18" cy="8" r="4.8"/>
+    <g class="bob-eyes">
+      <circle cx="16.3" cy="7.6" r=".55" fill="currentColor"/>
+      <circle cx="19.7" cy="7.6" r=".55" fill="currentColor"/>
+    </g>
+    <path class="bob-line" d="M16.5 10 Q18 11.2 19.5 10" stroke-width="1.25"/>
+  </g>
+</g>
+</svg>
 </div>
 <button id="search-btn" type="submit">Search</button>
 </form>
@@ -383,182 +540,61 @@
 <script>
 (function(){
     const STORAGE_KEY = "360_bob_on";
+    const bob = document.getElementById("bob");
     const bobTrack = document.getElementById("bobTrack");
     const bobToggleRow = document.getElementById("bobToggleRow");
-    const bobCanvasWrap = document.getElementById("bob-canvas-wrap");
-    const bobCanvas = document.getElementById("bob-canvas");
+    const bobWrap = document.getElementById("bob-canvas-wrap");
     const searchInput = document.getElementById("search-input");
     const searchForm = document.getElementById("search-form");
-
-    if (!bobTrack || !bobToggleRow || !bobCanvasWrap || !bobCanvas || !searchInput) return;
-
-    const ctx = bobCanvas.getContext("2d");
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let bobOn = localStorage.getItem(STORAGE_KEY) === "true";
-    let bobRAF = 0;
-    let bobEnergy = 0;
-    let lastFrame = 0;
-    let lastTypeTime = 0;
-    let lastCharCount = searchInput.value.length;
-    let action = "idle";
-    let actionUntil = 0;
 
-    function setAction(next, duration, energy) {
-      action = next;
-      actionUntil = performance.now() + duration;
-      bobEnergy = Math.min(12, bobEnergy + energy);
-      if (motionQuery.matches) {
-        action = "idle";
-        actionUntil = 0;
-        bobEnergy = 0;
-        drawBob(performance.now());
+    if (!bob || !bobTrack || !bobToggleRow || !bobWrap || !searchInput) return;
+
+    let bobOn = false;
+    let lastValue = searchInput.value;
+    let motionTimer = 0;
+    let submitPending = false;
+
+    try {
+      bobOn = localStorage.getItem(STORAGE_KEY) === "true";
+    } catch (_) {
+      bobOn = false;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, String(bobOn));
+      } catch (_) {}
+    }
+
+    function clearReaction() {
+      window.clearTimeout(motionTimer);
+      bob.classList.remove("is-typing", "is-deleting", "is-focused", "is-submitting");
+    }
+
+    function react(state, duration) {
+      if (!bobOn || motionQuery.matches) return;
+      clearReaction();
+      bob.classList.add("is-" + state);
+      if (duration > 0) {
+        motionTimer = window.setTimeout(() => {
+          bob.classList.remove("is-" + state);
+        }, duration);
       }
     }
 
-    function getBobColor() {
-      const styles = getComputedStyle(document.body);
-      const token = document.body.classList.contains("dark") ? "--txtd" : "--txt";
-      return styles.getPropertyValue(token).trim() || (document.body.classList.contains("dark") ? "#e5e7eb" : "#374151");
-    }
-
-    function drawBob(now) {
-      if (!ctx) return;
-
-      const seconds = now / 1000;
-      const moving = !motionQuery.matches;
-      const isActing = now < actionUntil;
-      const currentAction = isActing ? action : "idle";
-      const energy = Math.min(1, bobEnergy / 9);
-      const idleFloat = moving ? Math.sin(seconds * 1.9) * 1.15 : 0;
-      const typing = currentAction === "typing";
-      const deleting = currentAction === "delete";
-      const submitting = currentAction === "submit";
-      const jump = submitting && moving ? Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - (actionUntil - now) / 620))) * 6 : 0;
-      const lean = typing ? 0.08 + energy * 0.08 : deleting ? -0.1 : submitting ? 0 : Math.sin(seconds * 1.3) * 0.025;
-      const armMove = moving ? Math.sin(seconds * (typing ? 10 : 2.2)) * (typing ? 4 : 1.4) : 0;
-      const blinkPhase = seconds % 4.3;
-      const blinking = moving && blinkPhase > 4.08 && blinkPhase < 4.2;
-
-      ctx.clearRect(0, 0, bobCanvas.width, bobCanvas.height);
-      ctx.save();
-      ctx.translate(24, 24 + idleFloat - jump);
-      ctx.rotate(lean);
-      ctx.strokeStyle = getBobColor();
-      ctx.fillStyle = getBobColor();
-      ctx.lineWidth = 2;
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-
-      // head and face
-      ctx.beginPath();
-      ctx.arc(0, -14, 5.5, 0, Math.PI * 2);
-      ctx.stroke();
-
-      if (blinking) {
-        ctx.beginPath();
-        ctx.moveTo(-2.7, -14.2);
-        ctx.lineTo(-1.5, -14.2);
-        ctx.moveTo(1.5, -14.2);
-        ctx.lineTo(2.7, -14.2);
-        ctx.stroke();
-      } else {
-        ctx.beginPath();
-        ctx.arc(-2, -14.5, 0.55, 0, Math.PI * 2);
-        ctx.arc(2, -14.5, 0.55, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      ctx.beginPath();
-      ctx.arc(0, -12.4, 1.6, 0.2, Math.PI - 0.2);
-      ctx.stroke();
-
-      // body
-      ctx.beginPath();
-      ctx.moveTo(0, -8.5);
-      ctx.quadraticCurveTo(typing ? -0.5 : 0, -2, 0, 5);
-      ctx.stroke();
-
-      // arms move with typing instead of shaking randomly
-      const leftHandY = typing ? 1 + armMove : deleting ? -1 : 2;
-      const rightHandY = typing ? 1 - armMove : deleting ? 3 : 2;
-      ctx.beginPath();
-      ctx.moveTo(0, -5);
-      ctx.quadraticCurveTo(-5, -3 + armMove * 0.25, -8 - (typing ? 1 : 0), leftHandY);
-      ctx.moveTo(0, -5);
-      ctx.quadraticCurveTo(5, -3 - armMove * 0.25, 8 + (typing ? 1 : 0), rightHandY);
-      ctx.stroke();
-
-      // legs
-      const stride = typing && moving ? armMove * 0.55 : submitting && moving ? 2.5 : 0;
-      ctx.beginPath();
-      ctx.moveTo(0, 5);
-      ctx.lineTo(-4.5 - stride, 13);
-      ctx.moveTo(0, 5);
-      ctx.lineTo(4.5 + stride, 13);
-      ctx.stroke();
-
-      // small movement lines while Bob is busy
-      if (typing && energy > 0.35) {
-        ctx.globalAlpha = 0.45;
-        ctx.lineWidth = 1.3;
-        ctx.beginPath();
-        ctx.moveTo(-13, -2 + armMove * 0.2);
-        ctx.lineTo(-16, -4 + armMove * 0.2);
-        ctx.moveTo(13, -2 - armMove * 0.2);
-        ctx.lineTo(16, -4 - armMove * 0.2);
-        ctx.stroke();
-      }
-
-      ctx.restore();
-    }
-
-    function stopBob() {
-      if (bobRAF) cancelAnimationFrame(bobRAF);
-      bobRAF = 0;
-      lastFrame = 0;
-      if (ctx) ctx.clearRect(0, 0, bobCanvas.width, bobCanvas.height);
-    }
-
-    function tick(now) {
-      if (!bobOn || document.hidden || motionQuery.matches) {
-        bobRAF = 0;
-        drawBob(now || performance.now());
-        return;
-      }
-
-      const delta = lastFrame ? Math.min(64, now - lastFrame) : 16;
-      lastFrame = now;
-      bobEnergy = Math.max(0, bobEnergy - delta * 0.0028);
-      if (now - lastTypeTime > 850 && now >= actionUntil) action = "idle";
-      drawBob(now);
-      bobRAF = requestAnimationFrame(tick);
-    }
-
-    function startBob() {
-      if (!bobOn) return;
-      if (document.hidden) return;
-      if (motionQuery.matches) {
-        drawBob(performance.now());
-        return;
-      }
-      if (!bobRAF) {
-        lastFrame = 0;
-        bobRAF = requestAnimationFrame(tick);
-      }
-    }
-
-    function syncTrack() {
+    function syncBob() {
       bobTrack.classList.toggle("on", bobOn);
+      bobWrap.classList.toggle("visible", bobOn);
+      bob.classList.toggle("is-enabled", bobOn);
       bobToggleRow.setAttribute("aria-checked", String(bobOn));
-      bobCanvasWrap.classList.toggle("visible", bobOn);
-      if (bobOn) startBob();
-      else stopBob();
+      if (!bobOn) clearReaction();
     }
 
     function toggleBob() {
       bobOn = !bobOn;
-      localStorage.setItem(STORAGE_KEY, String(bobOn));
-      syncTrack();
+      saveState();
+      syncBob();
     }
 
     bobToggleRow.addEventListener("click", toggleBob);
@@ -570,46 +606,46 @@
     });
 
     searchInput.addEventListener("input", event => {
-      const nextCount = searchInput.value.length;
-      const delta = nextCount - lastCharCount;
-      const now = performance.now();
-      const elapsed = Math.max(50, now - lastTypeTime);
-      const speed = Math.min(Math.abs(delta) / elapsed * 1000, 24);
-
-      if (bobOn && delta !== 0) {
-        setAction(delta < 0 || (event.inputType || "").startsWith("delete") ? "delete" : "typing", 560, 1.3 + speed * 0.24);
-      }
-      lastCharCount = nextCount;
-      lastTypeTime = now;
+      const value = searchInput.value;
+      const inputType = event.inputType || "";
+      const deleting = inputType.startsWith("delete") || value.length < lastValue.length;
+      lastValue = value;
+      react(deleting ? "deleting" : "typing", deleting ? 380 : 420);
     });
 
-    searchInput.addEventListener("focus", () => {
-      if (bobOn) setAction("focus", 420, 0.7);
-    });
+    searchInput.addEventListener("focus", () => react("focused", 340));
+    searchInput.addEventListener("blur", () => bob.classList.remove("is-focused"));
 
     if (searchForm) {
-      searchForm.addEventListener("submit", () => {
-        if (bobOn) setAction("submit", 620, 8);
+      searchForm.addEventListener("submit", event => {
+        if (!bobOn || motionQuery.matches || submitPending) return;
+        event.preventDefault();
+        submitPending = true;
+        clearReaction();
+        bob.classList.add("is-submitting");
+        window.setTimeout(() => {
+          searchForm.requestSubmit();
+        }, 180);
       });
     }
 
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden) {
-        if (bobRAF) cancelAnimationFrame(bobRAF);
-        bobRAF = 0;
-      } else {
-        startBob();
-      }
+      bob.classList.toggle("is-paused", document.hidden);
     });
 
     if (motionQuery.addEventListener) {
       motionQuery.addEventListener("change", () => {
-        stopBob();
-        if (bobOn) startBob();
+        clearReaction();
+        bob.classList.toggle("is-enabled", bobOn);
+      });
+    } else if (motionQuery.addListener) {
+      motionQuery.addListener(() => {
+        clearReaction();
+        bob.classList.toggle("is-enabled", bobOn);
       });
     }
 
-    syncTrack();
+    syncBob();
 })();
 </script>
 <script type="module">
