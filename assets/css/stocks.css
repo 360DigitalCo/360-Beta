@@ -302,4 +302,4 @@ body.dark .s-gauge-dot { border-color: var(--txtd); }
 }
 body.dark .s-rec-chip { color: var(--txtd); }
 
-.stocks-refresh-row{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:-6px 0 14px;color:var(--mut);font-size:12px}.stocks-refresh-row button{border:1px solid var(--br);background:transparent;color:var(--txt);border-radius:8px;padding:7px 12px;font:inherit;font-weight:600;cursor:pointer}.stocks-refresh-row button:disabled{opacity:.55;cursor:wait}
+.stocks-intro{margin:-10px 0 16px;color:var(--mut);font-size:13px;line-height:1.5}.stocks-refresh-row{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:-6px 0 14px;color:var(--mut);font-size:12px}.stocks-refresh-row button{border:1px solid var(--br);background:transparent;color:var(--txt);border-radius:8px;padding:7px 12px;font:inherit;font-weight:600;cursor:pointer}.stocks-refresh-row button:hover{border-color:var(--accent)}.stocks-card-help{margin:-6px 0 12px;color:var(--mut);font-size:12px;line-height:1.5}

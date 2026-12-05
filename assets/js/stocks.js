@@ -222,7 +222,7 @@
     els.qPrice.textContent = d.lastClose != null ? fmtNum(d.lastClose, { maximumFractionDigits: 2 }) + (d.currency ? " " + d.currency : "") : "—";
     if (d.changePct != null) {
       const up = d.changePct >= 0;
-      els.qChange.textContent = `${up ? "▲" : "▼"} ${fmtPct(d.changePct, true)} today`;
+      els.qChange.textContent = `${up ? "▲" : "▼"} ${fmtPct(d.changePct, true)} vs. previous close`;
       els.qChange.className = `s-change ${up ? "up" : "down"}`;
     } else {
       els.qChange.textContent = "—";
@@ -251,8 +251,8 @@
     try {
       const data = await fetchStock(currentSymbol, currentRange);
       renderQuote(data);
-      const updatedAt = document.getElementById('stocksUpdatedAt');
-      if (updatedAt) updatedAt.textContent = 'Updated ' + new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) + ' · refreshes every minute';
+      const updatedAt = document.getElementById("stocksUpdatedAt");
+      if (updatedAt) updatedAt.textContent = "Updated " + new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}) + " · refreshes every minute";
       renderStats(data);
       renderAnalyst(data);
       renderOutlook(data.technical || {});
@@ -330,8 +330,8 @@
   const initialSymbol = urlSymbol || localStorage.getItem(PREF_SYMBOL_KEY) || "AAPL";
   const initialRange = localStorage.getItem(PREF_RANGE_KEY) || "6mo";
   loadSymbol(initialSymbol, initialRange);
-  const refreshButton = document.getElementById('stocksRefreshBtn');
-  if (refreshButton) refreshButton.addEventListener('click', () => loadSymbol(currentSymbol, currentRange, true));
+  const refreshButton = document.getElementById("stocksRefreshBtn");
+  if (refreshButton) refreshButton.addEventListener("click", () => loadSymbol(currentSymbol, currentRange, true));
   setInterval(() => {
     if (!document.hidden) loadSymbol(currentSymbol, currentRange, true);
   }, 60000);

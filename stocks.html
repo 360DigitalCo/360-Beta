@@ -107,6 +107,7 @@
 <button class="watchlist-chip" data-symbol="TSLA">TSLA</button>
 <button class="watchlist-chip" data-symbol="SPY">SPY</button>
 </div>
+<p class="stocks-intro">Latest available market data for the companies and funds you follow. Quotes refresh automatically while this page is open.</p>
 <div class="stocks-refresh-row"><span id="stocksUpdatedAt">Latest available market data</span><button id="stocksRefreshBtn" type="button">Refresh</button></div>
 <div class="stocks-loading" id="stocksLoading">Loading market data…</div>
 <div class="stocks-error" id="stocksError" style="display:none;"></div>
@@ -143,7 +144,7 @@
 <!-- RIGHT COLUMN -->
 <div>
 <div class="s-card" style="margin-bottom:20px;">
-<div class="s-card-title">Technical Outlook</div>
+<div class="s-card-title">Recent Price Trend</div><p class="stocks-card-help">This summary describes recent price movements. It is not a prediction of future performance.</p>
 <span class="s-outlook-badge neutral" id="outlookBadge">—</span>
 <div class="s-gauge-row">
 <span class="s-gauge-label">Bear</span>
@@ -160,7 +161,7 @@
           </div>
 </div>
 <div class="s-card">
-<div class="s-card-title">Analyst Snapshot</div>
+<div class="s-card-title">Analyst Estimates</div><p class="stocks-card-help">These figures summarize analyst opinions and estimates. They can change and are not guarantees.</p>
 <div class="s-stats-grid" id="analystGrid"></div>
 </div>
 </div>
