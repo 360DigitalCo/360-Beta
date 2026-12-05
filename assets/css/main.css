@@ -1,6 +1,13 @@
 /* ============================================================
-   360 — MAIN.CSS V.2.0.3
+   360 — MAIN.CSS V.3.6.0        
    Complete merged stylesheet — main.css + styles.css
+      ____    __   ___  
+     |___ \  / /  / _ \ 
+       __) |/ /_ | | | |
+      |__ <| '_ \| | | |
+      ___) | (_) | |_| |
+     |____/ \___/ \___/ 
+                    
    ============================================================ */
 
 /* ============================================================
@@ -41,6 +48,171 @@ body.theme-neon     { --a: #a21caf; --a2: #ec4899; }
 body.theme-mono     { --a: #6b7280; --a2: #9ca3af; }
 
 /* ============================================================
+   CUSTOM POPUP MODAL STYLES
+   ============================================================ */
+
+/* Backdrop overlay with modern glassmorphic blur */
+.custom-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+  padding: 16px;
+  animation: modalFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Modal Card */
+.custom-modal-card {
+  background: var(--bg, #ffffff);
+  color: var(--txt, #111827);
+  border: 1px solid var(--br, rgba(148, 163, 184, 0.3));
+  border-radius: 18px;
+  padding: 24px;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: modalScaleUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-sizing: border-box;
+}
+
+body.dark .custom-modal-card {
+  background: #0f172a;
+  color: #e7e7ea;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.7);
+}
+
+/* Modal Text Content */
+.custom-modal-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.custom-modal-body {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  opacity: 0.9;
+}
+
+/* Modal Action Buttons */
+.custom-modal-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.custom-modal-btn-primary {
+  flex: 1;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, var(--a, #3b82f6), var(--a2, #06b6d4));
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 14px rgba(59, 130, 246, 0.28);
+}
+
+.custom-modal-btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(59, 130, 246, 0.38);
+  opacity: 0.95;
+}
+
+.custom-modal-btn-primary:active {
+  transform: translateY(0);
+}
+
+.custom-modal-btn-secondary {
+  flex: 1;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 1px solid var(--br, rgba(148, 163, 184, 0.4));
+  background: rgba(0, 0, 0, 0.04);
+  color: var(--txt, #111827);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.dark .custom-modal-btn-secondary {
+  background: rgba(255, 255, 255, 0.06);
+  color: #e7e7ea;
+}
+
+.custom-modal-btn-secondary:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+body.dark .custom-modal-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* ============================================================
+   MINECRAFT FORMATTING SPECIFIC STYLES
+   ============================================================ */
+
+.mc-parsed {
+  display: inline;
+}
+
+/* Animated magic text (&k / §k) */
+.mc-obfuscated {
+  display: inline-block;
+  animation: mcMagic 0.12s infinite alternate;
+  user-select: none;
+}
+
+/* Keyframes */
+@keyframes modalFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalScaleUp {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes mcMagic {
+  0% {
+    filter: blur(0px);
+    opacity: 1;
+    transform: translateY(0px);
+  }
+  50% {
+    filter: blur(1px);
+    opacity: 0.6;
+  }
+  100% {
+    filter: blur(0.4px);
+    opacity: 0.85;
+    transform: translateY(-0.5px);
+  }
+}
+
+/* ============================================================
    GLOBAL RESET
    ============================================================ */
 *, *::before, *::after {
@@ -64,6 +236,14 @@ body.dark {
 }
 
 /* ============================================================
+   BOLD FONT PREFERENCE
+   ============================================================ */
+body.bold-font,
+body.bold-font * {
+  font-weight: 700 !important;
+}
+
+/* ============================================================
    SIDEBAR
    ============================================================ */
 .sidebar {
@@ -80,6 +260,7 @@ body.dark {
   transform: translateX(-100%);
   transition: transform .3s ease;
   z-index: 60;
+  overflow-y: auto;
 }
 body.dark .sidebar { background: rgba(9,9,11,.97); }
 .sidebar.open { transform: translateX(0); }
@@ -110,7 +291,18 @@ body.dark .sidebar { background: rgba(9,9,11,.97); }
   transition: .2s;
   font-size: 14px;
   color: var(--txt);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
 }
+
+/* Nav items render as <a> tags; undo anchor defaults */
+a.nav-item {
+  display: block;
+  text-decoration: none;
+}
+a.nav-item:hover { color: var(--txt); }
+body.dark a.nav-item:hover { color: var(--txtd); }
 body.dark .nav-item { color: var(--txtd); }
 .nav-item:hover { background: rgba(148,163,184,.15); }
 .nav-item.active {
@@ -127,13 +319,21 @@ body.dark .nav-item { color: var(--txtd); }
 }
 body.dark .sidebar-footer { color: var(--mutd); }
 
+/* The sidebar's contents are injected by main.js into a single
+   <span id="sidebar-slot">. display:contents makes the span itself
+   disappear from layout so its children (sidebar-header, nav-list,
+   sidebar-footer) act as direct flex children of .sidebar again —
+   this is what keeps the footer pinned to the bottom via margin-top:auto
+   instead of just trailing right after the nav list. */
+#sidebar-slot { display: contents; }
+
 /* ============================================================
    SIDEBAR TOGGLE
    ============================================================ */
 .sidebar-toggle {
   position: fixed;
   top: 10px; left: 10px;
-  z-index: 70;
+  z-index: 59;
   padding: 6px 14px;
   border-radius: 999px;
   background: rgba(15,23,42,.94);
@@ -177,7 +377,7 @@ body.dark .sidebar-footer { color: var(--mutd); }
   padding: 20px 16px;
   transform: translateX(100%);
   transition: transform .3s ease;
-  z-index: 65;
+  z-index: 220;
   overflow-y: auto;
 }
 body.dark .settings-panel { background: rgba(15,23,42,.98); }
@@ -1364,20 +1564,19 @@ body.dark .nav-item {
   position: absolute;
   border-radius: 50%;
   transform: scale(0);
-  background: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.4);
   pointer-events: none;
-  animation: navRipple 420ms ease-out;
+  animation: navRipple 500ms cubic-bezier(0.2, 0, 0.4, 1) forwards;
 }
 
 body.dark .nav-ripple {
-  background: rgba(56, 189, 248, 0.35);
+  background: rgba(56, 189, 248, 0.3);
 }
 
 @keyframes navRipple {
-  to {
-    transform: scale(2.8);
-    opacity: 0;
-  }
+  0%   { transform: scale(0); opacity: 1; }
+  60%  { opacity: 0.6; }
+  100% { transform: scale(3); opacity: 0; }
 }
 
 /* Keep emoji glyphs visible regardless of theme text-fill tricks */
@@ -1387,4 +1586,225 @@ body.dark .nav-ripple {
   -webkit-text-fill-color: currentColor !important;
   text-fill-color: currentColor;
   font-variant-emoji: emoji;
+}
+
+/* ============================================================
+   PINNED APPS MENU SHORTCUTS
+   ============================================================ */
+.nav-section {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nav-section-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--mut);
+  padding: 0 12px 3px;
+}
+body.dark .nav-section-label { color: var(--mutd); }
+
+.pinned-app-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(59,130,246,.12);
+  background: linear-gradient(120deg, rgba(59,130,246,.08), rgba(6,182,212,.05));
+}
+body.dark .pinned-app-item {
+  border-color: rgba(255,255,255,.08);
+  background: linear-gradient(120deg, rgba(59,130,246,.16), rgba(6,182,212,.08));
+}
+
+.pinned-app-icon { line-height: 1; }
+
+.settings-select {
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--br);
+  background: rgba(255,255,255,.65);
+  color: var(--txt);
+  outline: none;
+}
+body.dark .settings-select {
+  background: rgba(255,255,255,.06);
+  color: var(--txtd);
+}
+
+.pinned-apps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pinned-app-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--br);
+  border-radius: 10px;
+  background: rgba(148,163,184,.1);
+  color: var(--txt);
+  font-size: 13px;
+  cursor: pointer;
+}
+body.dark .pinned-app-toggle {
+  background: rgba(255,255,255,.05);
+  color: var(--txtd);
+}
+
+.app-pin-btn {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  z-index: 2;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--br);
+  background: rgba(255,255,255,.86);
+  color: var(--txt);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .2s;
+}
+body.dark .app-pin-btn {
+  background: rgba(15,23,42,.86);
+  color: var(--txtd);
+}
+.app-pin-btn:hover,
+.app-pin-btn.pinned {
+  background: linear-gradient(110deg, var(--a), var(--a2));
+  border-color: transparent;
+  color: #050816;
+}
+
+/* Image Only Buttons */
+.image-only-button {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+}
+
+.image-only-button img {
+  display: block;
+  width: 32px;
+  height: 32px;
+}
+
+/* ============================================================
+   PROFESSIONAL PAGE TITLES + SETTINGS PANEL POLISH
+   ============================================================ */
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.page-title .title-icon,
+.page-title .title-icon .octicon {
+  width: 22px;
+  height: 22px;
+  color: var(--a);
+  fill: currentColor;
+  -webkit-text-fill-color: currentColor;
+  text-fill-color: currentColor;
+}
+
+.settings-panel {
+  width: 300px;
+  padding: 22px 18px 26px;
+}
+
+.settings-panel h3 {
+  margin: 18px 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(148,163,184,.22);
+}
+.settings-panel h3:first-child { margin-top: 0; }
+
+.theme-swatches,
+.cursor-options,
+.pinned-apps-settings,
+.settings-legal {
+  padding: 12px;
+  border: 1px solid rgba(148,163,184,.18);
+  border-radius: 14px;
+  background: rgba(148,163,184,.08);
+}
+body.dark .theme-swatches,
+body.dark .cursor-options,
+body.dark .pinned-apps-settings,
+body.dark .settings-legal {
+  background: rgba(255,255,255,.045);
+  border-color: rgba(255,255,255,.09);
+}
+
+.settings-mode-row,
+.cursor-color-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(148,163,184,.18);
+  border-radius: 12px;
+  background: rgba(148,163,184,.08);
+}
+
+.settings-legal summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--mut);
+  list-style: none;
+}
+.settings-legal summary::-webkit-details-marker { display: none; }
+body.dark .settings-legal summary { color: var(--mutd); }
+.settings-legal summary::after {
+  content: "▾";
+  font-size: 12px;
+  transition: transform .2s ease;
+}
+.settings-legal[open] summary::after { transform: rotate(180deg); }
+.settings-link-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.settings-link-list a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  color: var(--txt);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 650;
+  background: rgba(255,255,255,.46);
+  border: 1px solid transparent;
+}
+body.dark .settings-link-list a {
+  color: var(--txtd);
+  background: rgba(15,23,42,.38);
+}
+.settings-link-list a:hover {
+  border-color: var(--a);
+  color: var(--a);
 }

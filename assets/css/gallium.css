@@ -1,0 +1,154 @@
+/* 360 Gallium — Liquid Glass visual layer.
+   It is deliberately paint-only: no layout properties change as the mode is
+   enabled, so grids and fixed chrome retain their exact geometry. */
+body.gallium-mode {
+  --gal-glass: rgba(255, 255, 255, .38);
+  --gal-glass-strong: rgba(255, 255, 255, .58);
+  --gal-stroke: rgba(255, 255, 255, .62);
+  --gal-stroke-soft: rgba(55, 74, 112, .15);
+  --gal-text: #172036;
+  --gal-shadow: 0 18px 42px rgba(39, 60, 105, .16), inset 0 1px rgba(255,255,255,.78);
+  --gal-shadow-raised: 0 24px 44px rgba(47, 76, 136, .22), inset 0 1px rgba(255,255,255,.88);
+  --gal-accent: var(--a, #007aff);
+  color: var(--gal-text);
+  background-color: #dce7f7 !important;
+  background-image:
+    radial-gradient(ellipse 70% 52% at -8% -12%, rgba(255,255,255,.95), transparent 64%),
+    radial-gradient(ellipse 53% 42% at 108% 8%, rgba(157,195,255,.65), transparent 65%),
+    radial-gradient(ellipse 54% 45% at 54% 110%, rgba(186,159,255,.33), transparent 67%),
+    linear-gradient(145deg, #edf5ff, #dce7f7 50%, #e9e5fc);
+  background-attachment: fixed;
+}
+
+body.gallium-mode.dark {
+  --gal-glass: rgba(22, 30, 52, .52);
+  --gal-glass-strong: rgba(20, 28, 49, .72);
+  --gal-stroke: rgba(213, 226, 255, .25);
+  --gal-stroke-soft: rgba(220, 232, 255, .13);
+  --gal-text: #f5f8ff;
+  --gal-shadow: 0 18px 42px rgba(0, 6, 23, .34), inset 0 1px rgba(255,255,255,.17);
+  --gal-shadow-raised: 0 24px 44px rgba(0, 4, 19, .48), inset 0 1px rgba(255,255,255,.25);
+  background-color: #0b1020 !important;
+  background-image:
+    radial-gradient(ellipse 54% 52% at 0% 0%, rgba(87,120,255,.28), transparent 67%),
+    radial-gradient(ellipse 52% 45% at 105% 12%, rgba(58,214,219,.18), transparent 66%),
+    radial-gradient(ellipse 48% 45% at 50% 112%, rgba(146,95,255,.18), transparent 66%),
+    linear-gradient(145deg, #111a34, #090e1c 56%, #15102a);
+}
+
+/* A single fixed glow replaces page-wide animated filters. */
+body.gallium-mode::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(120deg, rgba(255,255,255,.2), transparent 31%, rgba(255,255,255,.08) 70%, transparent);
+}
+
+/* Shared surfaces. outline and inset shadows never affect measured dimensions. */
+body.gallium-mode .sidebar, body.gallium-mode .settings-panel,
+body.gallium-mode .chat-left, body.gallium-mode .chat-header,
+body.gallium-mode .search-bar-strip, body.gallium-mode .st-topbar,
+body.gallium-mode .st-sidebar, body.gallium-mode .st-card,
+body.gallium-mode .result-card, body.gallium-mode .game-card,
+body.gallium-mode .stat-card, body.gallium-mode .news-card,
+body.gallium-mode .notes-card, body.gallium-mode .docs-card,
+body.gallium-mode .vids-card, body.gallium-mode .rp-card,
+body.gallium-mode .extra-card, body.gallium-mode .infobox,
+body.gallium-mode .knowledge-panel, body.gallium-mode .paa-section,
+body.gallium-mode .translator-box, body.gallium-mode .ai-bubble.assistant,
+body.gallium-mode #quoteCard, body.gallium-mode #weatherContent,
+body.gallium-mode #ai-output, body.gallium-mode #shortResult,
+body.gallium-mode .auth-box, body.gallium-mode .modal-box,
+body.gallium-mode #profile-popup, body.gallium-mode #suggestions-dropdown,
+body.gallium-mode .emoji-picker {
+  background-color: var(--gal-glass) !important;
+  outline: 1px solid var(--gal-stroke-soft);
+  box-shadow: var(--gal-shadow) !important;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+}
+
+body.gallium-mode .sidebar, body.gallium-mode .settings-panel,
+body.gallium-mode .chat-left, body.gallium-mode .chat-header,
+body.gallium-mode .search-bar-strip, body.gallium-mode .st-topbar,
+body.gallium-mode .st-sidebar, body.gallium-mode .auth-box,
+body.gallium-mode .modal-box, body.gallium-mode #profile-popup,
+body.gallium-mode #suggestions-dropdown, body.gallium-mode .emoji-picker {
+  background-color: var(--gal-glass-strong) !important;
+}
+
+/* Only singleton hero surfaces receive pointer-led refraction.  The local
+   custom properties are updated by gallium.js, avoiding page-wide style work. */
+body.gallium-mode .logo-main.gallium-gleam, body.gallium-mode .auth-box.gallium-gleam,
+body.gallium-mode .modal-box.gallium-gleam, body.gallium-mode #profile-popup.gallium-gleam {
+  position: relative; overflow: hidden;
+}
+body.gallium-mode .logo-main.gallium-gleam::after, body.gallium-mode .auth-box.gallium-gleam::after,
+body.gallium-mode .modal-box.gallium-gleam::after, body.gallium-mode #profile-popup.gallium-gleam::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle 180px at var(--glx, 50%) var(--gly, 50%), rgba(255,255,255,.36), transparent 64%);
+}
+
+/* Hover changes only composited properties; cards preserve their footprint. */
+body.gallium-mode .result-card, body.gallium-mode .game-card,
+body.gallium-mode .news-card, body.gallium-mode .notes-card,
+body.gallium-mode .docs-card, body.gallium-mode .vids-card,
+body.gallium-mode .rp-card, body.gallium-mode .extra-card, body.gallium-mode .st-card {
+  transition: transform 180ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms ease, background-color 180ms ease;
+  will-change: transform;
+}
+@media (hover: hover) {
+  body.gallium-mode .result-card:hover, body.gallium-mode .game-card:hover,
+  body.gallium-mode .news-card:hover, body.gallium-mode .notes-card:hover,
+  body.gallium-mode .docs-card:hover, body.gallium-mode .vids-card:hover,
+  body.gallium-mode .rp-card:hover, body.gallium-mode .extra-card:hover,
+  body.gallium-mode .st-card:hover {
+    background-color: var(--gal-glass-strong) !important;
+    box-shadow: var(--gal-shadow-raised) !important;
+    transform: translate3d(0, -2px, 0);
+  }
+}
+
+/* Controls use a narrow blur, keeping dense forms responsive. */
+body.gallium-mode input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]),
+body.gallium-mode textarea, body.gallium-mode select,
+body.gallium-mode #search-form, body.gallium-mode .custom-search-form,
+body.gallium-mode #strip-search-form, body.gallium-mode #chat-input-row,
+body.gallium-mode .clock-pill, body.gallium-mode .weather-chip,
+body.gallium-mode .page-btn, body.gallium-mode .pill-btn,
+body.gallium-mode .reaction-pill, body.gallium-mode .msg-actions {
+  background-color: var(--gal-glass) !important;
+  outline: 1px solid var(--gal-stroke-soft);
+  box-shadow: inset 0 1px rgba(255,255,255,.52) !important;
+  backdrop-filter: blur(10px) saturate(135%);
+  -webkit-backdrop-filter: blur(10px) saturate(135%);
+  transition: transform 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+body.gallium-mode input:focus, body.gallium-mode textarea:focus, body.gallium-mode select:focus {
+  outline: 2px solid color-mix(in srgb, var(--gal-accent) 60%, transparent);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--gal-accent) 18%, transparent), inset 0 1px rgba(255,255,255,.65) !important;
+}
+@media (hover: hover) {
+  body.gallium-mode .page-btn:hover, body.gallium-mode .pill-btn:hover,
+  body.gallium-mode .reaction-pill:hover { background-color: var(--gal-glass-strong) !important; transform: translate3d(0,-1px,0); }
+}
+body.gallium-mode button:active, body.gallium-mode [role="button"]:active,
+body.gallium-mode .page-btn:active, body.gallium-mode .pill-btn:active { transform: scale(.97); }
+
+/* The controls are explicit visual feedback without changing their boxes. */
+body.gallium-mode .st-toggle, body.gallium-mode .gallium-toggle-track {
+  background: rgba(99, 115, 145, .35); outline: 1px solid var(--gal-stroke); box-shadow: inset 0 1px rgba(255,255,255,.4);
+}
+body.gallium-mode .st-toggle.on, body.gallium-mode .gallium-toggle-track.on {
+  background: linear-gradient(135deg, #0a84ff, #5e5ce6); box-shadow: 0 3px 9px rgba(10,132,255,.36), inset 0 1px rgba(255,255,255,.45);
+}
+body.gallium-mode .st-toggle::before, body.gallium-mode .gallium-toggle-track::before { box-shadow: 0 2px 5px rgba(11,22,46,.28); }
+
+body.gallium-mode .overlay.active { background: rgba(10, 18, 38, .3) !important; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+body.gallium-mode #lightbox, body.gallium-mode #img-lightbox { background: rgba(5, 10, 24, .78) !important; }
+
+@keyframes galliumPour { from { opacity: .8; transform: translate(-50%,-50%) scale(.2); } to { opacity: 0; transform: translate(-50%,-50%) scale(2.5); } }
+.gallium-ripple { position: fixed; z-index: 99998; pointer-events: none; width: 76px; height: 76px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.72), rgba(97,163,255,.3) 46%, transparent 70%); animation: galliumPour 560ms ease-out forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  body.gallium-mode *, body.gallium-mode *::before, body.gallium-mode *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
