@@ -1,30 +1,24 @@
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-89NN1P6CEV"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-89NN1P6CEV');
-  </script>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>360 — Settings</title>
-  <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#3b82f6" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="360" />
-  <link rel="icon" type="image/png" href="favicon-32x32.png" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <link rel="stylesheet" href="/assets/css/main.css" />
-  <link rel="stylesheet" href="/assets/css/wide.css" />
-  <link rel="stylesheet" href="/assets/css/cursor.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <style>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>360 — Settings</title>
+<link href="manifest.json" rel="manifest"/>
+<meta content="#3b82f6" name="theme-color"/>
+<meta content="yes" name="mobile-web-app-capable"/>
+<meta content="yes" name="apple-mobile-web-app-capable"/>
+<meta content="black-translucent" name="apple-mobile-web-app-status-bar-style"/>
+<meta content="360" name="apple-mobile-web-app-title"/>
+<link href="favicon-32x32.png" rel="icon" type="image/png"/>
+<link href="apple-touch-icon.png" rel="apple-touch-icon"/>
+<link href="/assets/css/main.css" rel="stylesheet"/>
+<link href="/assets/css/wide.css" rel="stylesheet"/>
+<link href="/assets/css/gallium.css" rel="stylesheet"/>
+<link href="/assets/css/cursor.css?v=de130b7" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
@@ -79,6 +73,32 @@
     }
     .st-back-btn:hover { background: rgba(148,163,184,.15); }
 
+    .github-stars {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 7px 10px; border: 1px solid var(--br); border-radius: 8px;
+      background: rgba(148,163,184,.08); color: var(--mut);
+      text-decoration: none; font-size: 13px; font-weight: 600; line-height: 1;
+      transition: background .18s, color .18s;
+    }
+    .github-stars:hover { background: rgba(148,163,184,.15); color: var(--txt); }
+    .github-stars svg { width: 18px; height: 18px; fill: currentColor; flex-shrink: 0; }
+
+    /* BOLD FONT */
+    body.bold-font,
+    body.bold-font * { font-weight: 700 !important; }
+
+    .credits-list { display: flex; flex-direction: column; gap: 10px; }
+    .credit-role {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .06em; color: var(--mut); margin-bottom: 4px;
+    }
+    .credit-name { color: var(--txt); text-decoration: none; font-size: 14px; font-weight: 600; }
+    .credit-name:hover { color: var(--a,#3b82f6); text-decoration: underline; }
+    .credit-alias { color: var(--mut); font-size: 12px; }
+    .credits-divider { height: 1px; background: var(--br); margin: 2px 0; }
+    .credit-commits { color: var(--mut); font-size: 12px; margin-left: 6px; white-space: nowrap; }
+    .credit-commits.loading { opacity: .65; }
+
     /* PAGE LAYOUT */
     .page-wrap {
       display: flex;
@@ -117,6 +137,11 @@
       color: #fff; font-weight: 700;
     }
     .st-nav-icon { font-size: 14px; width: 20px; text-align: center; flex-shrink: 0; }
+    .st-nav-icon svg, .ac-wall-icon svg, .st-legal-link svg, .st-mfa-icon { width: 16px; height: 16px; display: inline-block; vertical-align: -3px; flex: 0 0 16px; }
+    .st-nav-icon { display:flex; align-items:center; justify-content:center; }
+    .ac-wall-icon svg { width: 30px; height: 30px; vertical-align: middle; }
+    .st-legal-link { display:flex; align-items:center; gap:8px; }
+    .st-mfa-icon { margin-right: 8px; vertical-align:-4px; }
 
     /* MAIN CONTENT */
     .st-main {
@@ -183,6 +208,27 @@
     }
     .st-toggle.on { background: var(--a,#3b82f6); }
     .st-toggle.on::before { transform: translateX(17px); }
+    .st-toggle:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* PASSWORD STRENGTH METER (same as sign-up / reset-password) */
+    .pw-strength-wrap { margin-top: 8px; }
+    .pw-bar-track { height: 3px; background: rgba(148,163,184,.2); border-radius: 999px; overflow: hidden; margin-bottom: 5px; }
+    .pw-bar-fill { height: 100%; width: 0%; border-radius: 999px; transition: width .35s cubic-bezier(.34,1.56,.64,1), background .25s; }
+    .pw-meta { display: flex; justify-content: space-between; align-items: center; min-height: 14px; }
+    .pw-strength-label { font-size: 11px; font-weight: 600; }
+    .pw-strength-hint { font-size: 11px; color: var(--mut); }
+    .pw-checks { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 7px; }
+    .pw-pill {
+      display: flex; align-items: center; gap: 3px;
+      padding: 2px 7px; border-radius: 999px;
+      font-size: 10px; font-weight: 500;
+      border: 1px solid var(--br);
+      background: rgba(148,163,184,.08);
+      color: var(--mut); transition: background .2s, border-color .2s, color .2s;
+    }
+    .pw-pill.pass { background: rgba(16,185,129,.12); border-color: rgba(16,185,129,.35); color: #059669; }
+    .pw-pip { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .4; transition: opacity .2s; flex-shrink: 0; }
+    .pw-pill.pass .pw-pip { opacity: 1; }
 
     /* BUTTONS */
     .st-btn {
@@ -265,7 +311,7 @@
       border-color: rgba(59,130,246,.35);
       background: linear-gradient(135deg, rgba(59,130,246,.16), rgba(139,92,246,.12));
     }
-    .st-upload-btn::before { content: "🖼️"; font-size: 14px; }
+    .st-upload-btn::before { content: ""; display:block; width:14px; height:14px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' d='M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Zm0 16H5V5h14v14Zm-3-9a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM6 18l3.5-4.5 2.5 3L14.5 13 18 18H6Z'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' d='M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Zm0 16H5V5h14v14Zm-3-9a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM6 18l3.5-4.5 2.5 3L14.5 13 18 18H6Z'/%3E%3C/svg%3E") center/contain no-repeat; }
     .st-upload-btn:hover {
       border-color: rgba(59,130,246,.6);
       transform: translateY(-1px);
@@ -350,390 +396,503 @@
     }
     .st-legal-link:last-child { border-bottom: none; }
     .st-legal-link:hover { text-decoration: underline; }
-  </style>
+  
+    .project-built-with{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}.built-with-item{display:inline-flex;align-items:center;gap:6px;color:var(--mut);font-size:12px}.built-with-item img{width:18px;height:18px;object-fit:contain;flex:0 0 18px}.project-meta{display:grid;gap:0;margin-top:14px}.project-meta-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:9px 0;border-bottom:1px solid var(--br);font-size:13px}.project-meta-row:last-child{border-bottom:none}.project-meta-key{color:var(--mut)}.project-meta-val{color:var(--txt);text-align:right}.project-meta-val a{color:var(--a,#3b82f6);text-decoration:none}.project-meta-val a:hover{text-decoration:underline}.credit-person{display:flex;align-items:center;gap:11px}.credit-pfp{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:0 0 36px;border:1px solid var(--br)}.credit-info{min-width:0}.ac-avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+</style>
+<meta content="360  Settings — part of the 360 web platform." name="description"/><meta content="noindex, nofollow" name="robots"/><meta content="website" property="og:type"/><meta content="360 — Settings" property="og:title"/><meta content="360  Settings — part of the 360 web platform." property="og:description"/><meta content="https://360-search.com/settings.html" property="og:url"/><meta content="360" property="og:site_name"/><meta content="summary" name="twitter:card"/><meta content="360 — Settings" name="twitter:title"/><meta content="360  Settings — part of the 360 web platform." name="twitter:description"/><link href="https://360-search.com/settings.html" rel="canonical"/><link rel="stylesheet" href="/assets/css/mobile-nav.css">
 </head>
 <body>
-
-  <div class="cursor-dot"></div>
-  <div class="cursor-trail"></div>
-  <div class="cursor-crosshair"></div>
-  <div class="cursor-blob"></div>
-
-  <!-- Hidden scaffolding that main.js / cursor.js expect to find -->
-  <button id="installBtn" class="install-banner" style="display:none;">Install 360</button>
-  <button class="sidebar-toggle" id="sidebarToggle" style="display:none;">☰</button>
-  <aside class="sidebar" id="sidebar" style="display:none;">
-    <div class="sidebar-header">
-      <div class="logo-mark"></div>
-      <button id="settingsBtn">⚙</button>
-    </div>
-    <nav class="nav-list">
-      <div class="nav-item" data-href="/">Home</div>
-      <div class="nav-item" data-href="../ai">AI</div>
-      <div class="nav-item" data-href="../weather">Weather</div>
-      <div class="nav-item" data-href="../translator">Translator</div>
-      <div class="nav-item" data-href="../stocks">Stocks</div>
-      <div class="nav-item" data-href="../url-shortener">URL Shortener</div>
-      <div class="nav-item" data-href="../chat">Chat</div>
-      <div class="nav-item" data-href="../news">News</div>
-      <div class="nav-item" data-href="../apps">Apps</div>
-      <div class="nav-item" data-href="../games">Games</div>
-      <div class="nav-item" data-href="../accounts">Accounts</div>
-    </nav>
-    <div class="sidebar-footer"><span id="sidebar-ver">Loading...</span></div>
-  </aside>
-  <div class="overlay" id="overlay"></div>
-
-  <!-- Hidden settings panel so main.js hooks work (theme, dark, cursor, bg, temp, bob) -->
-  <div class="settings-panel" id="settingsPanel" style="display:none !important; visibility:hidden; position:absolute; pointer-events:none;">
-    <div class="theme-swatches">
-      <div class="theme-option"><div class="swatch" data-theme="ocean"></div></div>
-      <div class="theme-option"><div class="swatch" data-theme="midnight"></div></div>
-      <div class="theme-option"><div class="swatch" data-theme="sunset"></div></div>
-      <div class="theme-option"><div class="swatch" data-theme="mint"></div></div>
-      <div class="theme-option"><div class="swatch" data-theme="neon"></div></div>
-      <div class="theme-option"><div class="swatch" data-theme="mono"></div></div>
-    </div>
-    <input type="checkbox" id="darkToggle" />
-    <div class="cursor-options">
-      <div class="cursor-option active" data-cursor="default"></div>
-      <div class="cursor-option" data-cursor="dot"></div>
-      <div class="cursor-option" data-cursor="ring"></div>
-      <div class="cursor-option" data-cursor="crosshair"></div>
-      <div class="cursor-option" data-cursor="blob"></div>
-      <div class="cursor-option" data-cursor="system"></div>
-    </div>
-    <div class="cursor-color-row">
-      <input type="color" id="cursorColorPicker" value="#3b82f6" />
-      <button id="cursorColorReset">Reset</button>
-    </div>
-    <div class="temp-unit-box">
-      <span id="tempUnitLabel">°C</span>
-      <button id="tempUnitBtn">Switch</button>
-    </div>
-    <input type="file" id="bgUpload" accept="image/*" class="settings-input" />
-    <input type="text" id="bgUrlInput" class="settings-input" />
-    <button id="bgUrlBtn" class="settings-btn">Apply URL</button>
-    <button id="bgResetBtn" class="settings-btn">Reset</button>
-    <div id="settingsBobToggleRow">
-      <div class="bob-track" id="settingsBobTrack"></div>
-    </div>
-  </div>
-
-  <!-- ═══════════ TOP BAR ═══════════ -->
-  <div class="st-topbar">
-    <a class="st-topbar-logo" href="/">
-      <div class="st-logo-mark"></div>
-      <span class="st-logo-text">360</span>
-    </a>
-    <span class="st-topbar-sep">/</span>
-    <span class="st-topbar-section" id="topbarSection">Settings</span>
-    <div class="st-topbar-right">
-      <button class="st-back-btn" onclick="window.location.href='/'">← Back to 360</button>
-    </div>
-  </div>
-
-  <!-- ═══════════ PAGE WRAP ═══════════ -->
-  <div class="page-wrap">
-
-    <!-- SETTINGS NAV SIDEBAR -->
-    <nav class="st-sidebar">
-      <div class="st-sidebar-group-label">Account</div>
-      <div class="st-nav-item" data-tab="account" onclick="switchTab('account')">
-        <span class="st-nav-icon">🔐</span>
-        <span class="st-nav-label">Account Settings</span>
-      </div>
-
-      <div class="st-sidebar-group-label">App</div>
-      <div class="st-nav-item" data-tab="preference" onclick="switchTab('preference')">
-        <span class="st-nav-icon">🎨</span>
-        <span class="st-nav-label">360 Preferences</span>
-      </div>
-
-      <div class="st-sidebar-group-label">Device</div>
-      <div class="st-nav-item" data-tab="sys" onclick="switchTab('sys')">
-        <span class="st-nav-icon">🖥️</span>
-        <span class="st-nav-label">System Info</span>
-      </div>
-    </nav>
-
-    <!-- MAIN CONTENT -->
-    <main class="st-main">
-
-      <!-- ══════════════════════════════
+<div class="cursor-dot"></div>
+<div class="cursor-trail"></div>
+<div class="cursor-crosshair"></div>
+<div class="cursor-blob"></div>
+<!-- Hidden scaffolding that main.js / cursor.js expect to find -->
+<button class="install-banner" id="installBtn" style="display:none;">Install 360</button>
+<button class="sidebar-toggle" id="sidebarToggle" style="display:none;">☰</button>
+<aside class="sidebar" id="sidebar" style="display:none;"><span data-extra='[{"label": "Accounts", "href": "/accounts"}]' id="sidebar-slot"></span></aside>
+<div class="overlay" id="overlay"></div>
+<!-- Hidden settings panel so main.js hooks work (theme, dark, cursor, bg, temp, bob) -->
+<div class="settings-panel" id="settingsPanel" style="display:none !important; visibility:hidden; position:absolute; pointer-events:none;">
+<input id="darkToggle" type="checkbox"/>
+<div class="temp-unit-box">
+<span id="tempUnitLabel">°C</span>
+<button id="tempUnitBtn">Switch</button>
+</div>
+<input accept="image/*" class="settings-input" id="bgUpload" type="file"/>
+<input class="settings-input" id="bgUrlInput" type="text"/>
+<button class="settings-btn" id="bgUrlBtn">Apply URL</button>
+<button class="settings-btn" id="bgResetBtn">Reset</button>
+<div id="settingsBobToggleRow">
+<div class="bob-track" id="settingsBobTrack"></div>
+</div>
+</div>
+<!-- ═══════════ TOP BAR ═══════════ -->
+<div class="st-topbar">
+<a class="st-topbar-logo" href="/">
+<div class="logo-mark"><button class="image-only-button" onclick="window.location.href='/';" type="button"><img alt="360" src="/favicon-32x32.png"/></button></div>
+<span class="st-logo-text">360</span>
+</a>
+<span class="st-topbar-sep">/</span>
+<span class="st-topbar-section" id="topbarSection">Settings</span>
+<div class="st-topbar-right" style="display:flex;align-items:center;gap:10px;">
+<a aria-label="360 on GitHub" class="github-stars" href="https://github.com/360DigitalCo/360" rel="noopener noreferrer" target="_blank">
+<svg aria-hidden="true" viewbox="0 0 24 24">
+<path d="M12 .297a12 12 0 0 0-3.79 23.39c.6.113.82-.26.82-.577v-2.234c-3.34.726-4.04-1.416-4.04-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.084-.729.084-.729 1.205.085 1.84 1.237 1.84 1.237 1.07 1.834 2.807 1.304 3.492.997.108-.775.418-1.305.762-1.605-2.665-.303-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23a11.5 11.5 0 0 1 3.004-.404c1.02.005 2.047.138 3.004.404 2.28-1.552 3.285-1.23 3.285-1.23.65 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.623-5.475 5.92.43.372.81 1.103.81 2.222v3.293c0 .32.21.694.825.576A12 12 0 0 0 12 .297"></path>
+</svg>
+<span id="github-star-count">—</span>
+</a>
+<button class="st-back-btn" onclick="window.location.href='/'">← Back to 360</button>
+</div>
+</div>
+<!-- ═══════════ PAGE WRAP ═══════════ -->
+<div class="page-wrap">
+<!-- SETTINGS NAV SIDEBAR -->
+<nav class="st-sidebar">
+<div class="st-sidebar-group-label">Account</div>
+<div class="st-nav-item" data-tab="account" onclick="switchTab('account')">
+<span class="st-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M7 10V8a5 5 0 0 1 10 0v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="4" y="10" width="16" height="10" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M12 14v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+<span class="st-nav-label">Account Settings</span>
+</div>
+<div class="st-sidebar-group-label">App</div>
+<div class="st-nav-item" data-tab="preference" onclick="switchTab('preference')">
+<span class="st-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3a9 9 0 0 0 0 18c1.8 0 2.7-.7 2.7-1.8 0-.8-.5-1.4-1.1-1.8-.7-.5-1.1-1.1-1.1-1.9 0-1.1.9-2 2-2h2.2A5.3 5.3 0 0 0 22 8.2C20.4 5.1 16.6 3 12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="7.5" cy="9" r=".8" fill="currentColor"/><circle cx="10" cy="6.8" r=".8" fill="currentColor"/><circle cx="13.5" cy="6.5" r=".8" fill="currentColor"/><circle cx="16.2" cy="8.2" r=".8" fill="currentColor"/></svg></span>
+<span class="st-nav-label">360 Preferences</span>
+</div>
+<div class="st-sidebar-group-label">Device</div>
+<div class="st-nav-item" data-tab="sys" onclick="switchTab('sys')">
+<span class="st-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 21h8M12 17v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+<span class="st-nav-label">System Info</span>
+</div>
+<div class="st-sidebar-group-label">About</div>
+<div class="st-nav-item" data-tab="credits" onclick="switchTab('credits')">
+<span class="st-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="9" r="3" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 19c.6-3 2.5-4.5 5.5-4.5s4.9 1.5 5.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M15 8.2a2.6 2.6 0 1 1 0 5.1M16.5 15c2.2.2 3.6 1.5 4 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+<span class="st-nav-label">Credits</span>
+</div>
+</nav>
+<!-- MAIN CONTENT -->
+<main class="st-main">
+<!-- ══════════════════════════════
            ACCOUNT SETTINGS
       ══════════════════════════════ -->
-      <div class="st-panel" id="panel-account">
-        <div class="st-panel-header">
-          <div class="st-panel-title">Account Settings</div>
-          <div class="st-panel-sub">Manage your 360 account, profile, and security.</div>
-        </div>
-
-        <!-- SIGN-IN WALL -->
-        <div class="st-card" id="acWallCard">
-          <div class="ac-wall">
-            <div class="ac-wall-icon">🔒</div>
-            <div class="ac-wall-title">Sign in to continue</div>
-            <div class="ac-wall-sub">You need to be signed in to view and manage your account settings.</div>
-            <div class="ac-wall-btns">
-              <button class="st-btn primary" onclick="window.location.href='/account?signin&from=%2Fsettings'">Sign In</button>
-              <button class="st-btn" onclick="window.location.href='/account?signup&from=%2Fsettings'">Create Account</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- SIGNED-IN CONTENT -->
-        <div id="acSignedInContent" style="display:none;">
-
-          <!-- Profile -->
-          <div class="st-card">
-            <div class="st-card-title">Profile</div>
-            <div class="ac-user-row">
-              <div class="ac-avatar" id="acAvatar">?</div>
-              <div style="flex:1;min-width:0;">
-                <div class="ac-name"  id="acName">—</div>
-                <div class="ac-email" id="acEmail">—</div>
-              </div>
-              <button class="st-btn" onclick="window.location.href='/account'">Full Profile →</button>
-            </div>
-          </div>
-
-          <!-- Phone Verification -->
-          <div class="st-card">
-            <div class="st-card-title">Phone Verification</div>
-            <div class="st-row">
-              <div>
-                <div class="st-row-label">Verify Phone Number</div>
-                <div class="st-row-sub">Add a verified phone to secure your account.</div>
-              </div>
-            </div>
-            <div style="display:flex;gap:8px;margin-top:12px;">
-              <input class="st-input" id="phoneInput" type="tel" placeholder="+1 555 123 4567" />
-              <button class="st-btn primary" id="sendPhoneOtpBtn" style="white-space:nowrap;">Send Code</button>
-            </div>
-            <div id="otpSection" style="display:none;margin-top:10px;">
-              <div style="display:flex;gap:8px;">
-                <input class="st-input" id="otpInput" type="text" placeholder="6-digit code" maxlength="6" />
-                <button class="st-btn primary" id="verifyPhoneOtpBtn">Verify</button>
-              </div>
-            </div>
-            <div class="st-msg" id="phoneMsg"></div>
-          </div>
-
-          <!-- Legal -->
-          <div class="st-card">
-            <div class="st-card-title">Legal</div>
-            <a class="st-legal-link" href="/privacypolicy">🔒 Privacy Policy</a>
-            <a class="st-legal-link" href="/tos">📜 Terms of Service</a>
-          </div>
-
-          <!-- Danger Zone: Sign Out -->
-          <div class="st-card danger-card">
-            <div class="st-card-title">Session</div>
-            <div class="st-row" id="signOutRow">
-              <div>
-                <div class="st-row-label">Sign Out</div>
-                <div class="st-row-sub">End your current 360 session on this device.</div>
-              </div>
-              <div class="st-row-right">
-                <button class="st-btn danger" id="signOutTrigger">Sign Out</button>
-              </div>
-            </div>
-            <div id="signOutConfirm" style="display:none;margin-top:12px;">
-              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-                <span style="font-size:13px;color:var(--mut);">Are you sure you want to sign out?</span>
-                <button class="st-btn danger" id="confirmSignOutBtn">Yes, sign out</button>
-                <button class="st-btn" id="cancelSignOutBtn">Cancel</button>
-              </div>
-            </div>
-          </div>
-
-        </div><!-- /acSignedInContent -->
-      </div>
-
-      <!-- ══════════════════════════════
+<div class="st-panel" id="panel-account">
+<div class="st-panel-header">
+<div class="st-panel-title">Account Settings</div>
+<div class="st-panel-sub">Manage your 360 account, profile, and security.</div>
+</div>
+<!-- SIGN-IN WALL -->
+<div class="st-card" id="acWallCard">
+<div class="ac-wall">
+<div class="ac-wall-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="10" width="16" height="10" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M7 10V8a5 5 0 0 1 10 0v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 14v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+<div class="ac-wall-title">Sign in to continue</div>
+<div class="ac-wall-sub">You need to be signed in to view and manage your account settings.</div>
+<div class="ac-wall-btns">
+<button class="st-btn primary" onclick="window.location.href='/account?signin&amp;from=%2Fsettings'">Sign In</button>
+<button class="st-btn" onclick="window.location.href='/account?signup&amp;from=%2Fsettings'">Create Account</button>
+</div>
+</div>
+</div>
+<!-- SIGNED-IN CONTENT -->
+<div id="acSignedInContent" style="display:none;">
+<!-- Profile -->
+<div class="st-card">
+<div class="st-card-title">Profile</div>
+<div class="ac-user-row">
+<div class="ac-avatar" id="acAvatar">?</div>
+<div style="flex:1;min-width:0;">
+<div class="ac-name" id="acName">—</div>
+<div class="ac-email" id="acEmail">—</div>
+</div>
+<button class="st-btn" onclick="window.location.href='/account'">Full Profile →</button>
+</div>
+</div>
+<!-- Phone Verification (shown only once 2FA is enabled) -->
+<div class="st-card" id="phoneVerifyCard" style="display:none;">
+<div class="st-card-title">Phone Verification</div>
+<div class="st-row">
+<div>
+<div class="st-row-label">Verify Phone Number</div>
+<div class="st-row-sub">Add a verified phone to secure your account.</div>
+</div>
+</div>
+<div style="display:flex;gap:8px;margin-top:12px;">
+<input class="st-input" id="phoneInput" placeholder="+1 555 123 4567" type="tel"/>
+<button class="st-btn primary" id="sendPhoneOtpBtn" style="white-space:nowrap;">Send Code</button>
+</div>
+<div id="otpSection" style="display:none;margin-top:10px;">
+<div style="display:flex;gap:8px;">
+<input class="st-input" id="otpInput" maxlength="6" placeholder="6-digit code" type="text"/>
+<button class="st-btn primary" id="verifyPhoneOtpBtn">Verify</button>
+</div>
+</div>
+<div class="st-msg" id="phoneMsg"></div>
+</div>
+<!-- Security -->
+<div class="st-card">
+<div class="st-card-title">Security</div>
+<div class="st-row-label" style="margin-bottom:4px;">Change Password</div>
+<div class="st-row-sub" style="margin-bottom:12px;">Update your account password.</div>
+<div style="display:flex;flex-direction:column;gap:10px;max-width:360px;">
+<input autocomplete="current-password" class="st-input" id="secCurrentPass" placeholder="Current password" type="password"/>
+<div>
+<input autocomplete="new-password" class="st-input" id="secNewPass" placeholder="New password (min. 6 characters)" style="width:100%;" type="password"/>
+<div class="pw-strength-wrap" id="secPwStrengthWrap">
+<div class="pw-bar-track"><div class="pw-bar-fill"></div></div>
+<div class="pw-meta"><span class="pw-strength-label"></span><span class="pw-strength-hint"></span></div>
+<div class="pw-checks">
+<div class="pw-pill" id="secPw-c-len"><span class="pw-pip"></span>8+ chars</div>
+<div class="pw-pill" id="secPw-c-up"><span class="pw-pip"></span>uppercase</div>
+<div class="pw-pill" id="secPw-c-num"><span class="pw-pip"></span>number</div>
+<div class="pw-pill" id="secPw-c-sym"><span class="pw-pip"></span>symbol</div>
+</div>
+</div>
+</div>
+<input autocomplete="new-password" class="st-input" id="secConfirmPass" placeholder="Confirm new password" type="password"/>
+<button class="st-btn primary" id="secChangePassBtn" style="align-self:flex-start;">Update Password</button>
+</div>
+<div class="st-msg" id="secPassMsg"></div>
+<div style="margin-top:6px;">
+<a class="st-legal-link" href="/account?forgot" style="display:inline;">Forgot your current password?</a>
+</div>
+<div style="height:1px;background:var(--br);margin:20px 0;"></div>
+<div class="st-row">
+<div>
+<div class="st-row-label">Two-Factor Authentication</div>
+<div class="st-row-sub" id="secMfaStatus">Checking…</div>
+</div>
+<div class="st-row-right">
+<button class="st-toggle" disabled="" id="secMfaToggle"></button>
+</div>
+</div>
+<div id="secMfaEnrollBody" style="display:none;margin-top:14px;max-width:360px;"></div>
+<div class="st-msg" id="secMfaMsg"></div>
+</div>
+<!-- Legal -->
+<div class="st-card">
+<div class="st-card-title">Legal</div>
+<a class="st-legal-link" href="/privacypolicy"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M8 10V8a4 4 0 0 1 8 0v2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Privacy Policy</a>
+<a class="st-legal-link" href="/tos"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M6 3.5h9l3 3V20.5H6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M15 3.5v3h3M9 11h6M9 14.5h6M9 8h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Terms of Service</a>
+</div>
+<!-- Danger Zone: Sign Out -->
+<div class="st-card danger-card">
+<div class="st-card-title">Session</div>
+<div class="st-row" id="signOutRow">
+<div>
+<div class="st-row-label">Sign Out</div>
+<div class="st-row-sub">End your current 360 session on this device.</div>
+</div>
+<div class="st-row-right">
+<button class="st-btn danger" id="signOutTrigger">Sign Out</button>
+</div>
+</div>
+<div id="signOutConfirm" style="display:none;margin-top:12px;">
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+<span style="font-size:13px;color:var(--mut);">Are you sure you want to sign out?</span>
+<button class="st-btn danger" id="confirmSignOutBtn">Yes, sign out</button>
+<button class="st-btn" id="cancelSignOutBtn">Cancel</button>
+</div>
+</div>
+</div>
+</div><!-- /acSignedInContent -->
+</div>
+<!-- ══════════════════════════════
            360 PREFERENCES
       ══════════════════════════════ -->
-      <div class="st-panel" id="panel-preference">
-        <div class="st-panel-header">
-          <div class="st-panel-title">360 Preferences</div>
-          <div class="st-panel-sub">Customize the look, feel, and behavior of 360.</div>
-        </div>
-
-        <!-- Theme -->
-        <div class="st-card">
-          <div class="st-card-title">Theme</div>
-          <div class="st-theme-grid" id="themeGrid">
-            <div class="st-theme-opt"><div class="st-swatch" data-theme="ocean"></div><span>Ocean</span></div>
-            <div class="st-theme-opt"><div class="st-swatch" data-theme="midnight"></div><span>Midnight</span></div>
-            <div class="st-theme-opt"><div class="st-swatch" data-theme="sunset"></div><span>Sunset</span></div>
-            <div class="st-theme-opt"><div class="st-swatch" data-theme="mint"></div><span>Mint</span></div>
-            <div class="st-theme-opt"><div class="st-swatch" data-theme="neon"></div><span>Neon</span></div>
-            <div class="st-theme-opt"><div class="st-swatch" data-theme="mono"></div><span>Mono</span></div>
-          </div>
-          <div class="st-row" style="margin-top:16px;">
-            <div>
-              <div class="st-row-label">Dark Mode</div>
-              <div class="st-row-sub">Switch between light and dark interface.</div>
-            </div>
-            <button class="st-toggle" id="darkModeToggle"></button>
-          </div>
-        </div>
-
-        <!-- Cursor -->
-        <div class="st-card">
-          <div class="st-card-title">Cursor Style</div>
-          <div class="st-cursor-grid" id="cursorGrid">
-            <div class="st-cursor-opt" data-cursor="default"><span style="font-size:18px;">🖱️</span><span>Default</span></div>
-            <div class="st-cursor-opt" data-cursor="dot"><span style="font-size:18px;">⚬</span><span>Dot</span></div>
-            <div class="st-cursor-opt" data-cursor="ring"><span style="font-size:18px;">◯</span><span>Ring</span></div>
-            <div class="st-cursor-opt" data-cursor="crosshair"><span style="font-size:18px;">✛</span><span>Cross</span></div>
-            <div class="st-cursor-opt" data-cursor="blob"><span style="font-size:18px;">🫧</span><span>Blob</span></div>
-            <div class="st-cursor-opt" data-cursor="system"><span style="font-size:18px;">↖</span><span>System</span></div>
-          </div>
-          <div class="st-row" style="margin-top:14px;">
-            <div class="st-row-label">Cursor Color</div>
-            <div class="st-row-right">
-              <input type="color" id="visibleCursorColor" value="#3b82f6"
-                style="width:34px;height:34px;border:none;border-radius:8px;cursor:pointer;padding:2px;background:none;" />
-              <button class="st-btn" id="visibleCursorReset">Reset</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Units -->
-        <div class="st-card">
-          <div class="st-card-title">Units</div>
-          <div class="st-row">
-            <div>
-              <div class="st-row-label">Temperature Unit</div>
-              <div class="st-row-sub">Used across Weather and other 360 features.</div>
-            </div>
-            <div class="st-row-right">
-              <span id="visTempLabel" style="font-size:15px;font-weight:700;">°C</span>
-              <button class="st-btn" id="visTempSwitch">Switch</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Background Image -->
-        <div class="st-card">
-          <div class="st-card-title">Background Image</div>
-          <div class="st-row">
-            <div>
-              <div class="st-row-label">Upload Image</div>
-              <div class="st-row-sub">Set a custom background on the 360 home page.</div>
-            </div>
-            <label class="st-btn st-upload-btn">
+<div class="st-panel" id="panel-preference">
+<div class="st-panel-header">
+<div class="st-panel-title">360 Preferences</div>
+<div class="st-panel-sub">Customize the look, feel, and behavior of 360.</div>
+</div>
+<!-- Theme -->
+<div class="st-card">
+<div class="st-card-title">Theme</div>
+<div class="theme-swatches" id="themeGrid">
+<div class="theme-option"><div class="swatch" data-theme="ocean"></div><span>Ocean</span></div>
+<div class="theme-option"><div class="swatch" data-theme="midnight"></div><span>Midnight</span></div>
+<div class="theme-option"><div class="swatch" data-theme="sunset"></div><span>Sunset</span></div>
+<div class="theme-option"><div class="swatch" data-theme="mint"></div><span>Mint</span></div>
+<div class="theme-option"><div class="swatch" data-theme="neon"></div><span>Neon</span></div>
+<div class="theme-option"><div class="swatch" data-theme="mono"></div><span>Mono</span></div>
+</div>
+<div class="st-row" style="margin-top:16px;">
+<div>
+<div class="st-row-label">Dark Mode</div>
+<div class="st-row-sub">Switch between light and dark interface.</div>
+</div>
+<button class="st-toggle" id="darkModeToggle"></button>
+</div>
+<div class="st-row">
+<div>
+<div class="st-row-label">Bold Font</div>
+<div class="st-row-sub">Make text across 360 use a bold weight.</div>
+</div>
+<button aria-label="Toggle bold font" class="st-toggle" id="boldFontToggle"></button>
+</div>
+</div>
+<!-- Cursor -->
+<div class="st-card">
+<div class="st-card-title">Cursor Style</div>
+<div class="cursor-options" id="cursorGrid">
+<div class="cursor-option" data-cursor="default"><div class="cursor-preview preview-default"></div>Default</div>
+<div class="cursor-option" data-cursor="dot"><div class="cursor-preview preview-dot"></div>Dot</div>
+<div class="cursor-option" data-cursor="ring"><div class="cursor-preview preview-ring"></div>Ring</div>
+<div class="cursor-option" data-cursor="crosshair"><div class="cursor-preview preview-crosshair"></div>Crosshair</div>
+<div class="cursor-option" data-cursor="blob"><div class="cursor-preview preview-blob"></div>Blob</div>
+<div class="cursor-option" data-cursor="system"><div class="cursor-preview preview-system"></div>System</div>
+</div>
+<div class="cursor-color-row">
+<label>Cursor color</label>
+<input id="cursorColorPicker" type="color" value="#3b82f6"/>
+<button id="cursorColorReset">Reset</button>
+</div>
+</div>
+<!-- Smooth Typing Cursor -->
+<div class="st-card smooth-typing-settings-card">
+<div class="st-card-title">Smooth Typing Cursor</div>
+<div class="st-row">
+<div>
+<div class="st-row-label">Enable Smooth Cursor</div>
+<div class="st-row-sub">Make the typing caret glide cleanly between characters across 360.</div>
+</div>
+<button aria-label="Toggle smooth typing cursor" class="st-toggle" id="smoothTypingCursorToggle"></button>
+</div>
+<div class="smooth-typing-controls" id="smoothTypingControls">
+<div class="smooth-typing-control">
+<div class="smooth-typing-control-head"><span>Slide speed</span><output id="smoothTypingSlideValue">140 ms</output></div>
+<input aria-label="Typing cursor slide speed" id="smoothTypingSlide" max="500" min="40" step="10" type="range" value="140"/>
+<div class="smooth-typing-help">Lower values move the caret faster; higher values make each movement softer.</div>
+</div>
+<div class="smooth-typing-control">
+<div class="smooth-typing-control-head"><span>Blink speed</span><output id="smoothTypingBlinkValue">550 ms</output></div>
+<input aria-label="Typing cursor blink speed" id="smoothTypingBlink" max="1400" min="250" step="10" type="range" value="550"/>
+<div class="smooth-typing-help">Controls the timing of the caret blink.</div>
+</div>
+<div class="smooth-typing-color-row">
+<div>
+<div class="st-row-label">Cursor color</div>
+<div class="st-row-sub">Only changes the typing caret, not the mouse cursor.</div>
+</div>
+<div class="smooth-typing-color-actions">
+<input aria-label="Typing cursor color" id="smoothTypingColor" type="color" value="#3b82f6"/>
+<button class="st-btn" id="smoothTypingReset" type="button">Reset</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Units -->
+<div class="st-card">
+<div class="st-card-title">Units</div>
+<div class="st-row">
+<div>
+<div class="st-row-label">Temperature Unit</div>
+<div class="st-row-sub">Used across Weather and other 360 features.</div>
+</div>
+<div class="st-row-right">
+<span id="visTempLabel" style="font-size:15px;font-weight:700;">°C</span>
+<button class="st-btn" id="visTempSwitch">Switch</button>
+</div>
+</div>
+</div>
+<!-- Background Image -->
+<div class="st-card">
+<div class="st-card-title">Background Image</div>
+<div class="st-row">
+<div>
+<div class="st-row-label">Upload Image</div>
+<div class="st-row-sub">Set a custom background on the 360 home page.</div>
+</div>
+<label class="st-btn st-upload-btn">
               Choose Background Image
-              <input type="file" id="visBgUpload" accept="image/*" style="display:none;" />
-            </label>
-          </div>
-          <div class="st-row" style="flex-wrap:wrap;gap:8px;">
-            <div style="flex:1;min-width:180px;">
-              <div class="st-row-label">Image URL</div>
-              <div class="st-row-sub">Paste a direct link to any image.</div>
-            </div>
-            <div style="display:flex;gap:6px;flex:2;min-width:200px;">
-              <input class="st-input" type="text" id="visBgUrl" placeholder="https://…" />
-              <button class="st-btn primary" id="visBgUrlApply">Apply</button>
-              <button class="st-btn" id="visBgReset">Reset</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Bob -->
-        <div class="st-card">
-          <div class="st-card-title">Bob</div>
-          <div class="bob-toggle-row">
-            <div>
-              <div class="bob-toggle-label">Enable Bob</div>
-              <div class="bob-toggle-sub">Animated stick figure that reacts to your search typing.</div>
-            </div>
-            <button class="st-toggle" id="visBobToggle"></button>
-          </div>
-        </div>
-
-        <!-- About -->
-        <div class="st-card">
-          <div class="st-card-title">About 360</div>
-          <div style="font-size:14px;line-height:1.6;color:var(--txt);">
+              <input accept="image/*" id="visBgUpload" style="display:none;" type="file"/>
+</label>
+</div>
+<div class="st-row" style="flex-wrap:wrap;gap:8px;">
+<div style="flex:1;min-width:180px;">
+<div class="st-row-label">Image URL</div>
+<div class="st-row-sub">Paste a direct link to any image.</div>
+</div>
+<div style="display:flex;gap:6px;flex:2;min-width:200px;">
+<input class="st-input" id="visBgUrl" placeholder="https://…" type="text"/>
+<button class="st-btn primary" id="visBgUrlApply">Apply</button>
+<button class="st-btn" id="visBgReset">Reset</button>
+</div>
+</div>
+</div>
+<!-- Bob -->
+<div class="st-card">
+<div class="st-card-title">Bob</div>
+<div class="bob-toggle-row">
+<div>
+<div class="bob-toggle-label">Enable Bob</div>
+<div class="bob-toggle-sub">Animated stick figure that reacts to your search typing.</div>
+</div>
+<button class="st-toggle" id="visBobToggle"></button>
+</div>
+</div>
+<!-- Project -->
+<div class="st-card"><div class="st-card-title">Project</div><div style="font-size:14px;line-height:1.6;color:var(--txt);">360 is a next-generation search engine and digital workspace.</div><div aria-label="Built with" class="project-built-with"><span class="built-with-item"><img alt="GitHub" src="https://cdn.simpleicons.org/github/888888"/>GitHub</span><span class="built-with-item"><img alt="Supabase" src="https://cdn.simpleicons.org/supabase/888888"/>Supabase</span><span class="built-with-item"><img alt="Neon" src="https://cdn.simpleicons.org/neon/888888"/>Neon</span><span class="built-with-item"><img alt="Cloudflare" src="https://cdn.simpleicons.org/cloudflare/888888"/>Cloudflare</span><span class="built-with-item"><img alt="Spaceship" src="https://cdn.simpleicons.org/spaceship/888888"/>Spaceship</span><span class="built-with-item"><img alt="HTML" src="https://cdn.simpleicons.org/html5/888888"/>HTML</span><span class="built-with-item"><img alt="CSS" src="https://cdn.simpleicons.org/css/888888"/>CSS</span><span class="built-with-item"><img alt="JavaScript" src="https://cdn.simpleicons.org/javascript/888888"/>JS</span><span class="built-with-item">and <svg aria-hidden="true" viewBox="0 0 24 24" style="width:14px;height:14px;vertical-align:-2px;fill:currentColor"><path d="M12 20.5 4.6 13a4.7 4.7 0 0 1 6.6-6.6L12 7.2l.8-.8A4.7 4.7 0 0 1 19.4 13L12 20.5Z"/></svg> by 360DigitalCo</span></div><div style="color:var(--mut);font-size:12px;margin-top:9px;">360</div><div class="project-meta"><div class="project-meta-row"><span class="project-meta-key">Version</span><span class="project-meta-val">3.6.0</span></div><div class="project-meta-row"><span class="project-meta-key">License</span><span class="project-meta-val"><a href="https://github.com/360DigitalCo/360/blob/main/LICENSE" rel="noopener noreferrer" target="_blank">GNU AGPL v3.0</a></span></div><div class="project-meta-row"><span class="project-meta-key">Copyright</span><span class="project-meta-val">© 2026 360DigitalCo</span></div></div></div>
+<!-- Repository -->
+<div class="st-card"><div class="st-card-title">Repository</div><div class="project-meta" style="margin-top:0;"><div class="project-meta-row"><span class="project-meta-key">GitHub</span><span class="project-meta-val"><a href="https://github.com/360DigitalCo/360" rel="noopener noreferrer" target="_blank">360DigitalCo/360</a></span></div><div class="project-meta-row"><span class="project-meta-key">Stars</span><span class="project-meta-val" id="repo-star-count">—</span></div><div class="project-meta-row"><span class="project-meta-key">Forks</span><span class="project-meta-val" id="repo-fork-count">—</span></div><div class="project-meta-row"><span class="project-meta-key">Open Issues</span><span class="project-meta-val" id="repo-issue-count">—</span></div><div class="project-meta-row"><span class="project-meta-key">Total Commits</span><span class="project-meta-val" id="repo-commit-count">—</span></div></div></div>
+<!-- About -->
+<div class="st-card">
+<div class="st-card-title">About 360</div>
+<div style="font-size:14px;line-height:1.6;color:var(--txt);">
             360 is a next-generation search engine and digital workspace — search, chat, translate, weather, stocks, and AI all in one place.
-            <br><br>
-            <span style="color:var(--mut);font-size:12px;">Built by 360 Digital, Co.</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- ══════════════════════════════
+            <br/><br/>
+<span style="color:var(--mut);font-size:12px;">Built by 360 Digital, Co.</span>
+</div>
+</div>
+</div>
+</main></div>
+<!-- ══════════════════════════════
            SYSTEM INFO
       ══════════════════════════════ -->
-      <div class="st-panel" id="panel-sys">
-        <div class="st-panel-header">
-          <div class="st-panel-title">System Info</div>
-          <div class="st-panel-sub">Hardware and browser details for this device.</div>
-        </div>
+<div class="st-panel" id="panel-sys">
+<div class="st-panel-header">
+<div class="st-panel-title">System Info</div>
+<div class="st-panel-sub">Hardware and browser details for this device.</div>
+</div>
+<div class="st-card">
+<div class="st-card-title">Hardware Overview</div>
+<div class="sys-grid">
+<div class="sys-stat">
+<div class="sys-stat-label">CPU Cores</div>
+<div class="sys-stat-val" id="sCpu">—</div>
+<div class="sys-stat-sub">Logical processors</div>
+</div>
+<div class="sys-stat">
+<div class="sys-stat-label">Device RAM</div>
+<div class="sys-stat-val" id="sRam">—</div>
+<div class="sys-stat-sub">Approximate memory</div>
+</div>
+<div class="sys-stat">
+<div class="sys-stat-label">Battery</div>
+<div class="sys-stat-val" id="sBat">—</div>
+<div class="sys-stat-sub" id="sBatSub">Checking…</div>
+<div class="sys-bar-track"><div class="sys-bar-fill" id="sBatBar" style="width:0%"></div></div>
+</div>
+<div class="sys-stat">
+<div class="sys-stat-label">GPU</div>
+<div class="sys-stat-val" id="sGpu" style="font-size:13px;font-weight:700;word-break:break-word;">—</div>
+<div class="sys-stat-sub" id="sGpuSub"></div>
+</div>
+<div class="sys-stat">
+<div class="sys-stat-label">Origin Storage</div>
+<div class="sys-stat-val" id="sStorage">—</div>
+<div class="sys-stat-sub" id="sStorageSub">Browser quota</div>
+<div class="sys-bar-track"><div class="sys-bar-fill" id="sStorageBar" style="width:0%"></div></div>
+</div>
+<div class="sys-stat">
+<div class="sys-stat-label">Network</div>
+<div class="sys-stat-val" id="sNet">—</div>
+<div class="sys-stat-sub" id="sNetSub">Connection type</div>
+</div>
+</div>
+</div>
+<div class="st-card">
+<div class="st-card-title">Browser &amp; Platform</div>
+<div id="sysBrowserRows"></div>
+</div>
+<div class="st-card">
+<div class="st-card-title">Display</div>
+<div id="sysScreenRows"></div>
+</div>
+<div class="st-panel" id="panel-credits">
+<div class="st-panel-header">
+<div class="st-panel-title">Credits</div>
+<div class="st-panel-sub">The people who build, design, and ship 360.</div>
+</div>
+<div class="st-card">
+<div class="credits-list">
+<div class="credit-person"><img alt="Zakii360" class="credit-pfp" src="https://github.com/Zakii360.png?size=72"/><div class="credit-info"><div class="credit-role">Lead Developer &amp; Founder</div><a class="credit-name" href="https://github.com/Zakii360" id="credit-Zakii360" rel="noopener noreferrer" target="_blank">Zakii360</a><span class="credit-commits loading" id="commits-Zakii360">Loading commits...</span></div></div><div class="credits-divider"></div>
+<div class="credit-person"><img alt="mingzew2" class="credit-pfp" src="https://github.com/mingzew2.png?size=72"/><div class="credit-info"><div class="credit-role">Lead Developer &amp; Founder</div><a class="credit-name" href="https://github.com/mingzew2" id="credit-mingzew2" rel="noopener noreferrer" target="_blank">mingzew2</a><span class="credit-commits loading" id="commits-mingzew2">Loading commits...</span> <span class="credit-alias">(also known as <a href="https://github.com/MingzeMC" rel="noopener noreferrer" target="_blank">MingzeMC</a>)</span></div></div><div class="credits-divider"></div>
+<div class="credit-person"><img alt="GreatesSoup" class="credit-pfp" src="https://github.com/GreatesSoup.png?size=72"/><div class="credit-info"><div class="credit-role">Analytics Advisor &amp; Feature Designer</div><a class="credit-name" href="https://github.com/GreatesSoup" id="credit-GreatesSoup" rel="noopener noreferrer" target="_blank">GreatesSoup</a><span class="credit-commits loading" id="commits-GreatesSoup">Loading commits...</span></div></div><div class="credits-divider"></div>
+<div class="credit-person"><img alt="UntitledAngel" class="credit-pfp" src="https://github.com/UntitledAngel.png?size=72"/><div class="credit-info"><div class="credit-role">Lead Games Developer</div><a class="credit-name" href="https://github.com/UntitledAngel" id="credit-UntitledAngel" rel="noopener noreferrer" target="_blank">UntitledAngel</a><span class="credit-commits loading" id="commits-UntitledAngel">Loading commits...</span> <span class="credit-alias">(also known as <a href="https://github.com/TheAngelV1" rel="noopener noreferrer" target="_blank">TheAngelV1</a>)</span></div></div>
+</div>
+</div>
+</div>
 
-        <div class="st-card">
-          <div class="st-card-title">Hardware Overview</div>
-          <div class="sys-grid">
-            <div class="sys-stat">
-              <div class="sys-stat-label">CPU Cores</div>
-              <div class="sys-stat-val" id="sCpu">—</div>
-              <div class="sys-stat-sub">Logical processors</div>
-            </div>
-            <div class="sys-stat">
-              <div class="sys-stat-label">Device RAM</div>
-              <div class="sys-stat-val" id="sRam">—</div>
-              <div class="sys-stat-sub">Approximate memory</div>
-            </div>
-            <div class="sys-stat">
-              <div class="sys-stat-label">Battery</div>
-              <div class="sys-stat-val" id="sBat">—</div>
-              <div class="sys-stat-sub" id="sBatSub">Checking…</div>
-              <div class="sys-bar-track"><div class="sys-bar-fill" id="sBatBar" style="width:0%"></div></div>
-            </div>
-            <div class="sys-stat">
-              <div class="sys-stat-label">GPU</div>
-              <div class="sys-stat-val" id="sGpu" style="font-size:13px;font-weight:700;word-break:break-word;">—</div>
-              <div class="sys-stat-sub" id="sGpuSub"></div>
-            </div>
-            <div class="sys-stat">
-              <div class="sys-stat-label">Origin Storage</div>
-              <div class="sys-stat-val" id="sStorage">—</div>
-              <div class="sys-stat-sub" id="sStorageSub">Browser quota</div>
-              <div class="sys-bar-track"><div class="sys-bar-fill" id="sStorageBar" style="width:0%"></div></div>
-            </div>
-            <div class="sys-stat">
-              <div class="sys-stat-label">Network</div>
-              <div class="sys-stat-val" id="sNet">—</div>
-              <div class="sys-stat-sub" id="sNetSub">Connection type</div>
-            </div>
-          </div>
-        </div>
+<!-- /page-wrap -->
+<script src="/assets/js/360-settings.js"></script>
+<script>window.SKIP_AUTH_CHIP = true;</script>
+<script src="/assets/js/main.js?v=30dc192"></script>
+<script src="/assets/js/auth-fix.js"></script>
+<script src="/assets/js/wide.js"></script>
+<script src="/assets/js/gallium.js"></script>
+<script src="/assets/js/cookie.js"></script>
+<script src="/assets/js/cursor.js?v=79b1091"></script>
+<script>
+  // ────────────────────────────────────────
+  // GITHUB STARS
+  // ────────────────────────────────────────
+  async function updateGitHubStars() {
+    const el = document.getElementById('github-star-count');
+    if (!el) return;
+    try {
+      const res = await fetch('https://api.github.com/repos/360DigitalCo/360');
+      if (!res.ok) throw new Error(`GitHub API returned ${res.status}`);
+      const repo = await res.json();
+      const stars = Number(repo.stargazers_count) || 0;
+      el.textContent = stars >= 1000000
+        ? `${(stars / 1000000).toFixed(1).replace(/\.0$/, '')}M`
+        : stars >= 1000
+          ? `${(stars / 1000).toFixed(1).replace(/\.0$/, '')}K`
+          : stars.toLocaleString();
+    } catch (error) {
+      el.textContent = '—';
+      console.warn('Unable to fetch GitHub star count:', error);
+    }
+  }
+  updateGitHubStars();
+  setInterval(updateGitHubStars, 60000);
 
-        <div class="st-card">
-          <div class="st-card-title">Browser & Platform</div>
-          <div id="sysBrowserRows"></div>
-        </div>
 
-        <div class="st-card">
-          <div class="st-card-title">Display</div>
-          <div id="sysScreenRows"></div>
-        </div>
-      </div>
+  async function updateRepositoryStats(){
+    const s=document.getElementById('repo-star-count'),f=document.getElementById('repo-fork-count'),i=document.getElementById('repo-issue-count'),c=document.getElementById('repo-commit-count');
+    if(!s&&!f&&!i&&!c)return;
+    try{
+      const r=await fetch('https://api.github.com/repos/360DigitalCo/360');
+      if(!r.ok)throw new Error(`GitHub API returned ${r.status}`);
+      const repo=await r.json();
+      if(s)s.textContent=Number(repo.stargazers_count||0).toLocaleString();
+      if(f)f.textContent=Number(repo.forks_count||0).toLocaleString();
+      if(i)i.textContent=Number(repo.open_issues_count||0).toLocaleString();
+      if(c){
+        const cr=await fetch('https://api.github.com/repos/360DigitalCo/360/commits?per_page=1');
+        if(cr.ok){
+          const link=cr.headers.get('Link')||'';
+          const match=link.match(/[?&]page=(\d+)>; rel="last"/);
+          c.textContent=match?Number(match[1]).toLocaleString():'Unavailable';
+        } else c.textContent='Unavailable';
+      }
+    }catch(e){console.warn('Unable to fetch GitHub repository stats:',e);if(c)c.textContent='Unavailable'}
+  }
+  updateRepositoryStats();
+  setInterval(updateRepositoryStats,60000);
 
-    </main>
-  </div><!-- /page-wrap -->
+  async function updateContributorCommits(){
+    const ids={Zakii360:'commits-Zakii360',mingzew2:'commits-mingzew2',GreatesSoup:'commits-GreatesSoup',UntitledAngel:'commits-UntitledAngel'};
+    try{
+      const r=await fetch('https://api.github.com/repos/360DigitalCo/360/contributors?per_page=100');
+      if(!r.ok)throw new Error(`GitHub API returned ${r.status}`);
+      const contributors=await r.json();
+      const counts={};
+      contributors.forEach(person=>counts[person.login]=Number(person.contributions||0));
+      counts.Zakii360=Math.max(0,(counts.Zakii360||0)-1);
+      counts.GreatesSoup=(counts.GreatesSoup||0)+1;
+      Object.entries(ids).forEach(([login,id])=>{
+        const el=document.getElementById(id);
+        if(!el)return;
+        el.classList.remove('loading');
+        el.textContent=`${(counts[login]||0).toLocaleString()} commits`;
+      });
+    }catch(e){
+      console.warn('Unable to fetch GitHub contributor stats:',e);
+      Object.values(ids).forEach(id=>{const el=document.getElementById(id);if(el){el.classList.remove('loading');el.textContent='Commits unavailable'}});
+    }
+  }
+  updateContributorCommits();
+  setInterval(updateContributorCommits,60000);
 
-  <script>window.SKIP_AUTH_CHIP = true;</script>
-  <script src="/assets/js/main.js"></script>
-  <script src="/assets/js/auth-fix.js"></script>
-  <script src="/assets/js/wide.js"></script>
-  <script src="/assets/js/cookie.js"></script>
-  <script src="/assets/js/cursor.js"></script>
-
-  <script>
   // ────────────────────────────────────────
   // TAB ROUTING
   // ────────────────────────────────────────
@@ -741,6 +900,7 @@
     account:    'Account Settings',
     preference: '360 Preferences',
     sys:        'System Info',
+    credits:    'Credits',
   };
 
   function getTab() {
@@ -771,14 +931,19 @@
   // ────────────────────────────────────────
   // AUTH
   // ────────────────────────────────────────
-  const sb = supabaseClient;
+  const sb = window.supabaseClient || supabaseClient;
 
   (async () => {
-    const { data: { session } } = await sb.auth.getSession();
-    if (session) {
-      await showSignedIn(session.user);
+    try {
+      const { data, error } = await sb.auth.getSession();
+      if (error) throw error;
+      const session = data?.session || null;
+      if (session) await showSignedIn(session.user);
+      // If no session, the sign-in wall stays visible by default.
+    } catch (error) {
+      console.error('Unable to initialize settings account state:', error);
+      // Keep the sign-in wall visible if the stored session cannot be read.
     }
-    // If no session, the wall stays visible by default
   })();
 
   async function showSignedIn(user) {
@@ -794,7 +959,23 @@
       || user.email?.split('@')[0]
       || 'User';
 
-    document.getElementById('acAvatar').textContent = username.charAt(0).toUpperCase();
+    const avatarEl = document.getElementById('acAvatar');
+    const avatarUrl = profile?.avatar_url || user.user_metadata?.avatar_url || '';
+    if (avatarEl) {
+      avatarEl.textContent = '';
+      if (avatarUrl) {
+        const img = document.createElement('img');
+        img.alt = username;
+        img.src = avatarUrl;
+        img.referrerPolicy = 'no-referrer';
+        img.addEventListener('error', () => {
+          avatarEl.textContent = username.charAt(0).toUpperCase();
+        }, { once: true });
+        avatarEl.appendChild(img);
+      } else {
+        avatarEl.textContent = username.charAt(0).toUpperCase();
+      }
+    }
     document.getElementById('acName').textContent   = username;
     document.getElementById('acEmail').textContent  = user.email || '';
 
@@ -834,6 +1015,327 @@
       await sb.auth.signOut();
       location.href = '/';
     };
+
+    initChangePassword();
+    initMfaSection();
+  }
+
+  // ────────────────────────────────────────
+  // SECURITY — Change Password
+  // ────────────────────────────────────────
+  function initStrengthMeter(passEl, wrapId, prefix) {
+    const wrap = document.getElementById(wrapId); if (!wrap) return;
+    const bar  = wrap.querySelector('.pw-bar-fill');
+    const lbl  = wrap.querySelector('.pw-strength-label');
+    const hint = wrap.querySelector('.pw-strength-hint');
+    const pills = {
+      len: document.getElementById(`${prefix}-c-len`),
+      up:  document.getElementById(`${prefix}-c-up`),
+      num: document.getElementById(`${prefix}-c-num`),
+      sym: document.getElementById(`${prefix}-c-sym`),
+    };
+    passEl.addEventListener('input', () => {
+      const v = passEl.value;
+      const checks = { len: v.length >= 8, up: /[A-Z]/.test(v), num: /[0-9]/.test(v), sym: /[^a-zA-Z0-9]/.test(v) };
+      Object.keys(pills).forEach(k => { if (pills[k]) pills[k].classList.toggle('pass', checks[k]); });
+      const score = Object.values(checks).filter(Boolean).length;
+      const pct = [0, 25, 50, 75, 100][score];
+      const colors = ['', '#ef4444', '#f59e0b', '#10b981', '#3b82f6'];
+      const labels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
+      const hints  = ['', 'Add uppercase, numbers & symbols', 'Add numbers & symbols', 'Add a symbol', 'Great password!'];
+      bar.style.width = pct + '%'; bar.style.background = colors[score] || '';
+      if (lbl)  lbl.textContent  = labels[score] || '';
+      if (hint) hint.textContent = hints[score]  || '';
+    });
+  }
+
+  function initChangePassword() {
+    initStrengthMeter(document.getElementById('secNewPass'), 'secPwStrengthWrap', 'secPw');
+
+    document.getElementById('secChangePassBtn').onclick = async () => {
+      const cp  = document.getElementById('secCurrentPass').value;
+      const p1  = document.getElementById('secNewPass').value;
+      const p2  = document.getElementById('secConfirmPass').value;
+      const msg = document.getElementById('secPassMsg');
+      const btn = document.getElementById('secChangePassBtn');
+
+      if (!cp) { setMsg(msg, 'Enter your current password.', 'err'); return; }
+      if (!p1 || p1.length < 6) { setMsg(msg, 'New password must be at least 6 characters.', 'err'); return; }
+      if (p1 !== p2) { setMsg(msg, 'Passwords do not match.', 'err'); return; }
+
+      btn.disabled = true; btn.textContent = 'Updating…'; setMsg(msg, '', '');
+
+      // This project requires the current password to be supplied directly
+      // in the updateUser payload (supabase-js v2.102.0+) — see the
+      // "Enforce current password" Auth setting.
+      const { error } = await sb.auth.updateUser({ password: p1, current_password: cp });
+      btn.disabled = false; btn.textContent = 'Update Password';
+
+      if (error) {
+        if (error.code === 'current_password_required' || /current password/i.test(error.message)) {
+          setMsg(msg, 'Current password is incorrect.', 'err');
+        } else {
+          setMsg(msg, error.message, 'err');
+        }
+        return;
+      }
+      document.getElementById('secCurrentPass').value = '';
+      document.getElementById('secNewPass').value = '';
+      document.getElementById('secConfirmPass').value = '';
+      setMsg(msg, '✓ Password updated!', 'ok');
+    };
+  }
+
+  // ────────────────────────────────────────
+  // SECURITY — Two-Factor Authentication
+  // (Authenticator App / Phone / Alternative Email)
+  // ────────────────────────────────────────
+  async function initMfaSection() {
+    const toggle = document.getElementById('secMfaToggle');
+    const statusLabel = document.getElementById('secMfaStatus');
+    const flowBody = document.getElementById('secMfaEnrollBody');
+    const mfaMsg = document.getElementById('secMfaMsg');
+
+    async function refreshFactors() {
+      const { data, error } = await sb.auth.mfa.listFactors();
+      if (error) { setMsg(mfaMsg, error.message, 'err'); return null; }
+      const all = [...(data?.totp || []), ...(data?.phone || [])];
+      return all.find(f => f.status === 'verified') || null;
+    }
+
+    let activeFactor = await refreshFactors();
+    toggle.disabled = false;
+    toggle.classList.toggle('on', !!activeFactor);
+    updateStatus();
+    syncPhoneCardVisibility(!!activeFactor);
+
+    function updateStatus(){
+      statusLabel.textContent = activeFactor
+        ? `Enabled via ${activeFactor.factor_type === 'phone' ? 'phone' : 'authenticator app'} — your account requires a code at sign-in.`
+        : 'Disabled — add a verification method for extra security.';
+    }
+
+    function syncPhoneCardVisibility(on) {
+      const card = document.getElementById('phoneVerifyCard');
+      if (card) card.style.display = on ? 'block' : 'none';
+    }
+
+    // Inline confirmation instead of window.confirm() — confirm() can be
+    // silently blocked in some embedded/sandboxed webviews, which is why
+    // turning 2FA back off could appear to do nothing.
+    function renderTurnOffConfirm() {
+      flowBody.style.display = 'block';
+      flowBody.innerHTML = `
+        <div style="font-size:13px;margin-bottom:10px;">Turn off two-factor authentication for your account?</div>
+        <div style="display:flex;gap:8px;">
+          <button class="st-btn danger" id="secMfaOffConfirm">Yes, turn off</button>
+          <button class="st-btn" id="secMfaOffCancel">Cancel</button>
+        </div>
+      `;
+      document.getElementById('secMfaOffCancel').onclick = () => {
+        flowBody.style.display = 'none';
+        flowBody.innerHTML = '';
+      };
+      document.getElementById('secMfaOffConfirm').onclick = async () => {
+        const btn = document.getElementById('secMfaOffConfirm');
+        btn.disabled = true; btn.textContent = 'Turning off…';
+        const { error } = await sb.auth.mfa.unenroll({ factorId: activeFactor.id });
+        if (error) { setMsg(mfaMsg, error.message, 'err'); btn.disabled = false; btn.textContent = 'Yes, turn off'; return; }
+        activeFactor = null;
+        toggle.classList.remove('on');
+        updateStatus();
+        flowBody.style.display = 'none';
+        flowBody.innerHTML = '';
+        setMsg(mfaMsg, 'Two-factor authentication turned off.', 'ok');
+        syncPhoneCardVisibility(false);
+      };
+    }
+
+    toggle.onclick = () => {
+      setMsg(mfaMsg, '', '');
+      const turningOn = !toggle.classList.contains('on');
+      if (turningOn && !activeFactor) {
+        renderMethodSelect();
+      } else if (!turningOn && activeFactor) {
+        renderTurnOffConfirm();
+      }
+    };
+
+    // ── Method selection screen ──
+    function renderMethodSelect() {
+      flowBody.style.display = 'block';
+      flowBody.innerHTML = `
+        <div class="st-row-sub" style="margin-bottom:10px;">Choose how you'd like to verify it's you at sign-in.</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="st-btn" id="mfaPickTotp" style="justify-content:flex-start;text-align:left;"><svg class="st-mfa-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><rect x="7" y="2.5" width="10" height="19" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M10 5h4M11 18h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Authenticator App</button>
+          <button class="st-btn" id="mfaPickPhone" style="justify-content:flex-start;text-align:left;"><svg class="st-mfa-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M6 4h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-4.5L10 19v-3H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 8h8M8 11h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Phone Number</button>
+          <button class="st-btn" id="mfaPickEmail" style="justify-content:flex-start;text-align:left;"><svg class="st-mfa-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="14" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="m5 7 7 5 7-5" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>Alternative Email</button>
+        </div>
+      `;
+      document.getElementById('mfaPickTotp').onclick = () => renderTotpEnroll();
+      document.getElementById('mfaPickPhone').onclick = () => renderPhoneEnroll();
+      document.getElementById('mfaPickEmail').onclick = () => renderAltEmail();
+    }
+
+    function backButton(onClick) {
+      return `<button class="st-btn" id="mfaBackBtn" style="margin-top:10px;">← Back</button>`;
+    }
+    function wireBack(cleanupFn) {
+      document.getElementById('mfaBackBtn').onclick = async () => {
+        if (cleanupFn) await cleanupFn();
+        renderMethodSelect();
+      };
+    }
+
+    // ── Authenticator App (TOTP) ──
+    async function renderTotpEnroll() {
+      flowBody.innerHTML = `<div class="st-row-sub">Setting up authenticator app…</div>`;
+
+      // Clean up any stale/unverified factor left over from a previous
+      // incomplete attempt — Supabase rejects a new enroll otherwise with
+      // "A factor with the friendly name ... already exists."
+      const { data: existing } = await sb.auth.mfa.listFactors();
+      const stale = [...(existing?.totp || []), ...(existing?.phone || [])].filter(f => f.status !== 'verified');
+      for (const f of stale) { await sb.auth.mfa.unenroll({ factorId: f.id }); }
+
+      const { data, error } = await sb.auth.mfa.enroll({
+        factorType: 'totp',
+        friendlyName: `authenticator-${Date.now()}`
+      });
+      if (error) { setMsg(mfaMsg, error.message, 'err'); renderMethodSelect(); return; }
+
+      flowBody.innerHTML = `
+        <p style="font-size:12px;color:var(--mut);margin-bottom:8px;">Scan this QR code with an authenticator app (Google Authenticator, Authy, 1Password, etc.), then enter the 6-digit code it shows.</p>
+        <img id="secMfaQr" alt="2FA QR code" style="width:160px;height:160px;border-radius:10px;background:#fff;padding:6px;" />
+        <div style="margin-top:10px;">
+          <label class="st-row-sub" style="display:block;margin-bottom:4px;">Can't scan? Enter this key manually</label>
+          <input class="st-input" type="text" readonly id="secMfaSecret" onclick="this.select()" style="width:100%;" />
+        </div>
+        <div style="margin-top:10px;">
+          <input class="st-input" id="secMfaCode" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit code" style="width:100%;" />
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button class="st-btn primary" id="secMfaConfirmBtn">Confirm & Enable</button>
+        </div>
+        ${backButton()}
+      `;
+      // Set via properties, not string interpolation — the QR data URI and
+      // secret can contain characters (quotes, etc.) that break template-string HTML.
+      document.getElementById('secMfaQr').src = data.totp.qr_code;
+      document.getElementById('secMfaSecret').value = data.totp.secret;
+
+      wireBack(() => sb.auth.mfa.unenroll({ factorId: data.id })); // discard unconfirmed factor
+
+      document.getElementById('secMfaConfirmBtn').onclick = async () => {
+        const code = document.getElementById('secMfaCode').value.trim();
+        if (!code) { setMsg(mfaMsg, 'Enter the code from your authenticator app.', 'err'); return; }
+        const btn = document.getElementById('secMfaConfirmBtn');
+        btn.disabled = true; btn.textContent = 'Verifying…';
+        const { data: challenge, error: chErr } = await sb.auth.mfa.challenge({ factorId: data.id });
+        if (chErr) { setMsg(mfaMsg, chErr.message, 'err'); btn.disabled = false; btn.textContent = 'Confirm & Enable'; return; }
+        const { error: verErr } = await sb.auth.mfa.verify({ factorId: data.id, challengeId: challenge.id, code });
+        btn.disabled = false; btn.textContent = 'Confirm & Enable';
+        if (verErr) { setMsg(mfaMsg, verErr.message, 'err'); return; }
+        finishEnable(data);
+      };
+    }
+
+    // ── Phone Number (real Supabase phone MFA factor) ──
+    async function renderPhoneEnroll() {
+      flowBody.innerHTML = `
+        <div class="st-field" style="margin-bottom:10px;">
+          <input class="st-input" id="secMfaPhone" type="tel" placeholder="+1 555 123 4567" style="width:100%;" />
+        </div>
+        <button class="st-btn primary" id="secMfaPhoneSendBtn">Send Code</button>
+        <div id="secMfaPhoneCodeArea" style="display:none;margin-top:10px;">
+          <input class="st-input" id="secMfaPhoneCode" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit code" style="width:100%;" />
+          <button class="st-btn primary" id="secMfaPhoneVerifyBtn" style="margin-top:10px;">Verify & Enable</button>
+        </div>
+        ${backButton()}
+      `;
+      let phoneFactorId = null;
+      wireBack(() => phoneFactorId && sb.auth.mfa.unenroll({ factorId: phoneFactorId }));
+
+      document.getElementById('secMfaPhoneSendBtn').onclick = async () => {
+        const phone = document.getElementById('secMfaPhone').value.trim();
+        if (!phone) { setMsg(mfaMsg, 'Enter your phone number.', 'err'); return; }
+        const btn = document.getElementById('secMfaPhoneSendBtn');
+        btn.disabled = true; btn.textContent = 'Sending…'; setMsg(mfaMsg, '', '');
+
+        const { data: existing } = await sb.auth.mfa.listFactors();
+        const stale = [...(existing?.totp || []), ...(existing?.phone || [])].filter(f => f.status !== 'verified');
+        for (const f of stale) { await sb.auth.mfa.unenroll({ factorId: f.id }); }
+
+        const { data, error } = await sb.auth.mfa.enroll({
+          factorType: 'phone', phone, friendlyName: `phone-${Date.now()}`
+        });
+        if (error) { setMsg(mfaMsg, error.message, 'err'); btn.disabled = false; btn.textContent = 'Send Code'; return; }
+        phoneFactorId = data.id;
+        // Enrolling a phone factor doesn't send the code by itself —
+        // issuing a challenge is what triggers the SMS.
+        const { error: chErr } = await sb.auth.mfa.challenge({ factorId: data.id });
+        btn.disabled = false; btn.textContent = 'Resend Code';
+        if (chErr) { setMsg(mfaMsg, chErr.message, 'err'); return; }
+        setMsg(mfaMsg, 'Code sent via text message.', 'ok');
+        document.getElementById('secMfaPhoneCodeArea').style.display = 'block';
+      };
+
+      document.getElementById('secMfaPhoneVerifyBtn').onclick = async () => {
+        const code = document.getElementById('secMfaPhoneCode').value.trim();
+        if (!code) { setMsg(mfaMsg, 'Enter the code you received.', 'err'); return; }
+        if (!phoneFactorId) { setMsg(mfaMsg, 'Send a code first.', 'err'); return; }
+        const btn = document.getElementById('secMfaPhoneVerifyBtn');
+        btn.disabled = true; btn.textContent = 'Verifying…';
+        const { data: challenge, error: chErr } = await sb.auth.mfa.challenge({ factorId: phoneFactorId });
+        if (chErr) { setMsg(mfaMsg, chErr.message, 'err'); btn.disabled = false; btn.textContent = 'Verify & Enable'; return; }
+        const { data: factorData, error: verErr } = await sb.auth.mfa.verify({ factorId: phoneFactorId, challengeId: challenge.id, code });
+        btn.disabled = false; btn.textContent = 'Verify & Enable';
+        if (verErr) { setMsg(mfaMsg, verErr.message, 'err'); return; }
+        finishEnable({ id: phoneFactorId, factor_type: 'phone' });
+      };
+    }
+
+    // ── Alternative Email ──
+    // NOTE: Supabase doesn't offer a native "email" MFA factor type (only
+    // totp and phone are real verifying factors), so this can't gate
+    // sign-in the way the other two do. We store it as a verified backup
+    // contact for account recovery instead, and say so plainly in the UI
+    // rather than imply it protects sign-in like a true second factor.
+    async function renderAltEmail() {
+      const { data: { user } } = await sb.auth.getUser();
+      const existingAlt = user?.user_metadata?.alt_email || '';
+      flowBody.innerHTML = `
+        <div class="st-row-sub" style="margin-bottom:10px;">
+          This is stored as a backup contact for account recovery — Supabase doesn't support email as a live sign-in verification code, so this does not by itself require a code at sign-in the way an authenticator app or phone does.
+        </div>
+        <input class="st-input" id="secAltEmail" type="email" placeholder="backup@example.com" value="${esc(existingAlt)}" style="width:100%;" />
+        <button class="st-btn primary" id="secAltEmailSaveBtn" style="margin-top:10px;">Save</button>
+        ${backButton()}
+      `;
+      wireBack();
+      document.getElementById('secAltEmailSaveBtn').onclick = async () => {
+        const email = document.getElementById('secAltEmail').value.trim();
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setMsg(mfaMsg, 'Enter a valid email address.', 'err'); return; }
+        const btn = document.getElementById('secAltEmailSaveBtn');
+        btn.disabled = true; btn.textContent = 'Saving…';
+        const { error } = await sb.auth.updateUser({ data: { alt_email: email } });
+        btn.disabled = false; btn.textContent = 'Save';
+        if (error) { setMsg(mfaMsg, error.message, 'err'); return; }
+        setMsg(mfaMsg, 'Backup email saved.', 'ok');
+        flowBody.style.display = 'none';
+        flowBody.innerHTML = '';
+      };
+    }
+
+    function finishEnable(factor) {
+      activeFactor = factor;
+      toggle.classList.add('on');
+      updateStatus();
+      flowBody.style.display = 'none';
+      flowBody.innerHTML = '';
+      setMsg(mfaMsg, 'Two-factor authentication enabled!', 'ok');
+      syncPhoneCardVisibility(true);
+    }
   }
 
 
@@ -856,56 +1358,75 @@
   new MutationObserver(syncDark).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   // Theme swatches
-  document.querySelectorAll('#themeGrid .st-swatch').forEach(sw => {
-    sw.addEventListener('click', () => {
-      document.querySelectorAll('#themeGrid .st-swatch').forEach(s => s.classList.remove('active'));
-      sw.classList.add('active');
-      const h = document.querySelector(`.settings-panel .swatch[data-theme="${sw.dataset.theme}"]`);
-      if (h) h.click();
-    });
-  });
-  // Sync active swatch on load (check localStorage for theme)
-  const savedTheme = localStorage.getItem('360_theme') || 'ocean';
-  const activeSwatch = document.querySelector(`#themeGrid .st-swatch[data-theme="${savedTheme}"]`);
-  if (activeSwatch) activeSwatch.classList.add('active');
+  // Theme swatches are now the real .swatch elements — main.js binds
+  // clicks and syncs the active state on load itself.
 
-  // Cursor style
-  document.querySelectorAll('#cursorGrid .st-cursor-opt').forEach(opt => {
-    opt.addEventListener('click', () => {
-      document.querySelectorAll('#cursorGrid .st-cursor-opt').forEach(o => o.classList.remove('active'));
-      opt.classList.add('active');
-      const h = document.querySelector(`.cursor-option[data-cursor="${opt.dataset.cursor}"]`);
-      if (h) h.click();
+  // Bold Font
+  const boldFontToggle = document.getElementById('boldFontToggle');
+  function syncBoldFont() {
+    const enabled = localStorage.getItem('360_bold_font') === 'true';
+    document.body.classList.toggle('bold-font', enabled);
+    if (boldFontToggle) boldFontToggle.classList.toggle('on', enabled);
+  }
+  syncBoldFont();
+  if (boldFontToggle) {
+    boldFontToggle.addEventListener('click', () => {
+      const enabled = localStorage.getItem('360_bold_font') !== 'true';
+      localStorage.setItem('360_bold_font', String(enabled));
+      syncBoldFont();
     });
-  });
-  // Sync active cursor on load
-  const savedCursor = localStorage.getItem('360_cursor') || 'default';
-  const activeCursor = document.querySelector(`#cursorGrid .st-cursor-opt[data-cursor="${savedCursor}"]`);
+  }
+
+  // Cursor style + color are now the real elements cursor.js binds to
+  // directly (.cursor-option, #cursorColorPicker, #cursorColorReset) — no
+  // proxy-forwarding needed. Just sync the active state on load.
+  const savedCursor = localStorage.getItem('360_cursor_style') || 'default';
+  const activeCursor = document.querySelector(`#cursorGrid .cursor-option[data-cursor="${savedCursor}"]`);
   if (activeCursor) activeCursor.classList.add('active');
 
-  // Cursor color
-  const visCursorColor = document.getElementById('visibleCursorColor');
-  visCursorColor.value = localStorage.getItem('360_cursor_color') || '#3b82f6';
-  visCursorColor.addEventListener('input', () => {
-    const h = document.getElementById('cursorColorPicker');
-    if (h) { h.value = visCursorColor.value; h.dispatchEvent(new Event('input')); }
-  });
-  document.getElementById('visibleCursorReset').addEventListener('click', () => {
-    const h = document.getElementById('cursorColorReset');
-    if (h) h.click();
-    visCursorColor.value = '#3b82f6';
+  // Temperature unit — this is the same key used by main.js/home.js, not the old 360_temp_unit key.
+  const visTempLabel = document.getElementById('visTempLabel');
+  function syncTempUnit() {
+    const unit = localStorage.getItem('tempUnit') || 'C';
+    if (visTempLabel) visTempLabel.textContent = unit === 'F' ? '°F' : '°C';
+    const hiddenLabel = document.getElementById('tempUnitLabel');
+    if (hiddenLabel) hiddenLabel.textContent = unit === 'F' ? '°F' : '°C';
+  }
+  syncTempUnit();
+  document.getElementById('visTempSwitch')?.addEventListener('click', () => {
+    const next = (localStorage.getItem('tempUnit') || 'C') === 'C' ? 'F' : 'C';
+    localStorage.setItem('tempUnit', next);
+    if (typeof Settings360 !== 'undefined') Settings360.set('tempUnit', next);
+    syncTempUnit();
+    document.dispatchEvent(new CustomEvent('360tempunitchange', { detail: { unit: next } }));
   });
 
-  // Temp unit
-  const visTempLabel = document.getElementById('visTempLabel');
-  const storedUnit = localStorage.getItem('360_temp_unit') || 'C';
-  visTempLabel.textContent = `°${storedUnit}`;
-  document.getElementById('visTempSwitch').addEventListener('click', () => {
-    const h = document.getElementById('tempUnitBtn');
-    if (h) h.click();
-    const lbl = document.getElementById('tempUnitLabel');
-    visTempLabel.textContent = lbl ? lbl.textContent : (visTempLabel.textContent === '°C' ? '°F' : '°C');
-  });
+  // Wide/Gallium are controlled by their canonical modules. Wait for the synced settings state
+  // and then reconcile the modules so the visible controls match main.js on every load.
+  async function syncGlassModesFromSettings() {
+    if (typeof Settings360 === 'undefined') return;
+    try {
+      if (window.settings360Ready) await window.settings360Ready;
+      const wide = Settings360.get('wideMode');
+      const gallium = Settings360.get('galliumMode');
+      if (typeof wide === 'boolean' && window.WideMode) {
+        if (wide) window.WideMode.enable();
+        else window.WideMode.disable();
+      }
+      if (typeof gallium === 'boolean' && window.GalliumMode) {
+        if (gallium) window.GalliumMode.enable();
+        else window.GalliumMode.disable();
+      }
+    } catch (e) {
+      console.warn('Unable to reconcile synced glass modes:', e);
+    }
+  }
+  syncGlassModesFromSettings();
+  if (typeof Settings360 !== 'undefined') {
+    Settings360.onChange((key) => {
+      if (key === 'tempUnit') syncTempUnit();
+    });
+  }
 
   // Background image
   document.getElementById('visBgUpload').addEventListener('change', function() {
@@ -962,7 +1483,7 @@
         const updateBat = () => {
           const pct = Math.round(bat.level * 100);
           setText('sBat', `${pct}%`);
-          setText('sBatSub', bat.charging ? '⚡ Charging' : 'On battery');
+          document.getElementById('sBatSub').innerHTML = bat.charging ? '<svg aria-hidden="true" viewBox="0 0 24 24" style="width:13px;height:13px;vertical-align:-2px;fill:currentColor"><path d="M13.2 2 5 13h5l-.8 9L19 10h-5z"/></svg> Charging' : 'On battery';
           document.getElementById('sBatBar').style.width = pct + '%';
         };
         updateBat();
@@ -1085,5 +1606,6 @@
       .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
   </script>
+<script src="/assets/js/mobile-nav.js" defer></script>
 </body>
 </html>

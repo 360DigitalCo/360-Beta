@@ -1,8 +1,9 @@
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
-  <!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-89NN1P6CEV"></script>
+<!-- Google tag (gtag.js) -->
+<script async="" src="https://www.googletagmanager.com/gtag/js?id=G-89NN1P6CEV"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -10,20 +11,25 @@
 
   gtag('config', 'G-89NN1P6CEV');
 </script>
-  
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>360Music</title>
-  <link rel="icon" type="image/png" href="/favicon-32x32.png" />
-  <link rel="manifest" href="/manifest.json" />
-  <meta name="theme-color" content="#3b82f6" />
-  <link rel="stylesheet" href="/assets/css/main.css" />
-  <link rel="stylesheet" href="/assets/css/wide.css" />
-  <link rel="stylesheet" href="/assets/css/responsive.css" />
-  <link rel="stylesheet" href="/assets/css/cursor.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>360Music</title>
+<link href="/favicon-32x32.png" rel="icon" type="image/png"/>
+<link href="/manifest.json" rel="manifest"/>
+<meta content="#3b82f6" name="theme-color"/>
+<link href="/assets/css/main.css" rel="stylesheet"/>
+<link href="/assets/css/wide.css" rel="stylesheet"/>
+<link href="/assets/css/gallium.css" rel="stylesheet"/>
+<link href="/assets/css/responsive.css" rel="stylesheet"/>
+<link href="/assets/css/cursor.css" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+    @view-transition { navigation: auto; }
+    ::view-transition-old(root) { animation: vt-out .28s cubic-bezier(.4,0,.2,1) both; }
+    ::view-transition-new(root) { animation: vt-in .32s cubic-bezier(.2,0,.2,1) both; }
+    @keyframes vt-out { to { opacity: 0; transform: scale(.98) translateY(6px); } }
+    @keyframes vt-in { from { opacity: 0; transform: scale(1.02) translateY(-6px); } }
 
-  <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
@@ -212,6 +218,9 @@
       transition: transform .3s;
     }
     .vids-card:hover .vids-thumb img { transform: scale(1.03); }
+    .vids-card:hover .vids-hide-btn, .vids-card:hover .vids-queue-btn { opacity: 1; }
+    .vids-hide-btn:hover { background: rgba(220,38,38,.85) !important; }
+    .vids-queue-btn:hover { background: rgba(59,130,246,.85) !important; }
     .vids-thumb-placeholder {
       width: 100%; height: 100%;
       display: flex; align-items: center; justify-content: center;
@@ -549,294 +558,328 @@
       .vids-watch-info { padding: 14px 16px; }
     }
   </style>
+<meta content="360Music is part of 360 Digital. Explore its features and use it online through the 360 platform." name="description"/><meta content="index, follow" name="robots"/><meta content="website" property="og:type"/><meta content="360Music" property="og:title"/><meta content="360Music is part of 360 Digital. Explore its features and use it online through the 360 platform." property="og:description"/><meta content="https://360-search.com/apps/360Music.html" property="og:url"/><meta content="360" property="og:site_name"/><meta content="summary" name="twitter:card"/><meta content="360Music" name="twitter:title"/><meta content="360Music is part of 360 Digital. Explore its features and use it online through the 360 platform." name="twitter:description"/><link href="https://360-search.com/apps/360Music.html" rel="canonical"/><link rel="stylesheet" href="/assets/css/mobile-nav.css">
 </head>
 <body>
-
-  <div class="cursor-dot"></div>
-  <div class="cursor-trail"></div>
-  <div class="cursor-crosshair"></div>
-  <div class="cursor-blob"></div>
-
-  <div class="vids-topbar">
-    <div class="vids-topbar-left">
-      <button class="vids-back-btn" onclick="window.location.href='/apps'">← Apps</button>
-      <div class="vids-logo">360<span>|</span>Music</div>
-    </div>
-
-    <div class="vids-search-wrap">
-      <input type="text" id="vids-search" placeholder="Search tracks…" autocomplete="off" />
-      <button class="vids-search-btn" id="vids-search-btn" title="Search">🔍</button>
-    </div>
-
-    <div class="vids-topbar-right">
-    <button id="signInBtn"  class="auth-btn">Sign In</button>
-    <button id="signUpBtn"  class="auth-btn">Sign Up</button>
-    <button id="signOutBtn" class="auth-btn" style="display:none;">Sign Out</button>
-
-      <button class="vids-upload-btn" id="openUploadBtn">
-        <span>＋</span> Upload
+<div class="cursor-dot"></div>
+<div class="cursor-trail"></div>
+<div class="cursor-crosshair"></div>
+<div class="cursor-blob"></div>
+<div class="vids-topbar">
+<div class="vids-topbar-left">
+<button class="vids-back-btn" onclick="window.location.href='apps.html'">← Apps</button>
+<div class="vids-logo">360<span>|</span>Music</div>
+<a class="vids-back-btn" href="/apps/360vids.html" style="text-decoration:none;">🎬 Vids</a>
+<a class="vids-back-btn" href="/apps/360Studio.html" style="text-decoration:none;">🎛️ Studio</a>
+</div>
+<div class="vids-search-wrap">
+<input autocomplete="off" id="vids-search" placeholder="Search tracks…" type="text"/>
+<button class="vids-search-btn" id="vids-search-btn" title="Search">🔍</button>
+</div>
+<div class="vids-topbar-right">
+<button class="auth-btn" id="signInBtn">Sign In</button>
+<button class="auth-btn" id="signUpBtn">Sign Up</button>
+<button class="auth-btn" id="signOutBtn" style="display:none;">Sign Out</button>
+<button class="vids-upload-btn" id="openUploadBtn">
+<span>＋</span> Upload
       </button>
-      <div class="vids-avatar-btn" id="vids-avatar" title="Account">?</div>
-    </div>
-  </div>
-
-  <div class="vids-body">
-
-    <aside class="vids-sidebar" id="vidsSidebar">
-      <div class="vids-nav-item active" data-view="home">
-        <span class="vids-nav-icon">🏠</span> Home
+<div class="vids-avatar-btn" id="vids-avatar" title="Account">?</div>
+</div>
+</div>
+<div class="vids-body">
+<aside class="vids-sidebar" id="vidsSidebar">
+<div class="vids-nav-item active" data-view="home">
+<span class="vids-nav-icon">🏠</span> Home
       </div>
-      <div class="vids-nav-item" data-view="trending">
-        <span class="vids-nav-icon">🔥</span> Trending
+<div class="vids-nav-item" data-view="trending">
+<span class="vids-nav-icon">🔥</span> Trending
       </div>
-      <div class="vids-nav-item" data-view="albums">
-        <span class="vids-nav-icon">📀</span> Albums
+<div class="vids-nav-item" data-view="albums">
+<span class="vids-nav-icon">📀</span> Albums
       </div>
-      <div class="vids-nav-item" data-view="subscriptions">
-        <span class="vids-nav-icon">🎧</span> Subscriptions
+<div class="vids-nav-item" data-view="playlists">
+<span class="vids-nav-icon">📃</span> Playlists
       </div>
-      <div class="vids-nav-divider"></div>
-      <div class="vids-nav-label">Library</div>
-      <div class="vids-nav-item" data-view="liked">
-        <span class="vids-nav-icon">👍</span> Liked Tracks
+<div class="vids-nav-item" data-view="subscriptions">
+<span class="vids-nav-icon">🎧</span> Subscriptions
       </div>
-      <div class="vids-nav-item" data-view="uploads">
-        <span class="vids-nav-icon">🎵</span> Your Uploads
+<div class="vids-nav-divider"></div>
+<div class="vids-nav-label">Library</div>
+<div class="vids-nav-item" data-view="liked">
+<span class="vids-nav-icon">👍</span> Liked Tracks
       </div>
-      <div class="vids-nav-divider"></div>
-      <div class="vids-nav-label">Browse</div>
-      <div class="vids-nav-item" data-view="cat-gaming">
-        <span class="vids-nav-icon">🎮</span> Gaming
+<div class="vids-nav-item" data-view="uploads">
+<span class="vids-nav-icon">🎵</span> Your Uploads
       </div>
-      <div class="vids-nav-item" data-view="cat-tech">
-        <span class="vids-nav-icon">💻</span> Tech
+<div class="vids-nav-divider"></div>
+<div class="vids-nav-label">Browse</div>
+<div class="vids-nav-item" data-view="cat-gaming">
+<span class="vids-nav-icon">🎮</span> Gaming
       </div>
-      <div class="vids-nav-item" data-view="cat-education">
-        <span class="vids-nav-icon">📚</span> Education
+<div class="vids-nav-item" data-view="cat-tech">
+<span class="vids-nav-icon">💻</span> Tech
       </div>
-      <div class="vids-nav-item" data-view="cat-entertainment">
-        <span class="vids-nav-icon">🎭</span> Entertainment
+<div class="vids-nav-item" data-view="cat-education">
+<span class="vids-nav-icon">📚</span> Education
       </div>
-    </aside>
-
-    <main class="vids-main" id="vidsMain">
-
-      <div class="vids-chips" id="vidsChips">
-        <div class="vids-chip active" data-filter="all">All</div>
-        <div class="vids-chip" data-filter="Gaming">Gaming</div>
-        <div class="vids-chip" data-filter="Tech">Tech</div>
-        <div class="vids-chip" data-filter="Education">Education</div>
-        <div class="vids-chip" data-filter="Entertainment">Entertainment</div>
-        <div class="vids-chip" data-filter="Other">Other</div>
-        <div class="vids-chip" data-filter="albums">Albums</div>
+<div class="vids-nav-item" data-view="cat-entertainment">
+<span class="vids-nav-icon">🎭</span> Entertainment
       </div>
-
-      <div class="vids-grid" id="vidsGrid">
-        <div class="vids-card vids-skeleton">
-          <div class="skel-thumb"></div>
-          <div class="vids-card-body">
-            <div class="skel-line" style="width:90%"></div>
-            <div class="skel-line short"></div>
-          </div>
-        </div>
-        <div class="vids-card vids-skeleton">
-          <div class="skel-thumb"></div>
-          <div class="vids-card-body">
-            <div class="skel-line" style="width:75%"></div>
-            <div class="skel-line short"></div>
-          </div>
-        </div>
-        <div class="vids-card vids-skeleton">
-          <div class="skel-thumb"></div>
-          <div class="vids-card-body">
-            <div class="skel-line" style="width:85%"></div>
-            <div class="skel-line short"></div>
-          </div>
-        </div>
-      </div>
-
-    </main>
-  </div>
-
-  <!-- ── Upload Modal ── -->
-  <div class="vids-modal-overlay" id="uploadOverlay">
-    <div class="vids-modal">
-      <h2>🎵 Upload Track</h2>
-
-      <div class="vids-field">
-        <label>Audio File</label>
-        <div class="vids-dropzone" id="dropzone">
-          <input type="file" id="audioFile" accept="audio/*" />
-          <div class="vids-dropzone-icon">📁</div>
-          <p>Drag & drop or <strong>browse</strong> to choose an audio file</p>
-          <p style="font-size:11px;margin-top:4px;">MP3, WAV, AAC — max 100MB</p>
-          <div class="vids-file-chosen" id="fileChosen"></div>
-        </div>
-        <div class="vids-progress-wrap" id="progressWrap">
-          <div class="vids-progress-bar" id="progressBar"></div>
-        </div>
-      </div>
-
-      <div class="vids-field">
-        <label>Title *</label>
-        <input type="text" id="trackTitle" placeholder="Give your track a title…" maxlength="100" />
-      </div>
-
-      <div class="vids-field">
-        <label>Description</label>
-        <textarea id="trackDesc" placeholder="Tell listeners about your track…" maxlength="500"></textarea>
-      </div>
-
-      <div class="vids-field">
-        <label>Category</label>
-        <select id="trackCategory">
-          <option value="Other">Other</option>
-          <option value="Gaming">Gaming</option>
-          <option value="Tech">Tech</option>
-          <option value="Education">Education</option>
-          <option value="Entertainment">Entertainment</option>
-        </select>
-      </div>
-
-      <!-- Thumbnail field -->
-      <div class="vids-field">
-        <label>Thumbnail</label>
-        <!-- status line shown while extracting -->
-        <div id="thumbExtractStatus" style="font-size:11px;color:var(--vid-mut);margin-bottom:6px;min-height:16px;"></div>
-        <div class="thumb-options">
-          <button type="button" class="thumb-btn" id="thumbUploadBtn">📷 Upload Image</button>
-          <button type="button" class="thumb-btn" id="thumbAutoBtn">✨ Auto-Generate</button>
-          <button type="button" class="thumb-btn" id="thumbPresetBtn">🖼 Choose Preset</button>
-          <button type="button" class="thumb-btn" id="thumbClearBtn" style="display:none;">✕ Clear</button>
-        </div>
-        <input type="file" id="thumbFileInput" accept="image/*" style="display:none;">
-
-        <!-- Preview box -->
-        <div class="thumb-preview-wrap" id="thumbPreviewWrap">
-          <img id="thumbPreviewImg" src="" alt="Thumbnail preview" />
-          <div class="thumb-preview-placeholder" id="thumbPlaceholder">
-            <span>🎵</span>
-            <div>Thumbnail will appear here</div>
-            <div style="font-size:10px;margin-top:2px;color:var(--vid-mut);">Auto-extracted from MP3 art if available</div>
-          </div>
-          <div class="thumb-source-badge" id="thumbSourceBadge"></div>
-        </div>
-      </div>
-
-      <div class="vids-upload-status" id="uploadStatus"></div>
-
-      <div class="vids-modal-actions">
-        <button class="vids-btn ghost" id="cancelUploadBtn">Cancel</button>
-        <button class="vids-btn primary" id="submitUploadBtn">Upload Track</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ── Watch / Player Modal ── -->
-  <div class="vids-watch-overlay" id="watchOverlay">
-    <div class="vids-watch-box">
-      <div class="vids-player-wrap">
-        <!-- blurred album art background -->
-        <div class="vids-player-bg" id="playerBg"></div>
-
-        <button class="vids-watch-close" id="watchCloseBtn">✕</button>
-
-        <div class="vids-player-top">
-          <!-- album art square -->
-          <div class="vids-player-art" id="playerArt">
-            <img id="playerArtImg" src="" alt="" style="display:none;" />
-            <span id="playerArtEmoji">🎵</span>
-          </div>
-          <div class="vids-player-info">
-            <div class="now-playing-label">Now Playing</div>
-            <div id="watchNowPlaying">—</div>
-          </div>
-        </div>
-
-        <!-- hidden native audio -->
-        <audio id="musicPlayer" preload="metadata" style="display:none;"></audio>
-
-        <!-- custom controls -->
-        <div id="customPlayerControls">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <button id="cpPlayPause" class="vids-action-btn">▶️</button>
-            <div id="cpTime" style="font-variant-numeric:tabular-nums;">0:00 / 0:00</div>
-            <select id="cpSpeed" style="margin-left:auto;padding:4px 8px;border-radius:8px;border:1px solid rgba(148,163,184,.6);background:#020617;color:#e5e7eb;font-size:12px;">
-              <option value="0.75">0.75x</option>
-              <option value="1" selected>1x</option>
-              <option value="1.25">1.25x</option>
-              <option value="1.5">1.5x</option>
-              <option value="2">2x</option>
-            </select>
-          </div>
-          <input id="cpSeek" type="range" min="0" max="100" value="0"
-                 style="width:100%;accent-color:#3b82f6;">
-          <div style="display:flex;align-items:center;gap:8px;">
-            <span style="font-size:12px;">🔊</span>
-            <input id="cpVolume" type="range" min="0" max="1" step="0.01" value="1"
-                   style="flex:1;accent-color:#3b82f6;">
-          </div>
-        </div>
-      </div>
-
-      <div class="vids-watch-info">
-        <div class="vids-watch-title" id="watchTitle"></div>
-        <div class="vids-watch-meta" id="watchMeta"></div>
-        <div class="vids-watch-actions">
-          <button class="vids-action-btn" id="likeBtn">👍 <span id="likeCount">0</span></button>
-          <button class="vids-action-btn" id="shareBtn">🔗 Share</button>
-          <button class="vids-action-btn" id="downloadBtn">⬇️ Download</button>
-        </div>
-        <div class="vids-watch-desc" id="watchDesc"></div>
-
-        <div id="commentsSection" style="margin-top:14px;">
-          <h4 style="font-size:14px;font-weight:700;margin:0 0 6px;">Comments</h4>
-          <div id="commentsList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;"></div>
-          <div id="commentForm" style="display:flex;gap:8px;">
-            <input
-              type="text"
-              id="commentInput"
-              placeholder="Add a comment…"
-              style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid var(--vid-border);font-size:13px;"
-              maxlength="300"
-            />
-            <button class="vids-action-btn" id="commentSubmitBtn">Post</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Mini player -->
-  <div id="miniPlayer"
-       style="position:fixed;left:0;right:0;bottom:0;height:56px;background:rgba(15,23,42,.96);color:#e5e7eb;display:none;align-items:center;gap:10px;padding:8px 14px;border-top:1px solid rgba(148,163,184,.4);z-index:250;">
-    <div id="miniArt" style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#22c55e,#0ea5e9);display:flex;align-items:center;justify-content:center;font-size:18px;overflow:hidden;flex-shrink:0;">
-      <img id="miniArtImg" src="" alt="" style="width:100%;height:100%;object-fit:cover;display:none;" />
-      <span id="miniArtEmoji">🎵</span>
-    </div>
-    <div style="flex:1;min-width:0;">
-      <div id="miniTitle" style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Now Playing</div>
-    </div>
-    <button id="miniPlayPause"
-            style="border:none;background:none;color:#e5e7eb;font-size:18px;cursor:pointer;">⏸</button>
-  </div>
-
-  <div class="vids-toast" id="vidsToast"></div>
-
-  <audio id="clickSound" src="click-sound.mp3" preload="auto"></audio>
-  <script src="/assets/js/main.js"></script>
-  <script src="/assets/js/auth-fix.js"></script>
-  <script src="/assets/js/wide.js"></script>
-  <script src="/assets/js/cookie.js"></script>
-  <script src="/assets/js/cursor.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jsmediatags@3.9.7/dist/jsmediatags.min.js"></script>
-
-  <script>
+</aside>
+<main class="vids-main" id="vidsMain">
+<div class="vids-chips" id="vidsChips">
+<div class="vids-chip active" data-filter="all">All</div>
+<div class="vids-chip" data-filter="Gaming">Gaming</div>
+<div class="vids-chip" data-filter="Tech">Tech</div>
+<div class="vids-chip" data-filter="Education">Education</div>
+<div class="vids-chip" data-filter="Entertainment">Entertainment</div>
+<div class="vids-chip" data-filter="Other">Other</div>
+<div class="vids-chip" data-filter="albums">Albums</div>
+</div>
+<div class="vids-grid" id="vidsGrid">
+<div class="vids-card vids-skeleton">
+<div class="skel-thumb"></div>
+<div class="vids-card-body">
+<div class="skel-line" style="width:90%"></div>
+<div class="skel-line short"></div>
+</div>
+</div>
+<div class="vids-card vids-skeleton">
+<div class="skel-thumb"></div>
+<div class="vids-card-body">
+<div class="skel-line" style="width:75%"></div>
+<div class="skel-line short"></div>
+</div>
+</div>
+<div class="vids-card vids-skeleton">
+<div class="skel-thumb"></div>
+<div class="vids-card-body">
+<div class="skel-line" style="width:85%"></div>
+<div class="skel-line short"></div>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- ── Manage Playlist Visibility Modal ── -->
+<div class="vids-modal-overlay" id="manageVisOverlay">
+<div class="vids-modal" style="max-width:380px;">
+<h2 id="manageVisTitle">Playlist visibility</h2>
+<p id="manageVisDesc" style="font-size:13px;opacity:.7;margin-bottom:20px;line-height:1.5;"></p>
+<div style="display:flex;flex-direction:column;gap:8px;">
+<button class="vids-upload-btn" id="manageVisPublic" style="padding:10px 20px;font-size:13px;">🌐 Make public</button>
+<button class="vids-action-btn" id="manageVisPrivate" style="padding:10px 16px;font-size:13px;border:1px solid var(--vid-border);">🔒 Keep private</button>
+<button class="vids-action-btn" id="manageVisCancel" style="padding:8px 16px;font-size:13px;opacity:.6;">Cancel</button>
+</div>
+</div>
+</div>
+<!-- ── Playlist Name Modal ── -->
+<div class="vids-modal-overlay" id="playlistNameOverlay">
+<div class="vids-modal" style="max-width:360px;">
+<h2>New Playlist</h2>
+<div class="vids-field">
+<label>Name</label>
+<input id="playlistNameInput" maxlength="80" placeholder="My Playlist" type="text"/>
+</div>
+<div style="display:flex;gap:8px;justify-content:flex-end;">
+<button class="vids-action-btn" id="playlistNameCancel" style="padding:8px 16px;">Cancel</button>
+<button class="vids-upload-btn" id="playlistNameOk" style="padding:8px 20px;font-size:13px;">Create</button>
+</div>
+</div>
+</div>
+<!-- ── Collaborators Modal ── -->
+<div class="vids-modal-overlay" id="collabOverlay">
+<div class="vids-modal" style="max-width:400px;">
+<h2>Collaborators</h2>
+<p style="font-size:13px;opacity:.7;margin-bottom:14px;">Comma-separated usernames who can add/remove tracks.</p>
+<div class="vids-field">
+<label>Usernames</label>
+<input id="collabInput" placeholder="alice, bob, carol" type="text"/>
+</div>
+<div style="display:flex;gap:8px;justify-content:flex-end;">
+<button class="vids-action-btn" id="collabCancel" style="padding:8px 16px;">Cancel</button>
+<button class="vids-upload-btn" id="collabOk" style="padding:8px 20px;font-size:13px;">Save</button>
+</div>
+</div>
+</div>
+<!-- ── Add to Playlist Modal ── -->
+<div class="vids-modal-overlay" id="addToPlaylistOverlay">
+<div class="vids-modal" style="max-width:360px;">
+<h2>Add to Playlist</h2>
+<div id="addToPlaylistList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:16px;max-height:260px;overflow-y:auto;"></div>
+<button class="vids-action-btn" id="addToPlaylistCancel" style="padding:8px 16px;width:100%;">Cancel</button>
+</div>
+</div>
+<!-- ── Upload Modal ── -->
+<div class="vids-modal-overlay" id="uploadOverlay">
+<div class="vids-modal">
+<h2>🎵 Upload Track</h2>
+<div class="vids-field">
+<label>Audio File</label>
+<div class="vids-dropzone" id="dropzone">
+<input accept="audio/*" id="audioFile" type="file"/>
+<div class="vids-dropzone-icon">📁</div>
+<p>Drag &amp; drop or <strong>browse</strong> to choose an audio file</p>
+<p style="font-size:11px;margin-top:4px;">MP3, WAV, AAC — max 100MB</p>
+<div class="vids-file-chosen" id="fileChosen"></div>
+</div>
+<div class="vids-progress-wrap" id="progressWrap">
+<div class="vids-progress-bar" id="progressBar"></div>
+</div>
+</div>
+<div class="vids-field">
+<label>Title *</label>
+<input id="trackTitle" maxlength="100" placeholder="Give your track a title…" type="text"/>
+</div>
+<div class="vids-field">
+<label>Description</label>
+<textarea id="trackDesc" maxlength="500" placeholder="Tell listeners about your track…"></textarea>
+</div>
+<div class="vids-field">
+<label>Category</label>
+<select id="trackCategory">
+<option value="Other">Other</option>
+<option value="Gaming">Gaming</option>
+<option value="Tech">Tech</option>
+<option value="Education">Education</option>
+<option value="Entertainment">Entertainment</option>
+</select>
+</div>
+<!-- Thumbnail field -->
+<div class="vids-field">
+<label>Thumbnail</label>
+<!-- status line shown while extracting -->
+<div id="thumbExtractStatus" style="font-size:11px;color:var(--vid-mut);margin-bottom:6px;min-height:16px;"></div>
+<div class="thumb-options">
+<button class="thumb-btn" id="thumbUploadBtn" type="button">📷 Upload Image</button>
+<button class="thumb-btn" id="thumbAutoBtn" type="button">✨ Auto-Generate</button>
+<button class="thumb-btn" id="thumbPresetBtn" type="button">🖼 Choose Preset</button>
+<button class="thumb-btn" id="thumbClearBtn" style="display:none;" type="button">✕ Clear</button>
+</div>
+<input accept="image/*" id="thumbFileInput" style="display:none;" type="file"/>
+<!-- Preview box -->
+<div class="thumb-preview-wrap" id="thumbPreviewWrap">
+<img alt="Thumbnail preview" id="thumbPreviewImg" src=""/>
+<div class="thumb-preview-placeholder" id="thumbPlaceholder">
+<span>🎵</span>
+<div>Thumbnail will appear here</div>
+<div style="font-size:10px;margin-top:2px;color:var(--vid-mut);">Auto-extracted from MP3 art if available</div>
+</div>
+<div class="thumb-source-badge" id="thumbSourceBadge"></div>
+</div>
+</div>
+<div class="vids-upload-status" id="uploadStatus"></div>
+<div class="vids-modal-actions">
+<button class="vids-btn ghost" id="cancelUploadBtn">Cancel</button>
+<button class="vids-btn primary" id="submitUploadBtn">Upload Track</button>
+</div>
+</div>
+</div>
+<!-- ── Watch / Player Modal ── -->
+<div class="vids-watch-overlay" id="watchOverlay">
+<div class="vids-watch-box">
+<div class="vids-player-wrap">
+<!-- blurred album art background -->
+<div class="vids-player-bg" id="playerBg"></div>
+<button class="vids-watch-close" id="watchCloseBtn">✕</button>
+<div class="vids-player-top">
+<!-- album art square -->
+<div class="vids-player-art" id="playerArt">
+<img alt="" id="playerArtImg" src="" style="display:none;"/>
+<span id="playerArtEmoji">🎵</span>
+</div>
+<div class="vids-player-info">
+<div class="now-playing-label">Now Playing</div>
+<div id="watchNowPlaying">—</div>
+</div>
+</div>
+<!-- hidden native audio -->
+<audio id="musicPlayer" preload="metadata" style="display:none;"></audio>
+<!-- custom controls -->
+<div id="customPlayerControls">
+<div style="display:flex;align-items:center;gap:10px;">
+<button class="vids-action-btn" id="cpPrev" title="Previous">⏮</button>
+<button class="vids-action-btn" id="cpPlayPause">▶️</button>
+<button class="vids-action-btn" id="cpNext" title="Next">⏭</button>
+<button class="vids-action-btn" id="cpShuffle" title="Shuffle">🔀</button>
+<div id="cpTime" style="font-variant-numeric:tabular-nums;">0:00 / 0:00</div>
+<button class="vids-action-btn" id="cpQueueToggle" style="margin-left:auto;" title="Up next">📋 Queue</button>
+<select id="cpSpeed" style="padding:4px 8px;border-radius:8px;border:1px solid rgba(148,163,184,.6);background:#020617;color:#e5e7eb;font-size:12px;">
+<option value="0.75">0.75x</option>
+<option selected="" value="1">1x</option>
+<option value="1.25">1.25x</option>
+<option value="1.5">1.5x</option>
+<option value="2">2x</option>
+</select>
+</div>
+<div id="cpQueuePanel" style="display:none;max-height:140px;overflow-y:auto;background:rgba(255,255,255,.03);border-radius:8px;padding:6px;margin:6px 0;font-size:12px;"></div>
+<input id="cpSeek" max="100" min="0" style="width:100%;accent-color:#3b82f6;" type="range" value="0"/>
+<div style="display:flex;align-items:center;gap:8px;">
+<span style="font-size:12px;">🔊</span>
+<input id="cpVolume" max="1" min="0" step="0.01" style="flex:1;accent-color:#3b82f6;" type="range" value="1"/>
+</div>
+</div>
+</div>
+<div class="vids-watch-info">
+<div class="vids-watch-title" id="watchTitle"></div>
+<div class="vids-watch-meta" id="watchMeta"></div>
+<div class="vids-watch-actions">
+<button class="vids-action-btn" id="likeBtn">👍 <span id="likeCount">0</span></button>
+<button class="vids-action-btn" id="dislikeBtn">👎 <span id="dislikeCount">0</span></button>
+<button class="vids-action-btn" id="followBtn">＋ Follow</button>
+<button class="vids-action-btn" id="addToPlaylistBtn">📃 Add to Playlist</button>
+<button class="vids-action-btn" id="shareBtn">🔗 Share</button>
+<button class="vids-action-btn" id="downloadBtn">⬇️ Download</button>
+<button class="vids-action-btn" id="moreLikeBtn" title="More like this">
+<svg fill="none" height="13" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="13"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"></path></svg>
+            More like this
+          </button>
+</div>
+<div class="vids-watch-desc" id="watchDesc"></div>
+<details open="" style="margin-top:12px;">
+<summary style="font-size:13px;font-weight:600;cursor:pointer;color:var(--vid-mut);user-select:none;list-style:none;display:flex;align-items:center;gap:6px;">
+<svg fill="none" height="13" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="13"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+            Lyrics
+          </summary>
+<div id="lyricsPanel" style="max-height:200px;overflow-y:auto;margin-top:6px;padding:4px 0;"></div>
+</details>
+<div id="commentsSection" style="margin-top:14px;">
+<h4 style="font-size:14px;font-weight:700;margin:0 0 6px;">Comments</h4>
+<div id="commentsList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;"></div>
+<div id="commentForm" style="display:flex;gap:8px;">
+<input id="commentInput" maxlength="300" placeholder="Add a comment…" style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid var(--vid-border);font-size:13px;" type="text">
+<button class="vids-action-btn" id="commentSubmitBtn">Post</button>
+</input></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Mini player -->
+<div id="miniPlayer" style="position:fixed;left:0;right:0;bottom:0;height:56px;background:rgba(15,23,42,.96);color:#e5e7eb;display:none;align-items:center;gap:10px;padding:8px 14px;border-top:1px solid rgba(148,163,184,.4);z-index:250;">
+<div id="miniArt" style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#22c55e,#0ea5e9);display:flex;align-items:center;justify-content:center;font-size:18px;overflow:hidden;flex-shrink:0;">
+<img alt="" id="miniArtImg" src="" style="width:100%;height:100%;object-fit:cover;display:none;"/>
+<span id="miniArtEmoji">🎵</span>
+</div>
+<div style="flex:1;min-width:0;">
+<div id="miniTitle" style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Now Playing</div>
+</div>
+<button id="miniPlayPause" style="border:none;background:none;color:#e5e7eb;font-size:18px;cursor:pointer;">⏸</button>
+</div>
+<div class="vids-toast" id="vidsToast"></div>
+<audio id="clickSound" preload="auto" src="click-sound.mp3"></audio>
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/wide.js"></script>
+<script src="/assets/js/gallium.js"></script>
+<script src="/assets/js/cookie.js"></script>
+<script src="/assets/js/cursor.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsmediatags@3.9.7/dist/jsmediatags.min.js"></script>
+<script>
     const SUPABASE_URL  = 'https://wiswfpfsjiowtrdyqpxy.supabase.co';
     const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Indpc3dmcGZzamlvd3RyZHlxcHh5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjgzMzg4OTcsImV4cCI6MjA4MzkxNDg5N30.z_4FtM2c8UwgrRlafPYjolQuod4IoHQats95XHio1zM';
     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 
     let currentUser      = null;
+    let followedCreatorIds = new Set();
     let allTracks        = [];
     let allAlbums        = [];
     let currentTrack     = null;
@@ -879,6 +922,87 @@
     const miniArtEmoji   = document.getElementById('miniArtEmoji');
 
     const cpPlayPause    = document.getElementById('cpPlayPause');
+    const cpPrev         = document.getElementById('cpPrev');
+    const cpNext         = document.getElementById('cpNext');
+    const cpShuffle      = document.getElementById('cpShuffle');
+    const cpQueueToggle  = document.getElementById('cpQueueToggle');
+    const cpQueuePanel   = document.getElementById('cpQueuePanel');
+
+    // Queue design principle (directly countering the #1 complaint about
+    // YouTube Music/Spotify: algorithms silently inject or reorder tracks
+    // you didn't ask for). Two queues, always visible, always user-built:
+    //  - manualQueue: tracks explicitly added via the ➕ button. Always
+    //    played next, in the order added.
+    //  - autoQueue: once manualQueue is empty, continues through whatever
+    //    list was actually on screen when you hit play -- never a
+    //    recommendation feed, just "the rest of what you were looking at."
+    let manualQueue = [];
+    let autoQueue = [];
+    let queueHistory = [];
+    let isShuffle = false;
+    let lastRenderedTracks = [];
+
+    function shuffleArr(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function addToQueue(id) {
+      const t = allTracks.find(x => x.id === id);
+      if (!t) return;
+      manualQueue.push(t);
+      showToast(`➕ Added "${t.title}" to queue`);
+      renderQueuePanel();
+    }
+
+    function buildAutoQueueFrom(startId) {
+      const list = lastRenderedTracks.length ? lastRenderedTracks : allTracks;
+      const idx = list.findIndex(t => t.id === startId);
+      let rest = idx > -1 ? list.slice(idx + 1) : [...list];
+      autoQueue = isShuffle ? shuffleArr(rest) : rest;
+    }
+
+    async function playNext() {
+      if (currentTrack) queueHistory.push(currentTrack.id);
+      const next = manualQueue.shift() || autoQueue.shift();
+      renderQueuePanel();
+      if (next) await openWatch(next.id, { fromQueue: true });
+      else showToast('Queue finished.');
+    }
+    async function playPrev() {
+      const prevId = queueHistory.pop();
+      if (prevId) await openWatch(prevId, { fromQueue: true });
+    }
+
+    function renderQueuePanel() {
+      const items = [...manualQueue.map(t => ({ t, tag: 'Next' })), ...autoQueue.slice(0, 15).map(t => ({ t, tag: '' }))];
+      if (!items.length) { cpQueuePanel.innerHTML = '<div style="opacity:.6;padding:6px;">Queue is empty.</div>'; return; }
+      cpQueuePanel.innerHTML = items.map(({ t, tag }) => `
+        <div style="display:flex;justify-content:space-between;padding:4px 6px;border-radius:6px;">
+          <span>${escHtml(t.title)}</span>
+          ${tag ? `<span style="opacity:.5;">${tag}</span>` : ''}
+        </div>`).join('');
+    }
+    cpQueueToggle.addEventListener('click', () => {
+      const open = cpQueuePanel.style.display !== 'none';
+      cpQueuePanel.style.display = open ? 'none' : 'block';
+      if (!open) renderQueuePanel();
+    });
+    cpNext.addEventListener('click', playNext);
+    cpPrev.addEventListener('click', playPrev);
+    cpShuffle.addEventListener('click', () => {
+      isShuffle = !isShuffle;
+      cpShuffle.style.opacity = isShuffle ? '1' : '.55';
+      cpShuffle.style.color = isShuffle ? '#3b82f6' : '';
+      if (currentTrack) buildAutoQueueFrom(currentTrack.id);
+      renderQueuePanel();
+      showToast(isShuffle ? '🔀 Shuffle on' : 'Shuffle off');
+    });
+    player.addEventListener('ended', playNext);
     const cpSeek         = document.getElementById('cpSeek');
     const cpVolume       = document.getElementById('cpVolume');
     const cpTime         = document.getElementById('cpTime');
@@ -1254,10 +1378,15 @@
     }
 
     // ── Watch overlay ─────────────────────────────────────────────────────────
-    async function openWatch(id) {
+    async function openWatch(id, opts) {
       const track = allTracks.find(t => t.id === id);
       if (!track) return;
       currentTrack = track;
+      if (!opts?.fromQueue) {
+        manualQueue = manualQueue.filter(t => t.id !== id);
+        buildAutoQueueFrom(id);
+      }
+      renderQueuePanel();
 
       document.getElementById('watchTitle').textContent  = track.title;
       document.getElementById('watchDesc').textContent   = track.description || 'No description.';
@@ -1273,6 +1402,27 @@
       const likeBtn   = document.getElementById('likeBtn');
       likeBtn.className = 'vids-action-btn' + (likedByMe ? ' liked' : '');
       document.getElementById('likeCount').textContent = (track.likes||[]).length;
+
+      const dislikedByMe = currentUser && (track.dislikes||[]).includes(currentUser.id);
+      const dislikeBtn = document.getElementById('dislikeBtn');
+      dislikeBtn.className = 'vids-action-btn' + (dislikedByMe ? ' liked' : '');
+      document.getElementById('dislikeCount').textContent = (track.dislikes||[]).length;
+
+      const followBtn = document.getElementById('followBtn');
+      if (currentUser && track.user_id === currentUser.id) {
+        followBtn.style.display = 'none';
+      } else {
+        followBtn.style.display = '';
+        const { count } = await sb.from('follows').select('*', { count: 'exact', head: true }).eq('creator_id', track.user_id);
+        let iFollow = false;
+        if (currentUser) {
+          const { data: f } = await sb.from('follows').select('creator_id').eq('follower_id', currentUser.id).eq('creator_id', track.user_id).maybeSingle();
+          iFollow = !!f;
+        }
+        followBtn.textContent = iFollow ? `✓ Following (${count||0})` : `＋ Follow (${count||0})`;
+        followBtn.className = 'vids-action-btn' + (iFollow ? ' liked' : '');
+        followBtn.dataset.creatorId = track.user_id;
+      }
 
       // Set album art in player
       setPlayerArt(track.thumbnail_url || null);
@@ -1290,45 +1440,131 @@
       miniPlayer.style.display = 'flex';
 
       // Increment views
-      sb.from('music_files')
-        .update({ views: (track.views || 0) + 1 })
-        .eq('id', id)
-        .then(({ error }) => {
-          if (!error) {
-            track.views = (track.views || 0) + 1;
-            const idx = allTracks.findIndex(t => t.id === id);
-            if (idx > -1) allTracks[idx].views = track.views;
-          }
-        });
+      sb.rpc('increment_music_views', { p_id: id }).then(({ error }) => {
+        if (!error) {
+          track.views = (track.views || 0) + 1;
+          const idx = allTracks.findIndex(t => t.id === id);
+          if (idx > -1) allTracks[idx].views = track.views;
+        }
+      });
+
+      // Write listening activity to profile so chat can show "Listening to X"
+      if (currentUser) {
+        sb.from('profiles').update({
+          current_activity: JSON.stringify({ type: 'music', track: track.title, artist: track.username || 'Unknown', track_id: track.id })
+        }).eq('id', currentUser.id).then(() => {});
+      }
+
+      // Fetch lyrics from LRCLIB (free, no key required)
+      fetchLyrics(track.title, track.username || '');
 
       commentSubmit.disabled = true;
       await loadComments(track.id);
       commentSubmit.disabled = false;
     }
 
+    let lyricsLines = [];
+    let lyricsInterval = null;
+
+    async function fetchLyrics(title, artist) {
+      const lyricsPanel = document.getElementById('lyricsPanel');
+      if (!lyricsPanel) return;
+      lyricsPanel.innerHTML = '<div style="color:var(--mut);font-size:12px;padding:8px;">Loading lyrics…</div>';
+      lyricsLines = [];
+      clearInterval(lyricsInterval);
+      try {
+        const url = `https://lrclib.net/api/get?track_name=${encodeURIComponent(title)}&artist_name=${encodeURIComponent(artist)}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('not found');
+        const data = await res.json();
+        if (data.syncedLyrics) {
+          lyricsLines = data.syncedLyrics.split('\n').map(line => {
+            const m = line.match(/^\[(\d+):(\d+\.\d+)\](.*)/);
+            return m ? { t: parseInt(m[1]) * 60 + parseFloat(m[2]), text: m[3].trim() } : null;
+          }).filter(Boolean);
+          lyricsPanel.innerHTML = '<div id="lyricsContent" style="font-size:13px;line-height:1.8;padding:8px;"></div>';
+          renderSyncedLyrics();
+          lyricsInterval = setInterval(renderSyncedLyrics, 500);
+        } else if (data.plainLyrics) {
+          lyricsPanel.innerHTML = `<div style="font-size:13px;line-height:1.8;padding:8px;white-space:pre-line;">${escHtml(data.plainLyrics)}</div>`;
+        } else {
+          lyricsPanel.innerHTML = '<div style="color:var(--mut);font-size:12px;padding:8px;">No lyrics found.</div>';
+        }
+      } catch {
+        lyricsPanel.innerHTML = '<div style="color:var(--mut);font-size:12px;padding:8px;">No lyrics found.</div>';
+      }
+    }
+
+    function renderSyncedLyrics() {
+      const el = document.getElementById('lyricsContent');
+      if (!el || !lyricsLines.length) return;
+      const t = player.currentTime;
+      let active = 0;
+      for (let i = 0; i < lyricsLines.length; i++) {
+        if (lyricsLines[i].t <= t) active = i;
+      }
+      el.innerHTML = lyricsLines.map((l, i) =>
+        `<div style="transition:all .3s;${i === active ? 'color:var(--a);font-weight:600;' : 'color:var(--mut);'}">${escHtml(l.text) || '&nbsp;'}</div>`
+      ).join('');
+      el.children[active]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+
     function closeWatch() {
       watchOverlay.classList.remove('open');
       document.body.style.overflow = '';
+      clearInterval(lyricsInterval);
+      lyricsLines = [];
+      // Clear listening activity
+      if (currentUser) {
+        sb.from('profiles').update({ current_activity: null }).eq('id', currentUser.id).then(() => {});
+      }
     }
 
     document.getElementById('watchCloseBtn').addEventListener('click', closeWatch);
     watchOverlay.addEventListener('click', e => { if (e.target === watchOverlay) closeWatch(); });
 
-    // ── Like / Share / Download ───────────────────────────────────────────────
+    // ── Like / Dislike / Follow / Share / Download ─────────────────────────────
     document.getElementById('likeBtn').addEventListener('click', async () => {
       if (!currentUser) { showToast('Sign in to like tracks.'); return; }
       if (!currentTrack) return;
-      const likes = [...(currentTrack.likes || [])];
-      const idx   = likes.indexOf(currentUser.id);
-      if (idx > -1) likes.splice(idx, 1); else likes.push(currentUser.id);
-      const { error } = await sb.from('music_files').update({ likes }).eq('id', currentTrack.id);
+      const { error } = await sb.rpc('toggle_music_like', { p_id: currentTrack.id });
       if (error) { showToast('⚠️ Could not update like.'); return; }
-      currentTrack.likes = likes;
-      const likedByMe = likes.includes(currentUser.id);
+      await refreshLikeDislikeUI();
+    });
+
+    document.getElementById('dislikeBtn').addEventListener('click', async () => {
+      if (!currentUser) { showToast('Sign in to react.'); return; }
+      if (!currentTrack) return;
+      const { error } = await sb.rpc('toggle_music_dislike', { p_id: currentTrack.id });
+      if (error) { showToast('⚠️ Could not update.'); return; }
+      await refreshLikeDislikeUI();
+    });
+
+    async function refreshLikeDislikeUI() {
+      const { data: fresh } = await sb.from('music_files').select('likes,dislikes').eq('id', currentTrack.id).maybeSingle();
+      if (!fresh) return;
+      currentTrack.likes = fresh.likes; currentTrack.dislikes = fresh.dislikes;
+      const likedByMe = (fresh.likes || []).includes(currentUser.id);
+      const dislikedByMe = (fresh.dislikes || []).includes(currentUser.id);
       document.getElementById('likeBtn').className = 'vids-action-btn' + (likedByMe ? ' liked' : '');
-      document.getElementById('likeCount').textContent = likes.length;
+      document.getElementById('likeCount').textContent = (fresh.likes || []).length;
+      document.getElementById('dislikeBtn').className = 'vids-action-btn' + (dislikedByMe ? ' liked' : '');
+      document.getElementById('dislikeCount').textContent = (fresh.dislikes || []).length;
       const t = allTracks.find(t => t.id === currentTrack.id);
-      if (t) t.likes = likes;
+      if (t) { t.likes = fresh.likes; t.dislikes = fresh.dislikes; }
+    }
+
+    document.getElementById('followBtn').addEventListener('click', async (e) => {
+      if (!currentUser) { showToast('Sign in to follow creators.'); return; }
+      const creatorId = e.currentTarget.dataset.creatorId;
+      if (!creatorId) return;
+      const { data: nowFollowing, error } = await sb.rpc('toggle_follow', { p_creator_id: creatorId });
+      if (error) { showToast('⚠️ ' + error.message); return; }
+      if (nowFollowing) followedCreatorIds.add(creatorId); else followedCreatorIds.delete(creatorId);
+      const { count } = await sb.from('follows').select('*', { count: 'exact', head: true }).eq('creator_id', creatorId);
+      e.currentTarget.textContent = nowFollowing ? `✓ Following (${count||0})` : `＋ Follow (${count||0})`;
+      e.currentTarget.className = 'vids-action-btn' + (nowFollowing ? ' liked' : '');
+      showToast(nowFollowing ? '✓ Followed!' : 'Unfollowed');
     });
 
     document.getElementById('shareBtn').addEventListener('click', () => {
@@ -1343,6 +1579,20 @@
       a.href = currentTrack.audio_url;
       a.download = (currentTrack.title || 'track') + '.mp3';
       document.body.appendChild(a); a.click(); a.remove();
+    });
+
+    document.getElementById('moreLikeBtn').addEventListener('click', async () => {
+      if (!currentTrack) return;
+      const { data: similar } = await sb.from('music_tracks')
+        .select('id,title,username,thumbnail_url,audio_url,category,views,likes,dislikes,created_at')
+        .eq('category', currentTrack.category || '')
+        .neq('id', currentTrack.id)
+        .limit(20);
+      if (!similar?.length) { showToast('No similar tracks found.'); return; }
+      manualQueue = similar.slice(0, 10);
+      allTracks = [...allTracks, ...similar.filter(s => !allTracks.find(t => t.id === s.id))];
+      renderQueuePanel();
+      showToast(`Added ${Math.min(similar.length, 10)} similar tracks to queue.`);
     });
 
     // ── Custom player controls ────────────────────────────────────────────────
@@ -1400,7 +1650,7 @@
         <div style="font-size:13px;">
           <strong>${escHtml(c.username||'User')}</strong>
           <span style="color:var(--vid-mut);font-size:11px;"> · ${timeAgo(c.created_at)}</span>
-          <div>${escHtml(c.body)}</div>
+          <div>${escHtml(c.comment_text)}</div>
         </div>`).join('');
     }
 
@@ -1412,7 +1662,7 @@
       commentSubmit.disabled = true;
       const username = currentUser.email?.split('@')[0] || 'Anonymous';
       const { error } = await sb.from('comments').insert({
-        track_id: currentTrack.id, user_id: currentUser.id, username, body
+        track_id: currentTrack.id, user_id: currentUser.id, username, comment_text: body
       });
       if (error) { showToast('⚠️ Failed to post comment.'); commentSubmit.disabled = false; return; }
       commentInput.value = '';
@@ -1456,6 +1706,10 @@
     async function initAuth() {
       const { data: { session } } = await sb.auth.getSession();
       currentUser = session?.user ?? null;
+      if (currentUser) {
+        const { data: f } = await sb.from('follows').select('creator_id').eq('follower_id', currentUser.id);
+        followedCreatorIds = new Set((f||[]).map(r => r.creator_id));
+      }
       updateAvatar();
     }
     function updateAvatar() {
@@ -1484,6 +1738,90 @@
       setTimeout(() => toast.classList.remove('show'), dur);
     }
 
+    // ── Inline modals (replaces prompt/confirm) ───────────────────────────────
+    let _plNameResolve = null;
+    const plNameOverlay = document.getElementById('playlistNameOverlay');
+    const plNameInput   = document.getElementById('playlistNameInput');
+    document.getElementById('playlistNameOk').addEventListener('click', () => {
+      const v = plNameInput.value.trim(); plNameOverlay.classList.remove('open');
+      if (_plNameResolve) { _plNameResolve(v || null); _plNameResolve = null; }
+    });
+    document.getElementById('playlistNameCancel').addEventListener('click', () => {
+      plNameOverlay.classList.remove('open');
+      if (_plNameResolve) { _plNameResolve(null); _plNameResolve = null; }
+    });
+    plNameInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('playlistNameOk').click();
+      if (e.key === 'Escape') document.getElementById('playlistNameCancel').click();
+    });
+    function promptPlaylistName(initial) {
+      plNameInput.value = initial || 'My Playlist';
+      plNameOverlay.classList.add('open');
+      setTimeout(() => plNameInput.focus(), 50);
+      return new Promise(res => { _plNameResolve = res; });
+    }
+
+    let _collabResolve = null;
+    const collabOverlay = document.getElementById('collabOverlay');
+    const collabInput   = document.getElementById('collabInput');
+    document.getElementById('collabOk').addEventListener('click', () => {
+      const v = collabInput.value; collabOverlay.classList.remove('open');
+      if (_collabResolve) { _collabResolve(v); _collabResolve = null; }
+    });
+    document.getElementById('collabCancel').addEventListener('click', () => {
+      collabOverlay.classList.remove('open');
+      if (_collabResolve) { _collabResolve(null); _collabResolve = null; }
+    });
+    collabInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('collabOk').click();
+      if (e.key === 'Escape') document.getElementById('collabCancel').click();
+    });
+    function promptCollaborators(initial) {
+      collabInput.value = initial || '';
+      collabOverlay.classList.add('open');
+      setTimeout(() => collabInput.focus(), 50);
+      return new Promise(res => { _collabResolve = res; });
+    }
+
+    let _atpResolve = null;
+    const atpOverlay = document.getElementById('addToPlaylistOverlay');
+    const atpList    = document.getElementById('addToPlaylistList');
+    document.getElementById('addToPlaylistCancel').addEventListener('click', () => {
+      atpOverlay.classList.remove('open');
+      if (_atpResolve) { _atpResolve(null); _atpResolve = null; }
+    });
+    function promptAddToPlaylist(playlists) {
+      atpList.innerHTML = playlists.map((p, i) =>
+        `<button data-idx="${i}" style="text-align:left;padding:10px 14px;border-radius:10px;border:1px solid var(--vid-border);background:var(--vid-bg);color:var(--vid-txt);font-size:14px;cursor:pointer;font-family:inherit;">${p.title}</button>`
+      ).join('') +
+      `<button data-idx="new" style="text-align:left;padding:10px 14px;border-radius:10px;border:1px solid rgba(59,130,246,.4);background:rgba(59,130,246,.08);color:var(--vid-accent);font-size:14px;cursor:pointer;font-family:inherit;">+ New playlist</button>`;
+      atpList.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          atpOverlay.classList.remove('open');
+          if (_atpResolve) { _atpResolve(btn.dataset.idx); _atpResolve = null; }
+        });
+      });
+      atpOverlay.classList.add('open');
+      return new Promise(res => { _atpResolve = res; });
+    }
+
+    // visibility modal (replaces the confirm in managePlaylist)
+    let _manageVisResolve = null;
+    const manageVisOverlay = document.getElementById('manageVisOverlay');
+    document.getElementById('manageVisPublic').addEventListener('click', () => { manageVisOverlay.classList.remove('open'); if (_manageVisResolve) { _manageVisResolve(true); _manageVisResolve = null; } });
+    document.getElementById('manageVisPrivate').addEventListener('click', () => { manageVisOverlay.classList.remove('open'); if (_manageVisResolve) { _manageVisResolve(false); _manageVisResolve = null; } });
+    document.getElementById('manageVisCancel').addEventListener('click', () => { manageVisOverlay.classList.remove('open'); if (_manageVisResolve) { _manageVisResolve(null); _manageVisResolve = null; } });
+    function promptVisibility(pl) {
+      document.getElementById('manageVisTitle').textContent = pl.title;
+      document.getElementById('manageVisDesc').textContent = pl.is_public_editable
+        ? 'This playlist is currently public — anyone can add tracks. Switch to private (collaborators only)?'
+        : 'This playlist is currently private. Make it public so anyone can add tracks?';
+      document.getElementById('manageVisPublic').style.display = pl.is_public_editable ? 'none' : '';
+      document.getElementById('manageVisPrivate').textContent = pl.is_public_editable ? '🔒 Make private' : '🔒 Keep private';
+      manageVisOverlay.classList.add('open');
+      return new Promise(res => { _manageVisResolve = res; });
+    }
+
     // ── Card rendering ────────────────────────────────────────────────────────
     function trackCard(t) {
       const ago    = timeAgo(t.created_at);
@@ -1497,6 +1835,8 @@
               ? `<img src="${escHtml(t.thumbnail_url)}" alt="${escHtml(t.title)}" loading="lazy" />`
               : `<div class="vids-thumb-placeholder">🎵</div>`}
             ${t.duration ? `<div class="vids-duration">${escHtml(t.duration)}</div>` : ''}
+            <button class="vids-hide-btn" data-hide-id="${t.id}" title="Not interested" style="position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:none;background:rgba(0,0,0,.55);color:#fff;font-size:12px;cursor:pointer;opacity:0;transition:opacity .15s;">🚫</button>
+            <button class="vids-queue-btn" data-queue-id="${t.id}" title="Add to queue" style="position:absolute;top:6px;left:6px;width:26px;height:26px;border-radius:50%;border:none;background:rgba(0,0,0,.55);color:#fff;font-size:12px;cursor:pointer;opacity:0;transition:opacity .15s;">➕</button>
           </div>
           <div class="vids-card-body">
             <div class="vids-card-title">${escHtml(t.title)}</div>
@@ -1543,6 +1883,153 @@
         </div>`).join('');
     }
 
+    let allPlaylists = [];
+    let currentPlaylistId = null;
+
+    async function fetchPlaylists() {
+      const { data, error } = await sb.from('playlists').select('*').order('updated_at', { ascending: false });
+      if (error) { console.warn(error); allPlaylists = []; return; }
+      allPlaylists = data || [];
+    }
+
+    async function canEditPlaylist(pl) {
+      if (!currentUser) return false;
+      if (pl.user_id === currentUser.id) return true;
+      if (pl.is_public_editable) return true;
+      const { data } = await sb.from('playlist_collaborators').select('user_id').eq('playlist_id', pl.id).eq('user_id', currentUser.id).maybeSingle();
+      return !!data;
+    }
+
+    function renderPlaylistsGrid() {
+      const newBtn = `<div class="vids-card" id="newPlaylistCard" style="display:flex;align-items:center;justify-content:center;cursor:pointer;min-height:120px;border:2px dashed rgba(148,163,184,.4);">
+        <div style="text-align:center;opacity:.8;"><div style="font-size:26px;">➕</div><div style="font-size:13px;">New Playlist</div></div>
+      </div>`;
+      if (!allPlaylists.length) {
+        grid.innerHTML = newBtn + `<div class="vids-empty"><div class="vids-empty-icon">📃</div><h3>No playlists yet</h3><p>Create one to start collecting tracks.</p></div>`;
+      } else {
+        grid.innerHTML = newBtn + allPlaylists.map(p => `
+          <div class="vids-card vids-playlist-card" data-pl-id="${p.id}" style="padding:14px;cursor:pointer;">
+            <div style="font-size:15px;font-weight:700;">${escHtml(p.title)}</div>
+            <div style="font-size:12px;opacity:.65;margin-top:4px;">by ${escHtml(p.username || 'User')}${p.is_public_editable ? ' · 🌐 anyone can add tracks' : ''}</div>
+          </div>`).join('');
+      }
+      document.getElementById('newPlaylistCard').addEventListener('click', createPlaylist);
+      grid.querySelectorAll('.vids-playlist-card').forEach(card => {
+        card.addEventListener('click', () => openPlaylist(card.dataset.plId));
+      });
+    }
+
+    async function _doCreatePlaylist(title) {
+      const { data, error } = await sb.from('playlists').insert({ user_id: currentUser.id, title, username: currentUser.email?.split('@')[0] }).select().single();
+      if (error) { showToast('⚠️ ' + error.message); return null; }
+      showToast('✅ Playlist created.');
+      await fetchPlaylists(); renderPlaylistsGrid();
+      return data;
+    }
+    async function createPlaylist() {
+      if (!currentUser) { showToast('Sign in to create playlists.'); return; }
+      const title = await promptPlaylistName('My Playlist');
+      if (!title) return;
+      const pl = await _doCreatePlaylist(title);
+      if (pl) openPlaylist(pl.id);
+    }
+
+    async function openPlaylist(id) {
+      currentPlaylistId = id;
+      const pl = allPlaylists.find(p => p.id === id) || (await sb.from('playlists').select('*').eq('id', id).maybeSingle()).data;
+      if (!pl) return;
+      const editable = await canEditPlaylist(pl);
+      showSkeletons();
+      const { data, error } = await sb.from('playlist_tracks').select('track_id, position, track:track_id(*)').eq('playlist_id', id).order('position', { ascending: true });
+      if (error) { showToast('⚠️ Failed to load playlist.'); return; }
+      const tracks = (data || []).map(r => r.track).filter(Boolean);
+      allTracks = tracks;
+
+      const isOwner = currentUser && pl.user_id === currentUser.id;
+      const banner = `<div style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;margin-bottom:8px;background:var(--vid-card,#111827);border-radius:12px;">
+        <div>
+          <div style="font-size:16px;font-weight:700;">📃 ${escHtml(pl.title)}</div>
+          <div style="font-size:12px;opacity:.65;">by ${escHtml(pl.username||'User')} · ${tracks.length} track${tracks.length===1?'':'s'}${editable ? ' · you can edit this' : ''}</div>
+        </div>
+        ${isOwner ? `<button class="vids-action-btn" id="managePlaylistBtn">⚙️ Manage</button>` : ''}
+      </div>`;
+
+      if (!tracks.length) {
+        grid.innerHTML = banner + `<div class="vids-empty"><div class="vids-empty-icon">📃</div><h3>No tracks yet</h3><p>${editable ? 'Use "Add to Playlist" from any track to add one.' : 'This playlist is empty.'}</p></div>`;
+      } else {
+        grid.innerHTML = banner + tracks.map(t => `
+          <div class="vids-card" data-id="${t.id}" style="position:relative;">
+            <div class="vids-thumb">
+              ${t.thumbnail_url ? `<img src="${escHtml(t.thumbnail_url)}" alt="" loading="lazy" />` : `<div class="vids-thumb-placeholder">🎵</div>`}
+              ${editable ? `<button class="vids-hide-btn" data-remove-track="${t.id}" title="Remove from playlist" style="position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:none;background:rgba(0,0,0,.55);color:#fff;font-size:12px;cursor:pointer;opacity:0;transition:opacity .15s;">✕</button>` : ''}
+            </div>
+            <div class="vids-card-info"><div class="vids-card-title">${escHtml(t.title)}</div><div class="vids-card-meta">${escHtml(t.username||'')}</div></div>
+          </div>`).join('');
+      }
+      document.getElementById('managePlaylistBtn')?.addEventListener('click', () => managePlaylist(pl));
+      grid.querySelectorAll('.vids-card[data-id]').forEach(card => {
+        card.addEventListener('click', (e) => { if (e.target.closest('[data-remove-track]')) return; openWatch(card.dataset.id); });
+      });
+      grid.querySelectorAll('[data-remove-track]').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          await sb.from('playlist_tracks').delete().eq('playlist_id', id).eq('track_id', btn.dataset.removeTrack);
+          showToast('Removed from playlist.');
+          openPlaylist(id);
+        });
+      });
+    }
+
+    async function managePlaylist(pl) {
+      const choice = await promptVisibility(pl);
+      if (choice === null) return; // cancelled
+      const makePublic = choice === true;
+      await sb.from('playlists').update({ is_public_editable: makePublic }).eq('id', pl.id);
+      if (!makePublic) {
+        const { data: existing } = await sb.from('playlist_collaborators').select('user_id').eq('playlist_id', pl.id);
+        const { data: collabProfiles } = existing?.length
+          ? await sb.from('profiles').select('id,username').in('id', existing.map(r => r.user_id))
+          : { data: [] };
+        const names = (collabProfiles || []).map(p => p.username);
+        const input = await promptCollaborators(names.filter(Boolean).join(', '));
+        if (input !== null) {
+          await sb.from('playlist_collaborators').delete().eq('playlist_id', pl.id);
+          for (const un of input.split(',').map(s=>s.trim()).filter(Boolean)) {
+            const { data: p } = await sb.from('profiles').select('id').ilike('username', un).maybeSingle();
+            if (p) await sb.from('playlist_collaborators').insert({ playlist_id: pl.id, user_id: p.id, added_by: currentUser.id });
+          }
+        }
+      }
+      showToast('✅ Playlist settings updated.');
+      openPlaylist(pl.id);
+    }
+
+    // "Add to Playlist" from the now-playing panel
+    document.getElementById('addToPlaylistBtn').addEventListener('click', async () => {
+      if (!currentUser) { showToast('Sign in to use playlists.'); return; }
+      if (!currentTrack) return;
+      await fetchPlaylists();
+      const editableOnes = [];
+      for (const p of allPlaylists) if (await canEditPlaylist(p)) editableOnes.push(p);
+      if (!editableOnes.length) {
+        const name = await promptPlaylistName('My Playlist');
+        if (name) { const pl2 = await _doCreatePlaylist(name); if (pl2) await sb.from('playlist_tracks').insert({ playlist_id: pl2.id, track_id: currentTrack.id, added_by: currentUser.id }); }
+        return;
+      }
+      const choice = await promptAddToPlaylist(editableOnes);
+      if (choice === null) return;
+      if (choice === 'new') {
+        const name = await promptPlaylistName('My Playlist');
+        if (name) { const pl2 = await _doCreatePlaylist(name); if (pl2) { await sb.from('playlist_tracks').insert({ playlist_id: pl2.id, track_id: currentTrack.id, added_by: currentUser.id }); showToast('✅ Added.'); } }
+        return;
+      }
+      const target = editableOnes[parseInt(choice, 10)];
+      if (!target) return;
+      const { error } = await sb.from('playlist_tracks').insert({ playlist_id: target.id, track_id: currentTrack.id, added_by: currentUser.id });
+      if (error && error.code !== '23505') { showToast('⚠️ ' + error.message); return; }
+      showToast(error ? 'Already in that playlist.' : `✅ Added to "${target.title}"`);
+    });
+
     async function fetchAlbums() {
       const { data, error } = await sb
         .from('albums').select('*').order('created_at', { ascending: false });
@@ -1582,6 +2069,7 @@
       if (activeView === 'trending') filtered.sort((a,b) => (b.views||0)-(a.views||0));
       else if (activeView === 'uploads' && currentUser) filtered = filtered.filter(t => t.user_id === currentUser.id);
       else if (activeView === 'liked'   && currentUser) filtered = filtered.filter(t => (t.likes||[]).includes(currentUser.id));
+      else if (activeView === 'subscriptions' && currentUser) filtered = filtered.filter(t => followedCreatorIds.has(t.user_id));
       else if (activeView === 'cat-gaming')       filtered = filtered.filter(t => t.category === 'Gaming');
       else if (activeView === 'cat-tech')         filtered = filtered.filter(t => t.category === 'Tech');
       else if (activeView === 'cat-education')    filtered = filtered.filter(t => t.category === 'Education');
@@ -1603,9 +2091,19 @@
         return;
       }
 
+      lastRenderedTracks = filtered;
       grid.innerHTML = filtered.map(t => trackCard(t)).join('');
       grid.querySelectorAll('.vids-card[data-id]').forEach(card => {
-        card.addEventListener('click', () => openWatch(card.dataset.id));
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.vids-hide-btn') || e.target.closest('.vids-queue-btn')) return;
+          openWatch(card.dataset.id);
+        });
+      });
+      grid.querySelectorAll('.vids-hide-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => { e.stopPropagation(); hideTrack(btn.dataset.hideId, btn.closest('.vids-card')); });
+      });
+      grid.querySelectorAll('.vids-queue-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => { e.stopPropagation(); addToQueue(btn.dataset.queueId); });
       });
     }
 
@@ -1616,6 +2114,11 @@
         renderAlbumsGrid();
         return;
       }
+      if (activeView === 'playlists') {
+        await fetchPlaylists();
+        renderPlaylistsGrid();
+        return;
+      }
       const { data, error } = await sb
         .from('music_files').select('*').order('created_at', { ascending: false });
       if (error) {
@@ -1623,8 +2126,23 @@
         return;
       }
       allTracks = data || [];
+      if (currentUser) {
+        const { data: hidden } = await sb.from('hidden_content').select('content_id').eq('user_id', currentUser.id).eq('kind', 'music');
+        const hiddenIds = new Set((hidden || []).map(h => h.content_id));
+        allTracks = allTracks.filter(t => !hiddenIds.has(t.id));
+      }
       renderTracks();
       await checkDeepLink();
+    }
+
+    async function hideTrack(id, cardEl) {
+      if (!currentUser) { showToast('Sign in to hide tracks.'); return; }
+      const { error } = await sb.from('hidden_content').insert({ user_id: currentUser.id, kind: 'music', content_id: id });
+      if (error && error.code !== '23505') { showToast('⚠️ Could not hide.'); return; }
+      allTracks = allTracks.filter(t => t.id !== id);
+      playQueue = playQueue.filter(t => t.id !== id);
+      cardEl?.remove();
+      showToast('🚫 Hidden — you won\'t see this again.');
     }
 
     async function checkDeepLink() {
@@ -1665,5 +2183,6 @@
       await fetchAlbums();
     })();
   </script>
+<script src="/assets/js/mobile-nav.js" defer></script>
 </body>
 </html>

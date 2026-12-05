@@ -1,19 +1,20 @@
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>360Notes</title>
-  <link rel="icon" type="image/png" href="/favicon-32x32.png" />
-  <link rel="manifest" href="/manifest.json" />
-  <meta name="theme-color" content="#3b82f6" />
-  <link rel="stylesheet" href="/assets/css/main.css" />
-  <link rel="stylesheet" href="/assets/css/wide.css" />
-  <link rel="stylesheet" href="/assets/css/responsive.css" />
-  <link rel="stylesheet" href="/assets/css/cursor.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <style>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>360Notes</title>
+<link href="/favicon-32x32.png" rel="icon" type="image/png"/>
+<link href="/manifest.json" rel="manifest"/>
+<meta content="#3b82f6" name="theme-color"/>
+<link href="/assets/css/main.css" rel="stylesheet"/>
+<link href="/assets/css/wide.css" rel="stylesheet"/>
+<link href="/assets/css/gallium.css" rel="stylesheet"/>
+<link href="/assets/css/responsive.css" rel="stylesheet"/>
+<link href="/assets/css/cursor.css" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
@@ -357,126 +358,6 @@
       border-color: transparent;
       color: #fff;
     }
-    #favoriteNoteBtn.active {
-      color: #f59e0b;
-      border-color: #f59e0b;
-    }
-    .notes-card-star {
-      border: none;
-      background: transparent;
-      cursor: pointer;
-      font-size: 14px;
-      color: var(--notes-muted);
-      line-height: 1;
-      padding: 2px;
-    }
-    .notes-card-star.active { color: #f59e0b; }
-    .notes-card-badge {
-      font-size: 10px;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: rgba(59,130,246,.12);
-      color: var(--notes-accent);
-    }
-
-    /* Presence avatars (who's viewing this note right now) */
-    .notes-presence {
-      display: flex;
-      align-items: center;
-      margin-left: 6px;
-    }
-    .notes-presence-avatar {
-      width: 22px;
-      height: 22px;
-      border-radius: 999px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 10px;
-      font-weight: 700;
-      color: #fff;
-      border: 2px solid var(--notes-surface);
-      margin-left: -6px;
-    }
-
-    /* Share panel */
-    .notes-share-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(15,23,42,.55);
-      backdrop-filter: blur(6px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity .2s;
-      z-index: 90;
-    }
-    .notes-share-overlay.open { opacity: 1; pointer-events: all; }
-    .notes-share-panel {
-      width: 100%;
-      max-width: 380px;
-      background: var(--notes-doc-bg);
-      border-radius: 16px;
-      border: 1px solid var(--notes-border);
-      overflow: hidden;
-    }
-    .notes-share-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--notes-border);
-      background: var(--notes-surface);
-    }
-    .notes-share-body { padding: 14px; }
-    .notes-share-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      margin-bottom: 8px;
-      cursor: pointer;
-    }
-    .notes-share-divider {
-      height: 1px;
-      background: var(--notes-border);
-      margin: 10px 0;
-    }
-    .notes-share-invite {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 10px;
-    }
-    .notes-share-invite input {
-      flex: 1;
-      padding: 6px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--notes-border);
-      background: var(--notes-surface);
-      color: var(--notes-text);
-      font-size: 13px;
-    }
-    .notes-share-list { display: flex; flex-direction: column; gap: 6px; max-height: 160px; overflow-y: auto; }
-    .notes-share-chip {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12px;
-      background: var(--notes-surface);
-      border: 1px solid var(--notes-border);
-      border-radius: 8px;
-      padding: 5px 8px;
-    }
-    .notes-share-chip button {
-      border: none;
-      background: transparent;
-      color: var(--notes-muted);
-      cursor: pointer;
-      font-size: 12px;
-    }
-    .notes-share-chip button:hover { color: #ef4444; }
 
     .notes-modal-body {
       padding: 18px 40px 24px;
@@ -577,6 +458,12 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+    .notes-confirm-bar { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px); background: #1e293b; color: #f1f5f9; border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 10px 16px; display: flex; align-items: center; gap: 10px; font-size: 13px; z-index: 110; opacity: 0; pointer-events: none; transition: .22s; white-space: nowrap; }
+    .notes-confirm-bar.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+    .notes-confirm-bar .nc-ok { background: #ef4444; color: #fff; border: none; border-radius: 8px; padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; }
+    .notes-confirm-bar .nc-cancel { background: rgba(255,255,255,.1); color: #f1f5f9; border: none; border-radius: 8px; padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; }
+    .notes-trash-restore { font-size: 11px; padding: 2px 7px; border-radius: 6px; background: rgba(59,130,246,.1); color: var(--notes-accent); border: none; cursor: pointer; font-family: inherit; font-weight: 600; }
+    .notes-card.trashed { opacity: .6; }
 
     @media (max-width: 900px) {
       .notes-sidebar {
@@ -590,661 +477,128 @@
       }
     }
   </style>
+<meta content="360Notes is part of 360 Digital. Explore its features and use it online through the 360 platform." name="description"/><meta content="index, follow" name="robots"/><meta content="website" property="og:type"/><meta content="360Notes" property="og:title"/><meta content="360Notes is part of 360 Digital. Explore its features and use it online through the 360 platform." property="og:description"/><meta content="https://360-search.com/apps/360Notes.html" property="og:url"/><meta content="360" property="og:site_name"/><meta content="summary" name="twitter:card"/><meta content="360Notes" name="twitter:title"/><meta content="360Notes is part of 360 Digital. Explore its features and use it online through the 360 platform." name="twitter:description"/><link href="https://360-search.com/apps/360Notes.html" rel="canonical"/><link rel="stylesheet" href="/assets/css/mobile-nav.css">
 </head>
-<body class="dark">
-  <div class="cursor-dot"></div>
-  <div class="cursor-trail"></div>
-  <div class="cursor-crosshair"></div>
-  <div class="cursor-blob"></div>
-
-  <div class="auth-top-right">
-    <button id="signInBtn"  class="auth-btn">Sign In</button>
-    <button id="signUpBtn"  class="auth-btn">Sign Up</button>
-    <button id="signOutBtn" class="auth-btn" style="display:none;">Sign Out</button>
-  </div>
-
-  <div class="notes-root">
-    <header class="notes-topbar">
-      <div class="notes-topbar-left">
-        <button class="notes-pill-btn" onclick="window.location.href='/apps'">← Apps</button>
-        <div class="notes-logo">
-          <span class="notes-logo-main">360</span>
-          <span>|</span>
-          <span class="notes-logo-main">Notes</span>
-          <span class="notes-logo-sub">lightweight docs</span>
-        </div>
-      </div>
-
-      <div class="notes-topbar-center">
-        <div class="notes-search">
-          <input id="notesSearch" type="text" placeholder="Search your notes…" autocomplete="off" />
-          <button id="notesSearchBtn">🔍</button>
-        </div>
-      </div>
-
-      <div class="notes-topbar-right">
-        <button class="notes-btn-primary" id="newNoteBtn">
-          <span>＋</span> New note
+<body>
+<div class="cursor-dot"></div>
+<div class="cursor-trail"></div>
+<div class="cursor-crosshair"></div>
+<div class="cursor-blob"></div>
+<div class="notes-root">
+<header class="notes-topbar">
+<div class="notes-topbar-left">
+<button class="notes-pill-btn" onclick="window.location.href='apps.html'">← Apps</button>
+<div class="notes-logo">
+<span class="notes-logo-main">360</span>
+<span>|</span>
+<span class="notes-logo-main">Notes</span>
+<span class="notes-logo-sub">lightweight docs</span>
+</div>
+</div>
+<div class="notes-topbar-center">
+<div class="notes-search">
+<input autocomplete="off" id="notesSearch" placeholder="Search your notes…" type="text"/>
+<button id="notesSearchBtn">🔍</button>
+</div>
+</div>
+<div class="notes-topbar-right">
+<button class="auth-btn" id="signInBtn">Sign In</button>
+<button class="auth-btn" id="signUpBtn">Sign Up</button>
+<button class="auth-btn" id="signOutBtn" style="display:none;">Sign Out</button>
+<button class="notes-btn-primary" id="newNoteBtn">
+<span>＋</span> New note
         </button>
-      </div>
-    </header>
+<div class="notes-avatar" id="notesAvatar" title="Account">?</div>
+</div>
+</header>
+<div class="notes-body">
+<aside class="notes-sidebar">
+<div class="notes-sidebar-section-label">Notes</div>
+<div class="notes-nav-item active" data-view="all">
+<span class="icon">📄</span>
+<span>All notes</span>
+</div>
+<div class="notes-nav-item" data-view="favorites">
+<span class="icon">⭐</span>
+<span>Favorites</span>
+</div>
+<div class="notes-nav-item" data-view="recent">
+<span class="icon">🕒</span>
+<span>Recently edited</span>
+</div>
+<div class="notes-sidebar-section-label" style="margin-top:10px;">Other</div>
+<div class="notes-nav-item" data-view="trash">
+<span class="icon">🗑️</span>
+<span>Trash</span>
+</div>
+</aside>
+<main class="notes-main">
+<div class="notes-main-header">
+<div>
+<div class="notes-main-title">Your notes</div>
+<div class="notes-main-sub" id="notesCountLabel">Loading…</div>
+</div>
+</div>
+<div class="notes-grid" id="notesGrid">
+<!-- cards injected here -->
+</div>
+</main>
+</div>
+</div>
+<!-- Modal -->
+<div class="notes-modal-overlay" id="notesModalOverlay">
+<div class="notes-modal">
+<div class="notes-modal-toolbar">
+<div class="notes-modal-toolbar-left">
+<button class="notes-pill-btn" id="closeModalBtn">← Back</button>
+<span id="docStatusLabel" style="font-size:12px;color:var(--notes-muted);">Editing note</span>
+</div>
+<div class="notes-modal-toolbar-right">
+<button class="notes-pill-btn" id="previewToggleBtn">👁 Preview</button>
+<button class="notes-pill-btn" id="deleteNoteBtn">🗑 Delete</button>
+<button class="notes-pill-btn primary" id="saveNoteBtn">💾 Save</button>
+</div>
+</div>
+<div class="notes-modal-body">
+<input class="notes-title-input" id="noteTitleInput" maxlength="200" placeholder="Untitled note"/>
+<div class="notes-meta-line" id="noteMetaLine">New note · not yet saved</div>
+<div class="notes-mode-toggle">
+<button class="active" id="modeTextBtn">Text</button>
+<button id="modeHtmlBtn">HTML</button>
+</div>
+<textarea class="notes-body-textarea" id="noteBodyInput" placeholder="Start writing…"></textarea>
+<div class="notes-preview-box" id="htmlPreviewBox" style="display:none;"></div>
+<div class="notes-status" id="notesStatus">Not saved yet.</div>
+</div>
+</div>
+</div>
+<div class="notes-toast" id="notesToast"></div>
+<div class="notes-confirm-bar" id="notes-confirm-bar">
+  <span id="notes-confirm-msg"></span>
+  <button class="nc-ok" id="notes-confirm-ok">Delete</button>
+  <button class="nc-cancel" id="notes-confirm-cancel">Cancel</button>
+</div>
+<audio id="clickSound" preload="auto" src="click-sound.mp3"></audio>
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/wide.js"></script>
+<script src="/assets/js/gallium.js"></script>
+<script src="/assets/js/cookie.js"></script>
+<script src="/assets/js/cursor.js"></script>
+<script>
+    // --- Supabase client (same project as 360Music) ---
+    const SUPABASE_URL  = 'https://wiswfpfsjiowtrdyqpxy.supabase.co';
+    const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Indpc3dmcGZzamlvd3RyZHlxcHh5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjgzMzg4OTcsImV4cCI6MjA4MzkxNDg5N30.z_4FtM2c8UwgrRlafPYjolQuod4IoHQats95XHio1zM';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 
-    <div class="notes-body">
-      <aside class="notes-sidebar">
-        <div class="notes-sidebar-section-label">Notes</div>
-        <div class="notes-nav-item active" data-view="all">
-          <span class="icon">📄</span>
-          <span>All notes</span>
-        </div>
-        <div class="notes-nav-item" data-view="favorites">
-          <span class="icon">⭐</span>
-          <span>Favorites</span>
-        </div>
-        <div class="notes-nav-item" data-view="recent">
-          <span class="icon">🕒</span>
-          <span>Recently edited</span>
-        </div>
-
-        <div class="notes-nav-item" data-view="shared">
-          <span class="icon">👥</span>
-          <span>Shared with me</span>
-        </div>
-
-        <div class="notes-sidebar-section-label" style="margin-top:10px;">Other</div>
-        <div class="notes-nav-item" data-view="trash">
-          <span class="icon">🗑️</span>
-          <span>Trash (future)</span>
-        </div>
-      </aside>
-
-      <main class="notes-main">
-        <div class="notes-main-header">
-          <div>
-            <div class="notes-main-title">Your notes</div>
-            <div class="notes-main-sub" id="notesCountLabel">Loading…</div>
-          </div>
-        </div>
-
-        <div class="notes-grid" id="notesGrid">
-          <!-- cards injected here -->
-        </div>
-      </main>
-    </div>
-  </div>
-
-  <!-- Modal -->
-  <div class="notes-modal-overlay" id="notesModalOverlay">
-    <div class="notes-modal">
-      <div class="notes-modal-toolbar">
-        <div class="notes-modal-toolbar-left">
-          <button class="notes-pill-btn" id="closeModalBtn">← Back</button>
-          <span style="font-size:12px;color:var(--notes-muted);" id="docStatusLabel">Editing note</span>
-          <div class="notes-presence" id="notesPresence"></div>
-        </div>
-        <div class="notes-modal-toolbar-right">
-          <button class="notes-pill-btn" id="favoriteNoteBtn" title="Favorite">☆</button>
-          <button class="notes-pill-btn" id="shareNoteBtn">👥 Share</button>
-          <button class="notes-pill-btn" id="previewToggleBtn">👁 Preview</button>
-          <button class="notes-pill-btn" id="deleteNoteBtn">🗑 Delete</button>
-          <button class="notes-pill-btn primary" id="saveNoteBtn">💾 Save</button>
-        </div>
-      </div>
-      <div class="notes-modal-body">
-        <input id="noteTitleInput" class="notes-title-input" placeholder="Untitled note" maxlength="200" />
-
-        <div class="notes-meta-line" id="noteMetaLine">New note · not yet saved</div>
-
-        <div class="notes-mode-toggle">
-          <button id="modeTextBtn" class="active">Text</button>
-          <button id="modeHtmlBtn">HTML</button>
-        </div>
-
-        <textarea id="noteBodyInput" class="notes-body-textarea" placeholder="Start writing…"></textarea>
-
-        <div id="htmlPreviewBox" class="notes-preview-box" style="display:none;"></div>
-
-        <div class="notes-status" id="notesStatus">Not saved yet.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Share panel -->
-  <div class="notes-share-overlay" id="notesShareOverlay">
-    <div class="notes-share-panel">
-      <div class="notes-share-header">
-        <div style="font-weight:600;">Share this note</div>
-        <button class="notes-pill-btn" id="closeShareBtn">✕</button>
-      </div>
-      <div class="notes-share-body">
-        <label class="notes-share-row">
-          <input type="checkbox" id="sharePublicToggle" />
-          <span>Anyone with the link can view</span>
-        </label>
-        <label class="notes-share-row">
-          <input type="checkbox" id="sharePublicEditToggle" />
-          <span>Anyone with the link can edit</span>
-        </label>
-        <div class="notes-share-divider"></div>
-        <div style="font-size:12px;color:var(--notes-muted);margin-bottom:6px;">Invite someone by email</div>
-        <div class="notes-share-invite">
-          <input id="shareEmailInput" type="email" placeholder="name@example.com" />
-          <button class="notes-pill-btn primary" id="shareInviteBtn">Add</button>
-        </div>
-        <div class="notes-share-list" id="notesShareList"></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="notes-toast" id="notesToast"></div>
-
-  <audio id="clickSound" src="click-sound.mp3" preload="auto"></audio>
-  <script src="/assets/js/main.js"></script>
-  <script src="/assets/js/auth-fix.js"></script>
-  <script src="/assets/js/wide.js"></script>
-  <script src="/assets/js/cookie.js"></script>
-  <script src="/assets/js/cursor.js"></script>
-
-  <script>
     let currentUser = null;
-    let allNotes    = [];
-    let activeView  = 'all';
+    let allNotes = [];
+    let activeView = 'all';
     let searchQuery = '';
     let currentNote = null;
-    let isHtmlMode  = false;
-    let autoSaveTimer    = null;
-    let noteChannel      = null;
-    let presenceChannel  = null;
+    let isHtmlMode = false;
+    let autoSaveTimer = null;
 
-    // DOM refs
-    const notesGrid      = document.getElementById('notesGrid');
-    const notesCountLabel= document.getElementById('notesCountLabel');
-    const notesToast     = document.getElementById('notesToast');
-    const notesModalOverlay = document.getElementById('notesModalOverlay');
-    const noteTitleInput = document.getElementById('noteTitleInput');
-    const noteBodyInput  = document.getElementById('noteBodyInput');
-    const noteMetaLine   = document.getElementById('noteMetaLine');
-    const notesStatus    = document.getElementById('notesStatus');
-    const previewBox     = document.getElementById('htmlPreviewBox');
-    const previewToggleBtn = document.getElementById('previewToggleBtn');
-    const modeTextBtn    = document.getElementById('modeTextBtn');
-    const modeHtmlBtn    = document.getElementById('modeHtmlBtn');
-    const docStatusLabel = document.getElementById('docStatusLabel');
-    const notesPresence  = document.getElementById('notesPresence');
-    const notesShareOverlay = document.getElementById('notesShareOverlay');
-    const sharePublicToggle = document.getElementById('sharePublicToggle');
-    const sharePublicEditToggle = document.getElementById('sharePublicEditToggle');
-    const notesShareList = document.getElementById('notesShareList');
-    const shareEmailInput = document.getElementById('shareEmailInput');
-    const favoriteNoteBtn = document.getElementById('favoriteNoteBtn');
-
-    // ── Utils ────────────────────────────────────────────────────
-    function showToast(msg, dur = 2600) {
-      notesToast.textContent = msg;
-      notesToast.classList.add('show');
-      clearTimeout(notesToast._t);
-      notesToast._t = setTimeout(() => notesToast.classList.remove('show'), dur);
-    }
-
-    function escHtml(str) {
-      return String(str || '')
-        .replace(/&/g,'&amp;').replace(/</g,'&lt;')
-        .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    }
-
-    function timeAgo(ts) {
-      if (!ts) return '';
-      const diff = Date.now() - new Date(ts).getTime();
-      const m = Math.floor(diff / 60000);
-      if (m < 1) return 'just now';
-      if (m < 60) return m + 'm ago';
-      const h = Math.floor(m / 60);
-      if (h < 24) return h + 'h ago';
-      const d = Math.floor(h / 24);
-      if (d < 30) return d + 'd ago';
-      const mo = Math.floor(d / 30);
-      if (mo < 12) return mo + 'mo ago';
-      return Math.floor(mo / 12) + 'y ago';
-    }
-
-    function colorForUser(key) {
-      const palette = ['#ef4444','#f59e0b','#10b981','#3b82f6','#8b5cf6','#ec4899','#06b6d4','#f97316'];
-      let hash = 0;
-      String(key).split('').forEach(c => { hash = (hash * 31 + c.charCodeAt(0)) >>> 0; });
-      return palette[hash % palette.length];
-    }
-
-    // ── Auth ─────────────────────────────────────────────────────
-    async function initAuth() {
-      const { data: { session } } = await sb.auth.getSession();
-      currentUser = session?.user ?? null;
-    }
-
-    sb.auth.onAuthStateChange((_e, session) => {
-      currentUser = session?.user ?? null;
-      fetchNotes();
-    });
-
-    // ── Data ─────────────────────────────────────────────────────
-    async function fetchNotes() {
-      if (!currentUser) { allNotes = []; renderNotes(); return; }
-      const { data, error } = await sb.from('notes').select('*').order('updated_at', { ascending: false });
-      if (error) { showToast('⚠️ Failed to load notes.'); return; }
-      allNotes = data || [];
-      renderNotes();
-    }
-
-    // ── Rendering ────────────────────────────────────────────────
-    function renderNotes() {
-      let notes = [...allNotes];
-
-      if (activeView === 'favorites') {
-        notes = notes.filter(n => n.is_favorite);
-      } else if (activeView === 'recent') {
-        notes.sort((a,b) => new Date(b.updated_at) - new Date(a.updated_at));
-      } else if (activeView === 'shared') {
-        notes = notes.filter(n => n.user_id !== currentUser?.id);
-      }
-
-      if (searchQuery) {
-        const q = searchQuery.toLowerCase();
-        notes = notes.filter(n =>
-          (n.title || '').toLowerCase().includes(q) ||
-          (n.body  || '').toLowerCase().includes(q)
-        );
-      }
-
-      const label = activeView === 'shared' ? 'shared notes' : `note${notes.length === 1 ? '' : 's'}`;
-      notesCountLabel.textContent = notes.length ? `${notes.length} ${label}` : 'No notes yet';
-
-      if (!notes.length) {
-        notesGrid.innerHTML = `
-          <div class="notes-empty">
-            <div style="font-size:40px;margin-bottom:8px;">📝</div>
-            <div>${currentUser ? 'No notes yet.' : 'Sign in to see your notes.'}</div>
-            ${currentUser && activeView === 'all' ? '<div style="margin-top:4px;">Click "New note" to start writing.</div>' : ''}
-          </div>`;
-        return;
-      }
-
-      notesGrid.innerHTML = notes.map(n => noteCard(n)).join('');
-      notesGrid.querySelectorAll('.notes-card').forEach(card => {
-        card.addEventListener('click', e => {
-          if (e.target.closest('.notes-card-star')) return;
-          const note = allNotes.find(nn => nn.id === card.dataset.id);
-          if (note) openNote(note);
-        });
-        card.querySelector('.notes-card-star')?.addEventListener('click', e => {
-          e.stopPropagation();
-          const note = allNotes.find(nn => nn.id === card.dataset.id);
-          if (note) toggleFavorite(note);
-        });
-      });
-    }
-
-    function noteCard(n) {
-      const snippet = (n.body || '').slice(0, 160);
-      const isOwn   = n.user_id === currentUser?.id;
-      return `
-        <div class="notes-card" data-id="${n.id}">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
-            <div class="notes-card-title">${escHtml(n.title || 'Untitled')}</div>
-            <button class="notes-card-star${n.is_favorite ? ' active' : ''}" title="${n.is_favorite ? 'Unfavorite' : 'Favorite'}">
-              ${n.is_favorite ? '★' : '☆'}
-            </button>
-          </div>
-          <div class="notes-card-snippet">${escHtml(snippet)}${n.body && n.body.length > 160 ? '…' : ''}</div>
-          <div class="notes-card-meta">
-            <span>${timeAgo(n.updated_at)}</span>
-            <div style="display:flex;gap:4px;align-items:center;">
-              ${n.is_html ? '<span class="notes-card-badge">HTML</span>' : ''}
-              ${!isOwn ? '<span class="notes-card-badge">Shared</span>' : ''}
-              ${n.is_public ? '<span class="notes-card-badge">Public</span>' : ''}
-            </div>
-          </div>
-        </div>`;
-    }
-
-    // ── Modal ────────────────────────────────────────────────────
-    function openModal() {
-      notesModalOverlay.classList.add('open');
-      document.body.style.overflow = 'hidden';
-    }
-
-    function closeModal() {
-      teardownNoteRealtime();
-      notesModalOverlay.classList.remove('open');
-      document.body.style.overflow = '';
-      currentNote  = null;
-      noteTitleInput.value = '';
-      noteBodyInput.value  = '';
-      previewBox.style.display = 'none';
-      previewBox.innerHTML = '';
-      isHtmlMode = false;
-      modeTextBtn.classList.add('active');
-      modeHtmlBtn.classList.remove('active');
-      notesStatus.textContent    = 'Not saved yet.';
-      noteMetaLine.textContent   = 'New note · not yet saved';
-      docStatusLabel.textContent = 'Editing note';
-      favoriteNoteBtn.textContent = '☆';
-      favoriteNoteBtn.classList.remove('active');
-    }
-
-    function openNote(note) {
-      currentNote = note;
-      noteTitleInput.value = note.title || '';
-      noteBodyInput.value  = note.body  || '';
-      isHtmlMode = !!note.is_html;
-      modeTextBtn.classList.toggle('active', !isHtmlMode);
-      modeHtmlBtn.classList.toggle('active',  isHtmlMode);
-      noteMetaLine.textContent   = `Last edited ${timeAgo(note.updated_at)} · ${note.is_html ? 'HTML' : 'Text'} mode`;
-      notesStatus.textContent    = 'Loaded.';
-      docStatusLabel.textContent = 'Editing note';
-      favoriteNoteBtn.textContent = note.is_favorite ? '★' : '☆';
-      favoriteNoteBtn.classList.toggle('active', !!note.is_favorite);
-      previewBox.style.display = 'none';
-      previewBox.innerHTML     = '';
-      openModal();
-      setupNoteRealtime(note.id);
-    }
-
-    function newNote() {
-      if (!currentUser) { showToast('Sign in to create notes.'); return; }
-      currentNote = null;
-      noteTitleInput.value = '';
-      noteBodyInput.value  = '';
-      isHtmlMode = false;
-      modeTextBtn.classList.add('active');
-      modeHtmlBtn.classList.remove('active');
-      noteMetaLine.textContent   = 'New note · not yet saved';
-      notesStatus.textContent    = 'Not saved yet.';
-      docStatusLabel.textContent = 'New note';
-      favoriteNoteBtn.textContent = '☆';
-      favoriteNoteBtn.classList.remove('active');
-      previewBox.style.display = 'none';
-      previewBox.innerHTML     = '';
-      openModal();
-    }
-
-    // ── Save / Delete / Favorite ─────────────────────────────────
-    async function saveNote(manual = false) {
-      if (!currentUser) { showToast('Sign in to save notes.'); return; }
-
-      const title  = noteTitleInput.value.trim() || 'Untitled';
-      const body   = noteBodyInput.value;
-      const is_html = isHtmlMode;
-
-      notesStatus.textContent = manual ? 'Saving…' : 'Auto-saving…';
-
-      if (!currentNote) {
-        const { data, error } = await sb.from('notes')
-          .insert({ user_id: currentUser.id, title, body, is_html })
-          .select('*').single();
-        if (error) { notesStatus.textContent = '⚠️ Failed to save.'; return; }
-        currentNote = data;
-        allNotes.unshift(data);
-        noteMetaLine.textContent = `Last edited just now · ${is_html ? 'HTML' : 'Text'} mode`;
-        notesStatus.textContent  = manual ? 'Saved.' : 'Auto-saved.';
-        renderNotes();
-        setupNoteRealtime(data.id);
-        return;
-      }
-
-      const { data, error } = await sb.from('notes')
-        .update({ title, body, is_html, updated_at: new Date().toISOString() })
-        .eq('id', currentNote.id).select('*').single();
-      if (error) { notesStatus.textContent = '⚠️ Failed to save.'; return; }
-
-      currentNote = data;
-      const idx = allNotes.findIndex(n => n.id === data.id);
-      if (idx > -1) allNotes[idx] = data;
-      noteMetaLine.textContent = `Last edited just now · ${is_html ? 'HTML' : 'Text'} mode`;
-      notesStatus.textContent  = manual ? 'Saved.' : 'Auto-saved.';
-      renderNotes();
-
-      // broadcast body change to other collaborators
-      if (noteChannel) {
-        noteChannel.send({
-          type: 'broadcast', event: 'body-change',
-          payload: { source: currentUser.id, title, body, is_html }
-        });
-      }
-    }
-
-    async function deleteNote() {
-      if (!currentNote) { closeModal(); return; }
-      if (!confirm('Delete this note? This can\'t be undone.')) return;
-      const id = currentNote.id;
-      const { error } = await sb.from('notes').delete().eq('id', id);
-      if (error) { showToast('⚠️ Failed to delete note.'); return; }
-      allNotes = allNotes.filter(n => n.id !== id);
-      showToast('🗑 Note deleted.');
-      closeModal();
-      renderNotes();
-    }
-
-    async function toggleFavorite(note) {
-      const next = !note.is_favorite;
-      note.is_favorite = next;
-      renderNotes();
-      if (currentNote?.id === note.id) {
-        favoriteNoteBtn.textContent = next ? '★' : '☆';
-        favoriteNoteBtn.classList.toggle('active', next);
-      }
-      const { error } = await sb.from('notes').update({ is_favorite: next }).eq('id', note.id);
-      if (error) { note.is_favorite = !next; renderNotes(); }
-    }
-
-    // ── Realtime collab ──────────────────────────────────────────
-    function setupNoteRealtime(noteId) {
-      teardownNoteRealtime();
-      const ch = 'note-' + noteId;
-
-      const pCh = sb.channel(ch + '-presence', {
-        config: { presence: { key: currentUser?.id || 'anon' } }
-      });
-      pCh.on('presence', { event: 'sync' }, () => renderPresence(pCh.presenceState()))
-         .subscribe(status => {
-           if (status === 'SUBSCRIBED') {
-             pCh.track({ user_id: currentUser?.id, email: currentUser?.email });
-           }
-         });
-      presenceChannel = pCh;
-
-      const nCh = sb.channel(ch);
-      nCh.on('broadcast', { event: 'body-change' }, ({ payload }) => {
-           if (!payload || payload.source === currentUser?.id) return;
-           if (document.activeElement !== noteBodyInput) {
-             noteBodyInput.value = payload.body ?? noteBodyInput.value;
-           }
-           if (document.activeElement !== noteTitleInput) {
-             noteTitleInput.value = payload.title ?? noteTitleInput.value;
-           }
-           docStatusLabel.textContent = '✏️ Someone else is editing';
-         })
-         .subscribe();
-      noteChannel = nCh;
-    }
-
-    function teardownNoteRealtime() {
-      if (presenceChannel) { sb.removeChannel(presenceChannel); presenceChannel = null; }
-      if (noteChannel)     { sb.removeChannel(noteChannel);     noteChannel     = null; }
-      notesPresence.innerHTML = '';
-    }
-
-    function renderPresence(state) {
-      const users = [];
-      Object.values(state || {}).forEach(arr => arr.forEach(u => users.push(u)));
-      const others = users.filter(u => u.user_id !== currentUser?.id);
-      notesPresence.innerHTML = others.map(u => {
-        const email = u.email || 'user';
-        const color = colorForUser(u.user_id || email);
-        return `<div class="notes-presence-avatar" style="background:${color}" title="${escHtml(email)} is here">${email[0].toUpperCase()}</div>`;
-      }).join('');
-    }
-
-    // ── Share panel ──────────────────────────────────────────────
-    function openSharePanel() {
-      if (!currentNote) { showToast('Save the note first.'); return; }
-      sharePublicToggle.checked     = !!currentNote.is_public;
-      sharePublicEditToggle.checked = !!currentNote.can_edit_public;
-      sharePublicEditToggle.disabled = !currentNote.is_public;
-      renderShareList();
-      notesShareOverlay.classList.add('open');
-    }
-
-    function renderShareList() {
-      const emails = currentNote?.shared_with || [];
-      notesShareList.innerHTML = emails.map(email => `
-        <div class="notes-share-chip">
-          <span>${escHtml(email)}</span>
-          <button data-remove="${escHtml(email)}">✕</button>
-        </div>`).join('');
-      notesShareList.querySelectorAll('[data-remove]').forEach(btn => {
-        btn.addEventListener('click', () => removeCollaborator(btn.dataset.remove));
-      });
-    }
-
-    async function updatePublicFlags(isPublic, canEdit) {
-      if (!currentNote) return;
-      const { data, error } = await sb.from('notes')
-        .update({ is_public: isPublic, can_edit_public: canEdit })
-        .eq('id', currentNote.id).select('*').single();
-      if (error) { showToast('⚠️ Could not update sharing.'); return; }
-      currentNote = data;
-      const idx = allNotes.findIndex(n => n.id === data.id);
-      if (idx > -1) allNotes[idx] = data;
-    }
-
-    async function addCollaborator(email) {
-      if (!currentNote || !email) return;
-      const list = new Set(currentNote.shared_with || []);
-      list.add(email.toLowerCase());
-      const { data, error } = await sb.from('notes')
-        .update({ shared_with: [...list] })
-        .eq('id', currentNote.id).select('*').single();
-      if (error) { showToast('⚠️ Failed to add collaborator.'); return; }
-      currentNote = data;
-      const idx = allNotes.findIndex(n => n.id === data.id);
-      if (idx > -1) allNotes[idx] = data;
-      shareEmailInput.value = '';
-      renderShareList();
-      showToast('✅ Collaborator added.');
-    }
-
-    async function removeCollaborator(email) {
-      if (!currentNote) return;
-      const list = (currentNote.shared_with || []).filter(e => e !== email);
-      const { data, error } = await sb.from('notes')
-        .update({ shared_with: list })
-        .eq('id', currentNote.id).select('*').single();
-      if (error) { showToast('⚠️ Failed to remove collaborator.'); return; }
-      currentNote = data;
-      const idx = allNotes.findIndex(n => n.id === data.id);
-      if (idx > -1) allNotes[idx] = data;
-      renderShareList();
-    }
-
-    // ── Preview ──────────────────────────────────────────────────
-    function updatePreview() {
-      if (!isHtmlMode) { previewBox.style.display = 'none'; previewBox.innerHTML = ''; return; }
-      previewBox.style.display = 'block';
-      previewBox.innerHTML = noteBodyInput.value;
-    }
-
-    function scheduleAutoSave() {
-      if (!currentUser) return;
-      notesStatus.textContent = 'Changes not saved.';
-      clearTimeout(autoSaveTimer);
-      autoSaveTimer = setTimeout(() => saveNote(false), 1200);
-    }
-
-    // ── Events ───────────────────────────────────────────────────
-    document.getElementById('newNoteBtn').addEventListener('click', newNote);
-    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
-    document.getElementById('deleteNoteBtn').addEventListener('click', deleteNote);
-    document.getElementById('saveNoteBtn').addEventListener('click', () => saveNote(true));
-
-    favoriteNoteBtn.addEventListener('click', () => {
-      if (currentNote) toggleFavorite(currentNote);
-    });
-
-    document.getElementById('shareNoteBtn').addEventListener('click', openSharePanel);
-    document.getElementById('closeShareBtn').addEventListener('click', () => notesShareOverlay.classList.remove('open'));
-    notesShareOverlay.addEventListener('click', e => { if (e.target === notesShareOverlay) notesShareOverlay.classList.remove('open'); });
-
-    sharePublicToggle.addEventListener('change', () => {
-      const pub = sharePublicToggle.checked;
-      sharePublicEditToggle.disabled = !pub;
-      if (!pub) sharePublicEditToggle.checked = false;
-      updatePublicFlags(pub, sharePublicEditToggle.checked);
-    });
-    sharePublicEditToggle.addEventListener('change', () => {
-      updatePublicFlags(sharePublicToggle.checked, sharePublicEditToggle.checked);
-    });
-
-    document.getElementById('shareInviteBtn').addEventListener('click', () => {
-      const email = shareEmailInput.value.trim();
-      if (email) addCollaborator(email);
-    });
-    shareEmailInput.addEventListener('keydown', e => {
-      if (e.key === 'Enter') { const email = shareEmailInput.value.trim(); if (email) addCollaborator(email); }
-    });
-
-    previewToggleBtn.addEventListener('click', () => {
-      if (!isHtmlMode) { showToast('Switch to HTML mode to preview.'); return; }
-      previewBox.style.display === 'none' ? updatePreview() : (previewBox.style.display = 'none');
-    });
-
-    modeTextBtn.addEventListener('click', () => {
-      isHtmlMode = false;
-      modeTextBtn.classList.add('active');
-      modeHtmlBtn.classList.remove('active');
-      previewBox.style.display = 'none';
-      previewBox.innerHTML = '';
-    });
-    modeHtmlBtn.addEventListener('click', () => {
-      isHtmlMode = true;
-      modeTextBtn.classList.remove('active');
-      modeHtmlBtn.classList.add('active');
-      updatePreview();
-    });
-
-    noteTitleInput.addEventListener('input', scheduleAutoSave);
-    noteBodyInput.addEventListener('input', () => {
-      scheduleAutoSave();
-      if (isHtmlMode && previewBox.style.display !== 'none') updatePreview();
-    });
-
-    // Sidebar view switching
-    document.querySelectorAll('.notes-nav-item').forEach(item => {
-      item.addEventListener('click', () => {
-        document.querySelectorAll('.notes-nav-item').forEach(i => i.classList.remove('active'));
-        item.classList.add('active');
-        activeView = item.dataset.view;
-        renderNotes();
-      });
-    });
-
-    // Search
-    let searchTimer;
-    const searchInput = document.getElementById('notesSearch');
-    searchInput.addEventListener('input', e => {
-      clearTimeout(searchTimer);
-      searchQuery = e.target.value.trim();
-      searchTimer = setTimeout(renderNotes, 300);
-    });
-    document.getElementById('notesSearchBtn').addEventListener('click', () => {
-      searchQuery = searchInput.value.trim();
-      renderNotes();
-    });
-    searchInput.addEventListener('keydown', e => { if (e.key === 'Enter') { searchQuery = searchInput.value.trim(); renderNotes(); } });
-
-    // ── Init ─────────────────────────────────────────────────────
-    (async () => {
-      await initAuth();
-      await fetchNotes();
-    })();
-  </script>
+    const notesAvatar = document.getElementById('notesAvatar');
     const notesGrid = document.getElementById('notesGrid');
     const notesCountLabel = document.getElementById('notesCountLabel');
     const notesToast = document.getElementById('notesToast');
@@ -1264,6 +618,16 @@
       notesToast.textContent = msg;
       notesToast.classList.add('show');
       setTimeout(() => notesToast.classList.remove('show'), dur);
+    }
+
+    let _notesConfirmResolve = null;
+    const _notesConfirmBar = document.getElementById('notes-confirm-bar');
+    document.getElementById('notes-confirm-ok').addEventListener('click', () => { _notesConfirmBar.classList.remove('show'); if (_notesConfirmResolve) { _notesConfirmResolve(true); _notesConfirmResolve = null; } });
+    document.getElementById('notes-confirm-cancel').addEventListener('click', () => { _notesConfirmBar.classList.remove('show'); if (_notesConfirmResolve) { _notesConfirmResolve(false); _notesConfirmResolve = null; } });
+    function notesConfirm(msg) {
+      document.getElementById('notes-confirm-msg').textContent = msg;
+      _notesConfirmBar.classList.add('show');
+      return new Promise(res => { _notesConfirmResolve = res; });
     }
 
     async function initAuth() {
@@ -1322,9 +686,13 @@
       let notes = [...allNotes];
 
       if (activeView === 'favorites') {
-        notes = notes.filter(n => n.is_favorite);
+        notes = notes.filter(n => n.is_favorite && !n.deleted_at);
       } else if (activeView === 'recent') {
-        notes = notes.sort((a,b) => new Date(b.updated_at) - new Date(a.updated_at));
+        notes = notes.filter(n => !n.deleted_at).sort((a,b) => new Date(b.updated_at) - new Date(a.updated_at));
+      } else if (activeView === 'trash') {
+        notes = notes.filter(n => !!n.deleted_at);
+      } else {
+        notes = notes.filter(n => !n.deleted_at);
       }
 
       if (searchQuery) {
@@ -1351,24 +719,57 @@
 
       notesGrid.innerHTML = notes.map(n => noteCard(n)).join('');
       notesGrid.querySelectorAll('.notes-card').forEach(card => {
-        card.addEventListener('click', () => {
+        card.addEventListener('click', (e) => {
+          if (e.target.dataset.star) return; // handled below
           const id = card.dataset.id;
           const note = allNotes.find(nn => nn.id === id);
           if (note) openNote(note);
+        });
+      });
+      notesGrid.querySelectorAll('[data-star]').forEach(star => {
+        star.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const id = star.dataset.star;
+          const note = allNotes.find(nn => nn.id === id);
+          if (!note) return;
+          const is_favorite = !note.is_favorite;
+          const { error } = await sb.from('notes').update({ is_favorite }).eq('id', id);
+          if (error) { showToast('⚠️ Could not update favorite.'); return; }
+          note.is_favorite = is_favorite;
+          renderNotes();
+        });
+      });
+      notesGrid.querySelectorAll('[data-restore]').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.restore;
+          const { error } = await sb.from('notes').update({ deleted_at: null }).eq('id', id);
+          if (error) { showToast('⚠️ Could not restore note.'); return; }
+          const note = allNotes.find(nn => nn.id === id);
+          if (note) note.deleted_at = null;
+          showToast('↩ Note restored.');
+          renderNotes();
         });
       });
     }
 
     function noteCard(n) {
       const snippet = (n.body || '').slice(0, 160);
+      const inTrash = !!n.deleted_at;
       return `
-        <div class="notes-card" data-id="${n.id}">
-          <div class="notes-card-title">${escHtml(n.title || 'Untitled')}</div>
+        <div class="notes-card${inTrash ? ' trashed' : ''}" data-id="${n.id}">
+          <div class="notes-card-title">
+            ${escHtml(n.title || 'Untitled')}
+            ${inTrash
+              ? `<button class="notes-trash-restore" data-restore="${n.id}" title="Restore">↩ Restore</button>`
+              : `<span class="notes-card-star" data-star="${n.id}" title="${n.is_favorite ? 'Unfavorite' : 'Favorite'}" style="float:right;cursor:pointer;opacity:${n.is_favorite ? '1' : '.35'};">★</span>`
+            }
+          </div>
           <div class="notes-card-snippet">
             ${escHtml(snippet)}${n.body && n.body.length > 160 ? '…' : ''}
           </div>
           <div class="notes-card-meta">
-            <span>${timeAgo(n.updated_at)}</span>
+            <span>${inTrash ? 'Deleted ' : ''}${timeAgo(inTrash ? n.deleted_at : n.updated_at)}</span>
             <span>${n.is_html ? 'HTML' : 'Text'}</span>
           </div>
         </div>
@@ -1523,18 +924,19 @@
         closeModal();
         return;
       }
-      if (!confirm('Delete this note?')) return;
+      if (!await notesConfirm('Move this note to Trash?')) return;
 
       const id = currentNote.id;
-      const { error } = await sb.from('notes').delete().eq('id', id);
+      const now = new Date().toISOString();
+      const { error } = await sb.from('notes').update({ deleted_at: now }).eq('id', id);
       if (error) {
-        console.log(error);
         showToast('⚠️ Failed to delete note.');
         return;
       }
 
-      allNotes = allNotes.filter(n => n.id !== id);
-      showToast('🗑 Note deleted.');
+      const note = allNotes.find(n => n.id === id);
+      if (note) note.deleted_at = now;
+      showToast('🗑 Moved to Trash.');
       closeModal();
       renderNotes();
     }
@@ -1642,5 +1044,6 @@
       await fetchNotes();
     })();
   </script>
+<script src="/assets/js/mobile-nav.js" defer></script>
 </body>
-      </html>
+</html>

@@ -1,24 +1,304 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>360 — Games</title>
-  <link rel="icon" type="image/png" href="../favicon-32x32.png" />
-  <link rel="manifest" href="../manifest.json" />
-  <meta name="theme-color" content="#3b82f6" />
-  <link rel="stylesheet" href="/assets/css/main.css" />
-  <link rel="stylesheet" href="/assets/css/wide.css" />
-  <link rel="stylesheet" href="/assets/css/responsive.css" />
-  <link rel="stylesheet" href="/assets/css/cursor.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-  <style>
+<html lang="en">
+<head><script>(function(w,i,g){w[g]=w[g]||[];if(typeof w[g].push=='function')w[g].push(i)})
+(window,'GTM-NZHQGS65','google_tags_first_party');</script><script>(function(w,d,s,l){w[l]=w[l]||[];(function(){w[l].push(arguments);})('set', 'developer_id.dYzg1YT', true);
+		w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+		j=d.createElement(s);j.async=true;j.src='/uw4z/';
+		f.parentNode.insertBefore(j,f);
+		})(window,document,'script','dataLayer');</script>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>360 — Games</title>
+<link href="../favicon-32x32.png" rel="icon" type="image/png"/>
+<link href="../manifest.json" rel="manifest"/>
+<meta content="#3b82f6" name="theme-color"/>
+<link href="/assets/css/main.css" rel="stylesheet"/>
+<link href="/assets/css/wide.css" rel="stylesheet"/>
+<link href="/assets/css/gallium.css" rel="stylesheet"/>
+<link href="/assets/css/responsive.css" rel="stylesheet"/>
+<link href="/assets/css/cursor.css" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
     .game-card {
       position: relative;
       overflow: hidden;
       isolation: isolate;
     }
+
+    .game-card .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 12px;
+      align-items: center;
+    }
+
+    .game-card .meta-chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 4px 8px;
+      border: 1px solid rgba(127,127,127,.28);
+      border-radius: 7px;
+      background: rgba(127,127,127,.06);
+      font-size: 10px;
+      line-height: 1.2;
+      letter-spacing: .055em;
+      text-transform: uppercase;
+    }
+
+    .game-card .meta-chip.degree {
+      font-weight: 800;
+      border-color: rgba(59,130,246,.45);
+      background: rgba(59,130,246,.08);
+    }
+
+    .game-card .degree-reasons {
+      flex-basis: 100%;
+      margin-top: 1px;
+      font-size: 10px;
+      line-height: 1.4;
+      opacity: .68;
+    }
+
+    .degree-info {
+      width: min(820px, 100%);
+      margin: 0 0 18px;
+      border: 1px solid rgba(127,127,127,.25);
+      border-radius: 10px;
+      background: rgba(127,127,127,.045);
+      overflow: hidden;
+    }
+
+    .degree-info summary {
+      cursor: pointer;
+      list-style: none;
+      padding: 11px 14px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .055em;
+      text-transform: uppercase;
+      user-select: none;
+    }
+
+    .degree-info summary::-webkit-details-marker { display:none; }
+
+    .degree-info summary::after {
+      content: '+';
+      float: right;
+      font-size: 16px;
+      line-height: 12px;
+      opacity: .6;
+      transition: transform .2s ease;
+    }
+
+    .degree-info[open] summary::after { transform: rotate(45deg); }
+
+    .degree-info-body {
+      padding: 0 14px 14px;
+      font-size: 12px;
+      line-height: 1.5;
+      opacity: .84;
+    }
+
+    .degree-info-body p { margin: 0 0 9px; }
+
+    .degree-guide {
+      display: grid;
+      gap: 6px;
+      margin: 11px 0;
+    }
+
+    .degree-guide-row {
+      display: grid;
+      grid-template-columns: 52px 1fr;
+      gap: 9px;
+      align-items: center;
+      padding: 7px 9px;
+      border: 1px solid rgba(127,127,127,.18);
+      border-radius: 7px;
+    }
+
+    .degree-guide-row strong { font-size: 12px; }
+    .degree-guide-row span { opacity: .76; }
+    .degree-note { font-size: 11px; opacity: .6; }
+
+    .edge-rating {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 11px;
+      min-height: 28px;
+      font-size: 12px;
+      line-height: 1;
+      user-select: none;
+    }
+
+    .edge-label {
+      flex: 0 0 auto;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      opacity: .58;
+    }
+
+    .edge-stars {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      perspective: 300px;
+    }
+
+    .edge-star {
+      --edge-fill: 0;
+      --edge-delay: 0ms;
+      position: relative;
+      width: 25px;
+      height: 27px;
+      padding: 0;
+      margin: 0;
+      border: 0;
+      outline: 0;
+      appearance: none;
+      -webkit-appearance: none;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      border-radius: 7px;
+      transform: translateZ(0) scale(1) rotateX(0deg) rotateZ(0deg);
+      transition: transform .22s cubic-bezier(.2,.9,.25,1.45), filter .22s ease;
+    }
+
+    .edge-star::before {
+      content: '';
+      position: absolute;
+      inset: 1px 0;
+      border-radius: 8px;
+      background: radial-gradient(circle at 50% 55%, rgba(255,216,77,.28), transparent 67%);
+      opacity: 0;
+      transform: scale(.65);
+      transition: opacity .2s ease, transform .25s cubic-bezier(.2,.9,.25,1.4);
+      pointer-events: none;
+    }
+
+    .edge-star svg {
+      position: relative;
+      z-index: 1;
+      display: block;
+      width: 22px;
+      height: 22px;
+      overflow: visible;
+      transform-origin: 50% 54%;
+      transition: transform .22s cubic-bezier(.2,.9,.25,1.45), filter .22s ease;
+    }
+
+    .edge-star .edge-star-fill {
+      opacity: var(--edge-fill);
+      transform-origin: 50% 50%;
+      transform: scale(.72);
+      transition: opacity .2s ease, transform .28s cubic-bezier(.16,1,.3,1);
+    }
+
+    .edge-star .edge-star-stroke {
+      stroke: currentColor;
+      stroke-width: 1.65;
+      fill: none;
+      opacity: .34;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: opacity .2s ease, stroke-width .2s ease;
+    }
+
+    .edge-star:hover,
+    .edge-star.preview,
+    .edge-star.active {
+      transform: translateY(-3px) scale(1.11) rotateX(9deg);
+    }
+
+    .edge-star:hover::before,
+    .edge-star.preview::before,
+    .edge-star.active::before {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .edge-star:hover svg,
+    .edge-star.preview svg,
+    .edge-star.active svg {
+      filter: drop-shadow(0 5px 11px rgba(255,216,77,.28));
+    }
+
+    .edge-star:hover .edge-star-stroke,
+    .edge-star.preview .edge-star-stroke,
+    .edge-star.active .edge-star-stroke {
+      opacity: .92;
+      stroke-width: 1.35;
+    }
+
+    .edge-star:hover .edge-star-fill,
+    .edge-star.preview .edge-star-fill,
+    .edge-star.active .edge-star-fill {
+      transform: scale(1);
+    }
+
+    .edge-star:active {
+      transform: translateY(-1px) scale(.92) rotateZ(-5deg);
+    }
+
+    .edge-star.pop svg {
+      animation: edge-star-pop .58s cubic-bezier(.16,1,.3,1) var(--edge-delay) both;
+    }
+
+    .edge-star.pop::before {
+      animation: edge-star-burst .58s cubic-bezier(.16,1,.3,1) var(--edge-delay) both;
+    }
+
+    .edge-star:focus-visible {
+      box-shadow: 0 0 0 2px rgba(255,216,77,.22);
+    }
+
+    .edge-score {
+      min-width: 50px;
+      font-variant-numeric: tabular-nums;
+      opacity: .65;
+      white-space: nowrap;
+    }
+
+    @keyframes edge-star-pop {
+      0%   { transform: scale(.55) rotateZ(-18deg) translateY(7px); }
+      38%  { transform: scale(1.34) rotateZ(8deg) translateY(-3px); }
+      65%  { transform: scale(.96) rotateZ(-3deg) translateY(1px); }
+      100% { transform: scale(1) rotateZ(0deg) translateY(0); }
+    }
+
+    @keyframes edge-star-burst {
+      0%   { opacity: 0; transform: scale(.5); }
+      35%  { opacity: .95; transform: scale(1.35); }
+      100% { opacity: 0; transform: scale(1.9); }
+    }
+
+    @media (hover:hover) {
+      .edge-star:nth-child(1) { transition-delay: 0ms; }
+      .edge-star:nth-child(2) { transition-delay: 8ms; }
+      .edge-star:nth-child(3) { transition-delay: 16ms; }
+      .edge-star:nth-child(4) { transition-delay: 24ms; }
+      .edge-star:nth-child(5) { transition-delay: 32ms; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .edge-star,
+      .edge-star svg,
+      .edge-star::before,
+      .edge-star .edge-star-fill,
+      .edge-star .edge-star-stroke { transition: none; }
+      .edge-star.pop svg,
+      .edge-star.pop::before { animation: none; }
+    }
+
     .game-card .card-ripple {
       position: absolute;
       border-radius: 50%;
@@ -32,172 +312,540 @@
       to { transform: scale(4); opacity: 0; }
     }
   </style>
+<meta content="Play free browser games on 360, including arcade, puzzle, strategy and RNG games." name="description"/><meta content="index, follow" name="robots"/><meta content="website" property="og:type"/><meta content="360 Games — Free Browser Games" property="og:title"/><meta content="Play free browser games on 360, including arcade, puzzle, strategy and RNG games." property="og:description"/><meta content="https://360-search.com/games.html" property="og:url"/><meta content="360" property="og:site_name"/><meta content="summary" name="twitter:card"/><meta content="360 Games — Free Browser Games" name="twitter:title"/><meta content="Play free browser games on 360, including arcade, puzzle, strategy and RNG games." name="twitter:description"/><link href="https://360-search.com/games.html" rel="canonical"/><link rel="stylesheet" href="/assets/css/mobile-nav.css">
 </head>
 <body>
-
-  <div class="cursor-dot"></div>
-  <div class="cursor-trail"></div>
-  <div class="cursor-crosshair"></div>
-  <div class="cursor-blob"></div>
-
-  <div class="auth-top-right">
-    <button id="signInBtn"  class="auth-btn">Sign In</button>
-    <button id="signUpBtn"  class="auth-btn">Sign Up</button>
-    <button id="signOutBtn" class="auth-btn" style="display:none;">Sign Out</button>
-  </div>
-  <button class="sidebar-toggle" id="sidebarToggle">☰ Menu</button>
-
-  <aside class="sidebar" id="sidebar">
-    <div class="sidebar-header"><div class="logo-mark"></div><button id="settingsBtn">⚙</button></div>
-    <nav class="nav-list">
-      <div class="nav-item" data-href="../">Home</div>
-      <div class="nav-item" data-href="../ai">AI</div>
-      <div class="nav-item" data-href="../weather">Weather</div>
-      <div class="nav-item" data-href="../translator">Translator</div>
-      <div class="nav-item" data-href="../stocks">Stocks</div>
-      <div class="nav-item" data-href="../url-shortener">URL Shortener</div>
-      <div class="nav-item" data-href="../chat">Chat</div>
-      <div class="nav-item" data-href="../news">News</div>
-      <div class="nav-item" data-href="../apps">Apps</div>
-      <div class="nav-item active" data-href="../games">Games</div>
-    </nav>
-    <div class="sidebar-footer"><span id="sidebar-ver">Loading...</span></div>
-  </aside>
-
-  <div class="overlay" id="overlay"></div>
-
-  <div class="settings-panel" id="settingsPanel">
-    <h3>Appearance</h3>
-    <div class="settings-label">Theme</div>
-    <div class="theme-swatches">
-      <div class="theme-option"><div class="swatch" data-theme="ocean"></div><span>Ocean</span></div>
-      <div class="theme-option"><div class="swatch" data-theme="midnight"></div><span>Midnight</span></div>
-      <div class="theme-option"><div class="swatch" data-theme="sunset"></div><span>Sunset</span></div>
-      <div class="theme-option"><div class="swatch" data-theme="mint"></div><span>Mint</span></div>
-      <div class="theme-option"><div class="swatch" data-theme="neon"></div><span>Neon</span></div>
-      <div class="theme-option"><div class="swatch" data-theme="mono"></div><span>Mono</span></div>
-    </div>
-    <div class="settings-label" style="margin-top:20px;">Mode</div>
-    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
-      <span style="font-size:14px;">Dark mode</span>
-      <input type="checkbox" id="darkToggle" />
-    </label>
-    <h3 style="margin-top:20px;">Cursor</h3>
-    <div class="settings-label">Style</div>
-    <div class="cursor-options">
-      <div class="cursor-option active" data-cursor="default"><div class="cursor-preview preview-default"></div>Default</div>
-      <div class="cursor-option" data-cursor="dot"><div class="cursor-preview preview-dot"></div>Dot</div>
-      <div class="cursor-option" data-cursor="ring"><div class="cursor-preview preview-ring"></div>Ring</div>
-      <div class="cursor-option" data-cursor="crosshair"><div class="cursor-preview preview-crosshair"></div>Crosshair</div>
-      <div class="cursor-option" data-cursor="blob"><div class="cursor-preview preview-blob"></div>Blob</div>
-      <div class="cursor-option" data-cursor="system"><div class="cursor-preview preview-system"></div>System</div>
-    </div>
-    <div class="cursor-color-row">
-      <label>Cursor color</label>
-      <input type="color" id="cursorColorPicker" value="#3b82f6" />
-      <button id="cursorColorReset">Reset</button>
-    </div>
-  </div>
-
-  <div id="auth-popup" class="auth-popup hidden">
-    <div class="auth-box">
-      <h2>Account</h2>
-      <input id="auth-email" type="email" placeholder="Email" />
-      <input id="auth-password" type="password" placeholder="Password" />
-      <button id="auth-login-btn">Log In</button>
-      <button id="auth-signup-btn">Sign Up</button>
-      <button id="github-login" class="oauth-btn">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
-        <span>Sign in with GitHub</span>
-      </button>
-      <button id="google-login" class="oauth-btn">
-        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-        <span>Sign in with Google</span>
-      </button>
-      <p id="auth-error" class="auth-error"></p>
-      <button id="auth-close-btn" class="close-btn">Close</button>
-    </div>
-  </div>
-
-  <div class="games-page">
-    <h2>🎮 Games</h2>
-    <div class="games-grid">
-      <a class="game-card" href="../games/spaceGlider">
-        <div class="game-icon">🚀</div>
-        <div class="game-title">Space Glider</div>
-        <div class="game-desc">Navigate through space — dodge obstacles and survive.</div>
-      </a>
-
-      <a class="game-card" href="../games/nyc_dream">
-        <div class="game-icon">🏢</div>
-        <div class="game-title">NYC Dream: The American Hustle</div>
-        <div class="game-desc">Start up as a broke in NYC and dominate the revenue leaderboard!</div>
-      </a>  
-      
-      <a class="game-card" href="https://zakii360.github.io/TheNYCDream/">
-        <div class="game-icon">🏢</div>
-        <div class="game-title">NYC Dream: The American Hustle - BETA!</div>
-        <div class="game-desc">Start up as a broke in NYC and dominate the revenue leaderboard!</div>
-      </a>
-
-      <a class="game-card" href="../games/StarBlasted">
-        <div class="game-icon">💫</div>
-        <div class="game-title">StarBlasted</div>
-        <div class="game-desc">As easy as blasting stars :)</div>
-      </a>
-
-      <a class="game-card" href="../games/starfallrng">
-        <div class="game-icon">✨</div>
-        <div class="game-title">Dan's Starfall RNG</div>
-        <div class="game-desc">"What if gambling was rated E?"</div>
-      </a>
-
-       <a class="game-card" href="../games/starfallrngultimate">
-        <div class="game-icon">✨</div>
-        <div class="game-title">Starfall RNG Ultimate</div>
-        <div class="game-desc">"What if gambling was rated E?"</div>
-      </a>
-
-      <a class="game-card" href="../games/CQBSIM">
-        <div class="game-icon">🪖</div>
-        <div class="game-title">CQB SIM</div>
-        <div class="game-desc">Simulate as a guy in the CQB. RATED M+ SERIOUSLY</div>
-      </a>
-
-       <a class="game-card" href="../games/PenguinKnockout">
-        <div class="game-icon">🐧</div>
-        <div class="game-title">Penguin Knockout</div>
-        <div class="game-desc">Based off the Roblox game called Knockout</div>
-      </a>
-
-       <a class="game-card" href="../games/UnwantedProblems">
-        <div class="game-icon">🚎</div>
-        <div class="game-title">Unwanted Problems</div>
-        <div class="game-desc">Truly Unwanted!</div>
-      </a>
-
-       <a class="game-card" href="../games/BlitzTowerDefense">
-        <div class="game-icon">🎈</div>
-        <div class="game-title">Blitz TD</div>
-        <div class="game-desc">Basically Balloons tower defense made by Dan!! :D</div>
-      </a>
-      
-       <a class="game-card" href="../games/NightfallRNG">
-        <div class="game-icon">🌅</div>
-        <div class="game-title">Nightfall RNG</div>
-        <div class="game-desc">Newer version of Starfall RNG (it's way better trust gng)</div>
-      </a>
-
-      <a class="game-card" href="../minesweeper.html">
-        <div class="game-icon">💣</div>
-        <div class="game-title">Minesweeper</div>
-        <div class="game-desc">Clear the board without hitting a mine.</div>
-      </a>
-  </div>
+<div class="cursor-dot"></div>
+<div class="cursor-trail"></div>
+<div class="cursor-crosshair"></div>
+<div class="cursor-blob"></div>
+<div class="auth-top-right">
+<button class="auth-btn" id="signInBtn">Sign In</button>
+<button class="auth-btn" id="signUpBtn">Sign Up</button>
+<button class="auth-btn" id="signOutBtn" style="display:none;">Sign Out</button>
 </div>
-    
+<button class="sidebar-toggle" id="sidebarToggle">☰ Menu</button>
+<aside class="sidebar" id="sidebar"><span id="sidebar-slot"></span></aside>
+<div class="overlay" id="overlay"></div>
+<div class="settings-panel" id="settingsPanel">
+<h3>Appearance</h3>
+<div class="settings-label">Theme</div>
+<div class="theme-swatches">
+<div class="theme-option"><div class="swatch" data-theme="ocean"></div><span>Ocean</span></div>
+<div class="theme-option"><div class="swatch" data-theme="midnight"></div><span>Midnight</span></div>
+<div class="theme-option"><div class="swatch" data-theme="sunset"></div><span>Sunset</span></div>
+<div class="theme-option"><div class="swatch" data-theme="mint"></div><span>Mint</span></div>
+<div class="theme-option"><div class="swatch" data-theme="neon"></div><span>Neon</span></div>
+<div class="theme-option"><div class="swatch" data-theme="mono"></div><span>Mono</span></div>
+</div>
+<div class="settings-label" style="margin-top:20px;">Mode</div>
+<label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+<span style="font-size:14px;">Dark mode</span>
+<input id="darkToggle" type="checkbox"/>
+</label>
+<h3 style="margin-top:20px;">Cursor</h3>
+<div class="settings-label">Style</div>
+<div class="cursor-options">
+<div class="cursor-option active" data-cursor="default"><div class="cursor-preview preview-default"></div>Default</div>
+<div class="cursor-option" data-cursor="dot"><div class="cursor-preview preview-dot"></div>Dot</div>
+<div class="cursor-option" data-cursor="ring"><div class="cursor-preview preview-ring"></div>Ring</div>
+<div class="cursor-option" data-cursor="crosshair"><div class="cursor-preview preview-crosshair"></div>Crosshair</div>
+<div class="cursor-option" data-cursor="blob"><div class="cursor-preview preview-blob"></div>Blob</div>
+<div class="cursor-option" data-cursor="system"><div class="cursor-preview preview-system"></div>System</div>
+</div>
+<div class="cursor-color-row">
+<label>Cursor color</label>
+<input id="cursorColorPicker" type="color" value="#3b82f6"/>
+<button id="cursorColorReset">Reset</button>
+</div>
+</div>
+<div class="auth-popup hidden" id="auth-popup">
+<div class="auth-box">
+<h2>Account</h2>
+<input id="auth-email" placeholder="Email" type="email"/>
+<input id="auth-password" placeholder="Password" type="password"/>
+<button id="auth-login-btn">Log In</button>
+<button id="auth-signup-btn">Sign Up</button>
+<button class="oauth-btn" id="github-login">
+<svg fill="currentColor" height="18" viewBox="0 0 24 24" width="18"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"></path></svg>
+<span>Sign in with GitHub</span>
+</button>
+<button class="oauth-btn" id="google-login">
+<svg height="18" viewBox="0 0 24 24" width="18"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"></path><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"></path><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"></path><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"></path></svg>
+<span>Sign in with Google</span>
+</button>
+<p class="auth-error" id="auth-error"></p>
+<button class="close-btn" id="auth-close-btn">Close</button>
+</div>
+</div>
+<div class="games-page">
+<h2>🎮 Games</h2>
+<details class="degree-info">
+<summary>More about DEGREE ratings</summary>
+<div class="degree-info-body">
+<p><strong>DEGREE</strong> is our in-house game content guide. It is not an ESRB rating.</p>
+<p>The number is the suggested minimum age for the game's content and intensity. Each card includes a few key points explaining the rating.</p>
+<div class="degree-guide">
+<div class="degree-guide-row"><strong>7+</strong><span>Light arcade action, puzzles, cartoon conflict, or simple challenges.</span></div>
+<div class="degree-guide-row"><strong>10+</strong><span>More intense action, hazards, competition, or stronger themes.</span></div>
+<div class="degree-guide-row"><strong>13+</strong><span>Stronger combat, intensity, or more serious themes.</span></div>
+<div class="degree-guide-row"><strong>16+</strong><span>Heavy violence, weapon-focused gameplay, or particularly intense scenarios.</span></div>
+</div>
+<p class="degree-note">DEGREE ratings are our own guidance for 360 Games and may change when a game receives major content updates.</p>
+</div>
+</details>
+<div class="games-grid">
 
-  <script>
+<a class="game-card" href="/games/spaceGlider.html">
+<div class="game-icon">🚀</div>
+<div class="game-title">Space Glider</div>
+<div class="game-desc">Navigate through space — dodge obstacles and survive.</div>
+<div class="card-meta"><span class="meta-chip">Credits · Zaki & Mingze</span><span class="meta-chip degree">DEGREE · 7+</span><span class="degree-reasons">Arcade action • Fast movement • No realistic violence</span></div>
+
+<div class="edge-rating" data-edge-game="spaceglider" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+<a class="game-card" data-local-game="true" href="/games/hellsector.html">
+<div class="game-icon">HS</div>
+<div class="game-title">HELLSECTOR</div>
+<div class="game-desc">A fast pixel FPS through hostile sectors, secrets and escalating encounters.</div>
+<div class="card-meta">
+<span class="meta-chip">Credits · Zaki &amp; Dan</span>
+<span class="meta-chip degree">DEGREE · 13+</span>
+<span class="degree-reasons">First-person combat • Fantasy violence • Intense action</span>
+</div>
+
+<div class="edge-rating" data-edge-game="hellsector" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+<a class="game-card" href="/games/nyc_dream.html">
+<div class="game-icon">🌆</div>
+<div class="game-title">NYC Dream: The American Hustle</div>
+<div class="game-desc">Start up as a broke in NYC and dominate the revenue leaderboard!</div>
+<div class="card-meta"><span class="meta-chip">Credits · Zaki</span><span class="meta-chip degree">DEGREE · 10+</span><span class="degree-reasons">Business themes • Competition • Mature themes</span></div>
+
+<div class="edge-rating" data-edge-game="nyc-dream" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+<a class="game-card" data-external-game="true" href="/games/nycdreambeta.html">
+<div class="game-icon">🌆</div>
+<div class="game-title">NYC Dream: The American Hustle - BETA!</div>
+<div class="game-desc">Start up as a broke in NYC and dominate the revenue leaderboard!</div>
+<div class="card-meta"><span class="meta-chip">Credits · Zaki</span><span class="meta-chip degree">DEGREE · 10+</span><span class="degree-reasons">Business themes • Competition • Beta content</span></div>
+
+<a class="game-card" data-external-game="true" href="/games/TheftCity">
+<div class="game-icon">☀️</div>
+<div class="game-title">Theft City</div>
+<div class="game-desc">Dominate the NYC police and its citizens in this thrilling browser based Auto Theft!</div>
+<div class="card-meta"><span class="meta-chip">Credits · Zaki</span><span class="meta-chip degree">DEGREE · 16+</span><span class="degree-reasons">Gun violence • Blood • Beta content</span></div>
+
+    
+<div class="edge-rating" data-edge-game="nycdreambeta" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+    <a class="game-card" href="/games/twisted.html">
+<div class="game-icon">🌪️</div>
+<div class="game-title">Twisted</div>
+<div class="game-desc">Vortex runner but better trust wallahi</div>
+<div class="card-meta"><span class="meta-chip">Credits · Dan</span><span class="meta-chip degree">DEGREE · 12+</span><span class="degree-reasons">v2 of vortex runner 3d</span></div>
+
+<a class="game-card" href="/games/Chess.html">
+<div class="game-icon">♟</div>
+<div class="game-title">Chess</div>
+<div class="game-desc">"HE SACRIFICED... THE ROOOOOOOK"</div>
+<div class="card-meta"><span class="meta-chip">Credits · Dan</span><span class="meta-chip degree">DEGREE · 4+</span><span class="degree-reasons">Random game i made cos i was bored</span></div>
+
+<a class="game-card" href="/games/megastore.html">
+<div class="game-icon">🏪</div>
+<div class="game-title">Survive Overnight at a Megastore</div>
+<div class="game-desc">"survival? idk bout yall but this game is peak trust."</div>
+<div class="card-meta"><span class="meta-chip">Credits · Dan</span><span class="meta-chip degree">DEGREE · 13+</span><span class="degree-reasons">Totally not horror • Survival • Base building</span></div>
+    
+    <a class="game-card" href="/games/airsoft.html">
+<div class="game-icon">🪖</div>
+<div class="game-title">The Long Field</div>
+<div class="game-desc">"Airsoft? idk bro"</div>
+<div class="card-meta"><span class="meta-chip">Credits · Dan</span><span class="meta-chip degree">DEGREE · 10+</span><span class="degree-reasons">Triple T • Competition • shooting</span></div>
+
+    <a class="game-card" data-local-game="true" href="/games/backyardtag.html">
+<div class="game-icon">💨</div>
+<div class="game-title">Backyard Tag</div>
+<div class="game-desc">Run around and hide</div>
+<div class="card-meta"><span class="meta-chip">Credits · Zaki &amp; Dan</span><span class="meta-chip degree">DEGREE · 7+</span><span class="degree-reasons">Hussing • Competition • Hawk down</span></div>
+
+<div class="edge-rating" data-edge-game="backyardtag" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+
+<a class="game-card" data-local-game="true" href="/games/stargazer.html">
+<div class="game-icon">🔭</div>
+<div class="game-title">Stargazer</div>
+<div class="game-desc">Be an astronomer and look into space</div>
+<div class="card-meta"><span class="meta-chip">Credits · Dan</span><span class="meta-chip degree">DEGREE · 13+</span><span class="degree-reasons">Space • Cozy • Story-telling</span></div>
+<div class="edge-rating" data-edge-game="stargazer" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+
+<a class="game-card" data-local-game="true" href="/games/dr.html">
+<div class="game-icon">🏜️</div>
+<div class="game-title">Dust Run</div>
+<div class="game-desc">5v5 bomb defusal. Plant it or stop it.</div>
+<div class="card-meta"><span class="meta-chip">Credits · Zaki &amp; Dan</span><span class="meta-chip degree">DEGREE · 13+</span><span class="degree-reasons">Tactical combat • Bomb defusal • Team-based action</span></div>
+<div class="edge-rating" data-edge-game="dustrun" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+
+<a class="game-card" data-local-game="true" href="/games/SpaceGlider2.html">
+<div class="game-icon">🚀</div>
+<div class="game-title">SpaceGlider 2</div>
+<div class="game-desc">More enemies - more skills - more fun.</div>
+<div class="card-meta"><span class="meta-chip">Credits · Zaki</span><span class="meta-chip degree">DEGREE · 7+</span><span class="degree-reasons">Arcade action • Fast movement • No realistic violence</span></div>
+
+<div class="edge-rating" data-edge-game="spaceglider2" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+
+<a class="game-card" data-local-game="true" href="/games/SpaceGlider-Remastered.html">
+<div class="game-icon">🚀</div>
+<div class="game-title">SpaceGlider Remastered</div>
+<div class="game-desc">Play the craziest version of Spaceglider yet!</div>
+<div class="card-meta"><span class="meta-chip">Credits · Zaki</span><span class="meta-chip degree">DEGREE · 7+</span><span class="degree-reasons">Arcade action • Fast movement • No realistic violence</span></div>
+
+<div class="edge-rating" data-edge-game="spaceglider-remastered" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+    
+<a class="game-card" href="/games/StarBlasted.html">
+<div class="game-icon">⭐</div>
+<div class="game-title">StarBlasted</div>
+<div class="game-desc">As easy as blasting stars :)</div>
+<div class="card-meta"><span class="meta-chip">Credits · Dan</span><span class="meta-chip degree">DEGREE · 7+</span><span class="degree-reasons">Arcade action • Cartoon conflict • Fast reflexes</span></div>
+
+<div class="edge-rating" data-edge-game="starblasted" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+<a class="game-card" href="/games/starfallrng.html">
+<div class="game-icon">⭐</div>
+<div class="game-title">Dan's Starfall RNG By Dan</div>
+<div class="game-desc">"What if gambling was rated E?"</div>
+<div class="card-meta"><span class="meta-chip">Credits · Dan</span><span class="meta-chip degree">DEGREE · 10+</span><span class="degree-reasons">Randomized rewards • Competition • Chance-based systems</span></div>
+
+<div class="edge-rating" data-edge-game="starfallrng" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+<a class="game-card" href="/games/starfallrngultimate.html">
+<div class="game-icon">⭐</div>
+<div class="game-title">Starfall RNG Ultimate By Dan</div>
+<div class="game-desc">Imagine a game that was better than Starfall RNG... Ultimate...</div>
+<div class="card-meta"><span class="meta-chip">Credits · Dan</span><span class="meta-chip degree">DEGREE · 10+</span><span class="degree-reasons">Randomized rewards • Competition • Chance-based systems</span></div>
+
+<div class="edge-rating" data-edge-game="starfallrngultimate" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+<a class="game-card" href="/games/CQBSIM.html">
+<div class="game-icon">🎯</div>
+<div class="game-title">CQB SIM</div>
+<div class="game-desc">Simulate as a guy in the CQB. RATED M+ SERIOUSLY!</div>
+<div class="card-meta"><span class="meta-chip">Credits · Dan</span><span class="meta-chip degree">DEGREE · 16+</span><span class="degree-reasons">Tactical combat • Weapon-focused gameplay • Intense scenarios</span></div>
+
+<div class="edge-rating" data-edge-game="cqbsim" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+
+<a class="game-card" data-local-game="true" href="/games/vrvr.html">
+<div class="game-icon">🌪️</div>
+<div class="game-title">Vortex Runner 3D</div>
+<div class="game-desc">Chase tornadoes — Unlock more cars and survive.</div>
+<div class="card-meta"><span class="meta-chip">Credits · Zaki &amp; Dan</span><span class="meta-chip degree">DEGREE · 10+</span><span class="degree-reasons">Disaster themes • Driving action • Fast-paced gameplay</span></div>
+
+<div class="edge-rating" data-edge-game="vortexrunner3d" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+
+<a class="game-card" data-local-game="true" href="/games/VortexRunner.html">
+<div class="game-icon">🌪️</div>
+<div class="game-title">Vortex Runner</div>
+<div class="game-desc">Chase tornadoes — Unlock more cars and survive.</div>
+<div class="card-meta"><span class="meta-chip">Credits · Dan &amp; Zaki</span><span class="meta-chip degree">DEGREE · 10+</span><span class="degree-reasons">Disaster themes • Driving action • Fast-paced gameplay</span></div>
+<div class="edge-rating" data-edge-game="vortexrunner" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+
+<a class="game-card" data-local-game="true" href="/games/UnBlockMe.html">
+<div class="game-icon">🪈</div>
+<div class="game-title">UnBlockMe</div>
+<div class="game-desc">"back in my day, the games we played were PAINFUL." the games in question:</div>
+<div class="card-meta"><span class="meta-chip">Credits · Zaki</span><span class="meta-chip degree">DEGREE · 7+</span><span class="degree-reasons">No themes • Puzzle strategy • Ragebait</span></div>
+<div class="edge-rating" data-edge-game="unblockme" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+<a class="game-card" href="/games/PenguinKnockout.html">
+<div class="game-icon">🐧</div>
+<div class="game-title">Penguin Knockout</div>
+<div class="game-desc">Based off the Roblox game called Knockout!</div>
+<div class="card-meta"><span class="meta-chip">Credits · Dan</span><span class="meta-chip degree">DEGREE · 7+</span><span class="degree-reasons">Cartoon fighting • Competition • Mild impacts</span></div>
+
+<div class="edge-rating" data-edge-game="penguinknockout" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+<a class="game-card" href="/games/UnwantedProblems.html">
+<div class="game-icon">😖</div>
+<div class="game-title">Unwanted Problems</div>
+<div class="game-desc">Truly Unwanted!</div>
+<div class="card-meta"><span class="meta-chip">Credits · Dan</span><span class="meta-chip degree">DEGREE · 10+</span><span class="degree-reasons">Comedy conflict • Slapstick situations • Mild themes</span></div>
+
+<div class="edge-rating" data-edge-game="unwantedproblems" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+<a class="game-card" href="/games/BlitzTowerDefense.html">
+<div class="game-icon">🏰</div>
+<div class="game-title">Blitz TD</div>
+<div class="game-desc">Basically Balloons tower defense made by Dan!! :D</div>
+<div class="card-meta"><span class="meta-chip">Credits · Game team</span><span class="meta-chip degree">DEGREE · 7+</span><span class="degree-reasons">Strategy combat • Fantasy enemies • No graphic violence</span></div>
+
+<div class="edge-rating" data-edge-game="blitztowerdefense" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+<a class="game-card" href="/games/NightfallRNG.html">
+<div class="game-icon">🌙</div>
+<div class="game-title">Nightfall RNG</div>
+<div class="game-desc">Newer version of Starfall RNG (it's way better trust gng)</div>
+<div class="card-meta"><span class="meta-chip">Credits · Dan</span><span class="meta-chip degree">DEGREE · 10+</span><span class="degree-reasons">Randomized rewards • Competition • Chance-based systems</span></div>
+
+<div class="edge-rating" data-edge-game="nightfallrng" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+<a class="game-card" data-local-game="true" href="/games/360Fish.html">
+<div class="game-icon">🐟</div>
+<div class="game-title">360 Fish</div>
+<div class="game-desc">Play 360 Fish.</div>
+<div class="card-meta"><span class="meta-chip">Credits · Zaki</span><span class="meta-chip degree">DEGREE · 7+</span><span class="degree-reasons">Arcade gameplay • Fishing action • Mild competition</span></div>
+
+<div class="edge-rating" data-edge-game="360fish" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+<a class="game-card" data-local-game="true" href="/games/angelrng.html">
+<div class="game-icon">👼</div>
+<div class="game-title">Angel RNG</div>
+<div class="game-desc">Play Angel RNG.</div>
+<div class="card-meta"><span class="meta-chip">Credits · Dan</span><span class="meta-chip degree">DEGREE · 10+</span><span class="degree-reasons">Randomized rewards • Competition • Chance-based systems</span></div>
+
+<div class="edge-rating" data-edge-game="angelrng" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+
+<a class="game-card" data-local-game="true" href="/games/360Drift.html">
+<div class="game-icon">🏎️</div>
+<div class="game-title">360 Drift</div>
+<div class="game-desc">Neon arcade racing with drifting, nitro and 3-lap time trials.</div>
+<div class="card-meta"><span class="meta-chip">Credits · Zaki</span><span class="meta-chip degree">DEGREE · 10+</span><span class="degree-reasons">Arcade driving • High speed • Competitive time trials</span></div>
+
+<div class="edge-rating" data-edge-game="360drift" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+<a class="game-card" data-local-game="true" href="/games/MetroRush.html">
+<div class="game-icon">🚇</div>
+<div class="game-title">Metro Rush</div>
+<div class="game-desc">Race through the city, change lanes, jump barriers and beat your best run.</div>
+<div class="card-meta"><span class="meta-chip">Credits · Zaki</span><span class="meta-chip degree">DEGREE · 10+</span><span class="degree-reasons">High-speed driving • Obstacles • Fast reflexes</span></div>
+
+<div class="edge-rating" data-edge-game="metrorush" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+<a class="game-card" data-local-game="true" href="/games/CyberBreaker.html">
+<div class="game-icon">💻</div>
+<div class="game-title">Cyberbreaker</div>
+<div class="game-desc">Solve fictional signal-routing networks before the system locks you out.</div>
+<div class="card-meta"><span class="meta-chip">Credits · Zaki</span><span class="meta-chip degree">DEGREE · 10+</span><span class="degree-reasons">Fictional hacking • Timed puzzles • Computer-system themes</span></div>
+
+<div class="edge-rating" data-edge-game="cyberbreaker" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+<a class="game-card" data-local-game="true" href="/games/BlockBlast.html">
+<div class="game-icon">🧱</div>
+<div class="game-title">Block Blast</div>
+<div class="game-desc">Play Block Blast.</div>
+<div class="card-meta"><span class="meta-chip">Credits · Mingze</span><span class="meta-chip degree">DEGREE · 7+</span><span class="degree-reasons">Puzzle play • Strategy • No violence</span></div>
+
+<div class="edge-rating" data-edge-game="blockblast" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+<a class="game-card" data-local-game="true" href="/games/epochera.html">
+<div class="game-icon">⌛</div>
+<div class="game-title">Epoch Era</div>
+<div class="game-desc">Play Epoch Era.</div>
+<div class="card-meta"><span class="meta-chip">Credits · Ethan</span><span class="meta-chip degree">DEGREE · 10+</span><span class="degree-reasons">Fantasy adventure • Combat themes • Progression</span></div>
+
+<div class="edge-rating" data-edge-game="epochera" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+<a class="game-card" data-local-game="true" href="/games/jjkrng.html">
+<div class="game-icon">⚡</div>
+<div class="game-title">JJK RNG</div>
+<div class="game-desc">Play JJK RNG.</div>
+<div class="card-meta"><span class="meta-chip">Credits · Dan</span><span class="meta-chip degree">DEGREE · 10+</span><span class="degree-reasons">Fantasy combat • Randomized rewards • Competition</span></div>
+
+<div class="edge-rating" data-edge-game="jjkrng" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+<a class="game-card" data-local-game="true" href="/games/minesweeper.html">
+<div class="game-icon">💣</div>
+<div class="game-title">Minesweeper</div>
+<div class="game-desc">Play Minesweeper.</div>
+<div class="card-meta"><span class="meta-chip">Credits · Mingze</span><span class="meta-chip degree">DEGREE · 10+</span><span class="degree-reasons">Mines and hazards • Puzzle strategy • Tension</span></div>
+
+
+
+    
+<div class="edge-rating" data-edge-game="minesweeper" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+
+<a class="game-card" data-local-game="true" href="/games/StarFallRoyale.html">
+<div class="game-icon">💫</div>
+<div class="game-title">StarFall Royale</div>
+<div class="game-desc">Experience a thrilling browser based battle royale!</div>
+<div class="card-meta"><span class="meta-chip">Credits · Zaki, Mingze & Dan</span><span class="meta-chip degree">DEGREE · 13+</span><span class="degree-reasons">Battle royale combat • Competition • Elimination themes</span></div>
+
+<div class="edge-rating" data-edge-game="starfallroyale" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+
+<a class="game-card" data-local-game="true" href="/games/examination.html">
+<div class="game-icon">🔎</div>
+<div class="game-title">EXAMINATION</div>
+<div class="game-desc">"The zombies are here, the WE-30 outbreak is spreading the nuclear radiation is flooding the world but I have 1 task for you and that is to survive."</div>
+<div class="card-meta"><span class="meta-chip">Credits · Dan</span><span class="meta-chip degree">DEGREE · 16+</span><span class="degree-reasons">Combat • Gore • Undead/Horror themes</span></div>
+
+<div class="edge-rating" data-edge-game="examination" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+
+    
+    
+<a class="game-card" data-local-game="true" href="/games/STARFALL_Ωjar.html">
+<div class="game-icon">⭐</div>
+<div class="game-title">STARFALL Ω</div>
+<div class="game-desc">Play STARFALL Ω.</div>
+<div class="card-meta"><span class="meta-chip">Credits · Dan</span><span class="meta-chip degree">DEGREE · 10+</span><span class="degree-reasons">Fantasy action • Combat themes • Fast-paced play</span></div>
+
+<div class="edge-rating" data-edge-game="starfall-u03a9jar" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+</a>
+<a class="game-card" data-local-game="true" href="/games/untitledMonsterFighter.html">
+<div class="game-icon">👹</div>
+<div class="game-title">Untitled Monster Fighter</div>
+<div class="game-desc">Play Untitled Monster Fighter.</div>
+<div class="card-meta"><span class="meta-chip">Credits · Dan</span><span class="meta-chip degree">DEGREE · 13+</span><span class="degree-reasons">Monster combat • Fighting action • Intense encounters</span></div>
+
+<div class="edge-rating" data-edge-game="untitledmonsterfighter" aria-label="Edge Rating for this game">
+<div class="edge-label">Edge</div>
+<div class="edge-stars" aria-hidden="false"></div>
+<span class="edge-score">No ratings</span>
+</div>
+
+</a>
+
+    
+</div>
+</div>
+<script>
     (function () {
       const cards = document.querySelectorAll('.game-card');
       cards.forEach((card) => {
@@ -220,12 +868,166 @@
       });
     })();
   </script>
-  <audio id="clickSound" src="../click-sound.mp3" preload="auto"></audio>
-  <script src="/assets/js/main.js"></script>
-  <script src="/assets/js/auth-fix.js"></script>
-  <script src="/assets/js/wide.js"></script>
-  <script src="/assets/js/cookie.js"></script>
-  <script src="/assets/js/cursor.js"></script>
 
+<script>
+(function(){
+  const SUPABASE_URL = "https://xcseqgpbwexfqbssfszq.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_C585ftZaW9iiIvrahjY3Ow_8jgDTXbt";
+  if (!window.supabase) return;
+
+  const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const controls = Array.from(document.querySelectorAll('.edge-rating[data-edge-game]'));
+  if (!controls.length) return;
+
+  const STAR_PATH = 'M12 2.35l2.86 5.79 6.39.93-4.62 4.5 1.09 6.36L12 16.92l-5.72 3.01 1.09-6.36-4.62-4.5 6.39-.93L12 2.35z';
+  let starId = 0;
+
+  function makeStarSvg(){
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    const gradientId = `edgeStarGradient-${++starId}`;
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = `
+      <defs>
+        <linearGradient id="${gradientId}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff3a1"/>
+          <stop offset=".45" stop-color="#ffd84d"/>
+          <stop offset="1" stop-color="#ffad28"/>
+        </linearGradient>
+      </defs>
+      <path class="edge-star-fill" d="${STAR_PATH}" fill="url(#${gradientId})"></path>
+      <path class="edge-star-stroke" d="${STAR_PATH}"></path>`;
+    const defs = svg.querySelector('defs');
+    const fill = svg.querySelector('.edge-star-fill');
+    const gradient = defs && defs.querySelector('linearGradient');
+    if (gradient && fill) fill.setAttribute('fill', `url(#${gradient.id})`);
+    return svg;
+  }
+
+  function makeStarButton(index){
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'edge-star';
+    button.dataset.rating = String(index);
+    button.setAttribute('aria-label', `${index} star${index > 1 ? 's' : ''}`);
+    button.appendChild(makeStarSvg());
+    return button;
+  }
+
+  function draw(box, average, count){
+    const stars = box.querySelector('.edge-stars');
+    const score = box.querySelector('.edge-score');
+    if (!stars) return;
+    stars.innerHTML = '';
+
+    const rounded = average ? Math.round(average) : 0;
+    for(let i = 1; i <= 5; i++){
+      const star = makeStarButton(i);
+      if (i <= rounded) star.classList.add('active');
+      star.style.setProperty('--edge-fill', i <= rounded ? '1' : '0');
+      star.addEventListener('mouseenter', () => {
+        Array.from(stars.children).forEach((node, n) => {
+          node.classList.toggle('preview', n < i);
+          node.style.setProperty('--edge-fill', n < i ? '1' : '0');
+        });
+      });
+      star.addEventListener('mouseleave', () => {
+        Array.from(stars.children).forEach((node, n) => {
+          node.classList.remove('preview');
+          node.style.setProperty('--edge-fill', n < rounded ? '1' : '0');
+        });
+      });
+      star.addEventListener('click', async (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        await rate(box, i, star);
+      });
+      stars.appendChild(star);
+    }
+
+    score.textContent = count ? `${average.toFixed(1)} · ${count}` : 'No ratings';
+  }
+
+  async function load(){
+    const slugs = controls.map(box => box.dataset.edgeGame);
+    const { data, error } = await client
+      .from('game_edge_ratings')
+      .select('game_slug,rating')
+      .in('game_slug', slugs);
+
+    if (error) {
+      controls.forEach(box => {
+        const score = box.querySelector('.edge-score');
+        if (score) score.textContent = '—';
+      });
+      return;
+    }
+
+    const grouped = {};
+    (data || []).forEach(row => {
+      if (!grouped[row.game_slug]) grouped[row.game_slug] = [];
+      grouped[row.game_slug].push(Number(row.rating));
+    });
+
+    controls.forEach(box => {
+      const values = grouped[box.dataset.edgeGame] || [];
+      const average = values.length
+        ? values.reduce((sum, value) => sum + value, 0) / values.length
+        : 0;
+      draw(box, average, values.length);
+    });
+  }
+
+  async function rate(box, rating, button){
+    const { data: { user } } = await client.auth.getUser();
+    if (!user) {
+      button.blur();
+      const authButton = document.querySelector('#signInBtn, #login-btn, #account-btn, [data-auth-open]');
+      if (authButton) authButton.click();
+      else alert('Sign in to leave an Edge Rating.');
+      return;
+    }
+
+    button.style.setProperty('--edge-delay', '0ms');
+    button.classList.remove('pop');
+    void button.offsetWidth;
+    button.classList.add('pop');
+
+    Array.from(button.parentElement.children).forEach((node, index) => {
+      node.classList.toggle('preview', index < rating);
+      node.style.setProperty('--edge-fill', index < rating ? '1' : '0');
+    });
+
+    const { error } = await client
+      .from('game_edge_ratings')
+      .upsert(
+        {
+          game_slug: box.dataset.edgeGame,
+          user_id: user.id,
+          rating,
+          updated_at: new Date().toISOString()
+        },
+        { onConflict: 'game_slug,user_id' }
+      );
+
+    if (!error) {
+      await load();
+    }
+  }
+
+  load();
+})();
+</script>
+
+<audio id="clickSound" preload="auto" src="../click-sound.mp3"></audio>
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/auth-fix.js"></script>
+<script src="/assets/js/wide.js"></script>
+<script src="/assets/js/gallium.js"></script>
+<script src="/assets/js/cookie.js"></script>
+<script src="/assets/js/cursor.js"></script>
+<script src="/assets/js/mobile-nav.js" defer></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v4bc70e2c01a94c73b74392e4234840661791215815920" integrity="sha512-L0ha0OXavK/8okipN9F8BtP84dg9DUhPERbBXzwI6dgTA55d2+yweo3pn5CSFYs45/r8md2+xvUPtTdvTNRfjA==" data-cf-beacon='{"version":"2024.11.0","token":"ff0a2d9a55154fa7bec0287a68d6f56f","r":1,"spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>

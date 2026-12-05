@@ -20,18 +20,19 @@
     return encodeURIComponent(window.location.pathname + window.location.search);
   }
 
-  // Always persist the current page as the redirect target so email-confirm links
-  // and OAuth callbacks can always bounce back here, even across browser sessions.
+  // Persist current page as redirect target for after sign-in.
+  // Skip auth pages themselves so we don't create a redirect loop.
   const thisPage = window.location.pathname + window.location.search;
-  if (!thisPage.startsWith('/account') && !thisPage.startsWith('/signin') && !thisPage.startsWith('/signup')) {
+  const authPages = ['/signin', '/signup', '/account', '/oauth/'];
+  if (!authPages.some(p => thisPage.startsWith(p))) {
     sessionStorage.setItem('360_auth_redirect', thisPage);
   }
 
   // Override the global openAuth used by sendMessage, chat, etc.
   window.openAuth = function(mode) {
     const dest = mode === "signup"
-      ? "/account?signup&from=" + fromParam()
-      : "/account?signin&from=" + fromParam();
+      ? "/signup?from=" + fromParam()
+      : "/signin?from=" + fromParam();
     window.location.href = dest;
   };
 
@@ -57,13 +58,13 @@
   if (ghBtn) ghBtn.onclick = () => {
     supabaseClient.auth.signInWithOAuth({
       provider: "github",
-      options: { redirectTo: window.location.origin + "/account?signin&from=" + fromParam() }
+      options: { redirectTo: window.location.origin + "/signin?from=" + fromParam() }
     });
   };
   if (ggBtn) ggBtn.onclick = () => {
     supabaseClient.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: window.location.origin + "/account?signin&from=" + fromParam() }
+      options: { redirectTo: window.location.origin + "/signin?from=" + fromParam() }
     });
   };
 

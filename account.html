@@ -1,30 +1,32 @@
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-89NN1P6CEV"></script>
-  <script>
+<script async="" src="https://www.googletagmanager.com/gtag/js?id=G-89NN1P6CEV"></script>
+<script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', 'G-89NN1P6CEV');
   </script>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>360 — Account</title>
-  <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#3b82f6" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="360" />
-  <link rel="icon" type="image/png" href="favicon-32x32.png" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <link rel="stylesheet" href="/assets/css/main.css" />
-  <link rel="stylesheet" href="/assets/css/wide.css" />
-  <link rel="stylesheet" href="/assets/css/cursor.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <style>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>360 — Account</title>
+<link href="manifest.json" rel="manifest"/>
+<meta content="#3b82f6" name="theme-color"/>
+<meta content="yes" name="mobile-web-app-capable"/>
+<meta content="yes" name="apple-mobile-web-app-capable"/>
+<meta content="black-translucent" name="apple-mobile-web-app-status-bar-style"/>
+<meta content="360" name="apple-mobile-web-app-title"/>
+<link href="favicon-32x32.png" rel="icon" type="image/png"/>
+<link href="apple-touch-icon.png" rel="apple-touch-icon"/>
+<link href="/assets/css/main.css" rel="stylesheet"/>
+<link href="/assets/css/wide.css" rel="stylesheet"/>
+<link href="/assets/css/gallium.css" rel="stylesheet"/>
+<link href="/assets/css/cursor.css" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/js/signup-guard.js"></script>
+<style>
     body {
       min-height: 100vh;
       display: flex;
@@ -321,144 +323,229 @@
     .av-preview-name { font-size:14px; font-weight:700; color:var(--txt); }
     body.dark .av-preview-name { color:var(--txtd); }
 
+
+    /* ── Profile header ───────────────────────────────────── */
+    .ac-profile-header { display:flex; gap:16px; align-items:flex-start; margin-bottom:16px; }
+    .ac-profile-info   { flex:1; min-width:0; }
+    .ac-bio  { font-size:13px; color:var(--mut); margin:4px 0 6px; }
+    .ac-stats-row { display:flex; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--mut); margin-top:6px; }
+    .ac-complete-badge   { color:#10b981; font-weight:700; }
+    .ac-incomplete-badge { color:#f59e0b; font-weight:700; }
+
+    /* ── Badges ───────────────────────────────────────────── */
+    .ac-badges-row { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+    .ac-badge {
+      display:inline-flex; align-items:center; gap:4px;
+      font-size:11.5px; font-weight:700; padding:3px 9px;
+      border-radius:99px; border:1px solid;
+      background:rgba(255,255,255,.04);
+    }
+
+    /* ── Profile tabs ─────────────────────────────────────── */
+    .ac-profile-tabs {
+      display:flex; gap:4px; flex-wrap:wrap;
+      margin:18px 0 0; padding-bottom:12px;
+      border-bottom:1px solid var(--br);
+    }
+    .ac-ptab {
+      padding:6px 13px; border-radius:7px; border:none;
+      background:transparent; color:var(--mut);
+      font-size:12.5px; font-weight:600; cursor:pointer;
+      font-family:inherit; transition:background .12s, color .12s;
+      display:flex; align-items:center; gap:5px;
+    }
+    .ac-ptab:hover { background:rgba(255,255,255,.06); color:var(--txt); }
+    .ac-ptab.active { background:rgba(59,130,246,.15); color:#60a5fa; }
+    .ac-ptab-panel  { margin-top:14px; }
+    .ac-notif-badge {
+      background:#ef4444; color:#fff;
+      font-size:10px; font-weight:800; padding:1px 5px;
+      border-radius:99px; line-height:1.4;
+    }
+
+    /* ── Tab sections ─────────────────────────────────────── */
+    .ac-tab-section-title {
+      font-size:11px; font-weight:700; text-transform:uppercase;
+      letter-spacing:.06em; color:var(--mut); margin-bottom:8px;
+    }
+    .ac-security-row {
+      display:flex; align-items:center; justify-content:space-between;
+      gap:12px; padding:12px 0; border-bottom:1px solid var(--br);
+    }
+    .ac-security-label { font-size:13.5px; font-weight:700; }
+    .ac-security-sub   { font-size:12px; color:var(--mut); margin-top:2px; }
+    .ac-danger-section { color:#ef4444; }
+    .ac-danger-row .ac-security-sub { color:rgba(239,68,68,.7); }
+    .ac-delete-btn {
+      background:rgba(239,68,68,.1) !important;
+      color:#ef4444 !important;
+      border-color:rgba(239,68,68,.25) !important;
+    }
+    .ac-delete-btn:hover { background:rgba(239,68,68,.2) !important; }
+
+    /* ── Activity / notifications rows ───────────────────── */
+    .ac-notif-row {
+      padding:10px 0; border-bottom:1px solid var(--br);
+      cursor:pointer; transition:opacity .15s;
+    }
+    .ac-notif-row:last-child { border-bottom:none; }
+    .ac-notif-title { font-size:13.5px; font-weight:600; }
+    .ac-notif-body  { font-size:12.5px; color:var(--mut); margin-top:2px; }
+    .ac-notif-time  { font-size:11px; color:var(--mut); margin-top:3px; }
+    .ac-act-row {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:8px 0; border-bottom:1px solid var(--br); gap:10px;
+    }
+    .ac-act-row:last-child { border-bottom:none; }
+    .ac-act-event { font-size:13px; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .ac-act-time  { font-size:11.5px; color:var(--mut); flex-shrink:0; }
+
+    .ac-modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.5); backdrop-filter:blur(4px); z-index:500; display:none; align-items:center; justify-content:center; padding:20px; }
+    .ac-modal-overlay.show { display:flex; }
+    .ac-modal { background:#fff; border-radius:16px; padding:24px; width:100%; max-width:380px; display:flex; flex-direction:column; gap:14px; }
+    body.dark .ac-modal { background:#111827; border:1px solid rgba(255,255,255,.1); }
+    .ac-modal h3 { font-size:16px; font-weight:700; margin:0; }
+    .ac-modal p { font-size:13px; color:var(--mut); margin:0; line-height:1.55; }
+    body.dark .ac-modal p { color:var(--mutd); }
+    .ac-modal input { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--br); background:transparent; color:var(--txt); font-size:14px; font-family:inherit; outline:none; box-sizing:border-box; }
+    body.dark .ac-modal input { color:var(--txtd); border-color:rgba(255,255,255,.15); }
+    .ac-modal input:focus { border-color:var(--a); }
+    .ac-modal-btns { display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; }
+    .ac-modal-btns button { padding:8px 16px; border-radius:10px; border:none; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit; }
+    .ac-modal-btns .am-cancel { background:rgba(148,163,184,.15); color:var(--txt); }
+    body.dark .ac-modal-btns .am-cancel { color:var(--txtd); background:rgba(255,255,255,.08); }
+    .ac-modal-btns .am-ok { background:var(--a); color:#fff; }
+    .ac-modal-btns .am-danger { background:#ef4444; color:#fff; }
   </style>
+<meta content="360  Account — part of the 360 web platform." name="description"/><meta content="noindex, nofollow" name="robots"/><meta content="website" property="og:type"/><meta content="360 — Account" property="og:title"/><meta content="360  Account — part of the 360 web platform." property="og:description"/><meta content="https://360-search.com/account.html" property="og:url"/><meta content="360" property="og:site_name"/><meta content="summary" name="twitter:card"/><meta content="360 — Account" name="twitter:title"/><meta content="360  Account — part of the 360 web platform." name="twitter:description"/><link href="https://360-search.com/account.html" rel="canonical"/><link rel="stylesheet" href="/assets/css/mobile-nav.css">
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script>
+function captchaToken(sel){
+  const el=document.querySelector(sel);
+  if(!el||!window.turnstile) return undefined;
+  const token=window.turnstile.getResponse(sel);
+  return token||null;
+}
+function captchaMountAll(){
+  if(!window.turnstile) return;
+  document.querySelectorAll('.cf-turnstile:not([data-mounted])').forEach(el=>{
+    if(el.hasChildNodes()){ el.setAttribute('data-mounted','1'); return; }
+    el.setAttribute('data-mounted','1');
+    try{ window.turnstile.render(el,{sitekey:el.dataset.sitekey,theme:el.dataset.theme||'auto'}); }catch(_){ el.removeAttribute('data-mounted'); }
+  });
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  new MutationObserver(captchaMountAll).observe(document.body,{childList:true,subtree:true});
+  const t=setInterval(()=>{ if(window.turnstile){ captchaMountAll(); clearInterval(t); } },200);
+});
+function captchaReset(sel){
+  try{ if(window.turnstile&&document.querySelector(sel)) window.turnstile.reset(sel); }catch(_){}
+}
+</script>
 </head>
 <body>
-
-  <div class="cursor-dot"></div>
-  <div class="cursor-trail"></div>
-  <div class="cursor-crosshair"></div>
-  <div class="cursor-blob"></div>
-
-  <div class="auth-top-right">
-    <button id="signInBtn"  class="auth-btn">Sign In</button>
-    <button id="signUpBtn"  class="auth-btn">Sign Up</button>
-    <button id="signOutBtn" class="auth-btn" style="display:none;">Sign Out</button>
-  </div>
-
-  <button id="installBtn" class="install-banner" style="display:none;">Install 360</button>
-  <button class="sidebar-toggle" id="sidebarToggle">☰ Menu</button>
-
-  <aside class="sidebar" id="sidebar">
-    <div class="sidebar-header">
-      <div class="logo-mark"></div>
-      <button id="settingsBtn">⚙</button>
-    </div>
-    <nav class="nav-list">
-      <div class="nav-item"        data-href="/">Home</div>
-      <div class="nav-item"        data-href="../ai">AI</div>
-      <div class="nav-item"        data-href="../weather">Weather</div>
-      <div class="nav-item"        data-href="../translator">Translator</div>
-      <div class="nav-item"        data-href="../stocks">Stocks</div>
-      <div class="nav-item"        data-href="../url-shortener">URL Shortener</div>
-      <div class="nav-item"        data-href="../chat">Chat</div>
-      <div class="nav-item"        data-href="../news">News</div>
-      <div class="nav-item"        data-href="../apps">Apps</div>
-      <div class="nav-item"        data-href="../games">Games</div>
-      <div class="nav-item active" data-href="../accounts">Accounts</div>
-    </nav>
-    <div class="sidebar-footer"><span id="sidebar-ver">Loading...</span></div>
-  </aside>
-
-  <div class="overlay" id="overlay"></div>
-
-  <!-- SETTINGS PANEL — includes Bob toggle -->
-  <div class="settings-panel" id="settingsPanel">
-    <h3>Appearance</h3>
-    <div class="settings-label">Theme</div>
-    <div class="theme-swatches">
-      <div class="theme-option"><div class="swatch" data-theme="ocean"></div><span>Ocean</span></div>
-      <div class="theme-option"><div class="swatch" data-theme="midnight"></div><span>Midnight</span></div>
-      <div class="theme-option"><div class="swatch" data-theme="sunset"></div><span>Sunset</span></div>
-      <div class="theme-option"><div class="swatch" data-theme="mint"></div><span>Mint</span></div>
-      <div class="theme-option"><div class="swatch" data-theme="neon"></div><span>Neon</span></div>
-      <div class="theme-option"><div class="swatch" data-theme="mono"></div><span>Mono</span></div>
-    </div>
-
-    <div class="settings-label" style="margin-top:20px;">Mode</div>
-    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
-      <span style="font-size:14px;">Dark mode</span>
-      <input type="checkbox" id="darkToggle" />
-    </label>
-
-    <h3 style="margin-top:20px;">Cursor</h3>
-    <div class="settings-label">Style</div>
-    <div class="cursor-options">
-      <div class="cursor-option active" data-cursor="default"><div class="cursor-preview preview-default"></div>Default</div>
-      <div class="cursor-option" data-cursor="dot"><div class="cursor-preview preview-dot"></div>Dot</div>
-      <div class="cursor-option" data-cursor="ring"><div class="cursor-preview preview-ring"></div>Ring</div>
-      <div class="cursor-option" data-cursor="crosshair"><div class="cursor-preview preview-crosshair"></div>Crosshair</div>
-      <div class="cursor-option" data-cursor="blob"><div class="cursor-preview preview-blob"></div>Blob</div>
-      <div class="cursor-option" data-cursor="system"><div class="cursor-preview preview-system"></div>System</div>
-    </div>
-    <div class="cursor-color-row">
-      <label>Cursor color</label>
-      <input type="color" id="cursorColorPicker" value="#3b82f6" />
-      <button id="cursorColorReset">Reset</button>
-    </div>
-
-    <div class="temp-unit-box" style="margin-top:20px;">
+<div class="cursor-dot"></div>
+<div class="cursor-trail"></div>
+<div class="cursor-crosshair"></div>
+<div class="cursor-blob"></div>
+<div class="auth-top-right">
+<button class="auth-btn" id="signInBtn">Sign In</button>
+<button class="auth-btn" id="signUpBtn">Sign Up</button>
+<button class="auth-btn" id="signOutBtn" style="display:none;">Sign Out</button>
+</div>
+<button class="install-banner" id="installBtn" style="display:none;">Install 360</button>
+<button class="sidebar-toggle" id="sidebarToggle">☰ Menu</button>
+<aside class="sidebar" id="sidebar"><span data-extra='[{"label": "Accounts", "href": "/accounts"}]' id="sidebar-slot"></span></aside>
+<div class="overlay" id="overlay"></div>
+<!-- SETTINGS PANEL — includes Bob toggle -->
+<div class="settings-panel" id="settingsPanel">
+<h3>Appearance</h3>
+<div class="settings-label">Theme</div>
+<div class="theme-swatches">
+<div class="theme-option"><div class="swatch" data-theme="ocean"></div><span>Ocean</span></div>
+<div class="theme-option"><div class="swatch" data-theme="midnight"></div><span>Midnight</span></div>
+<div class="theme-option"><div class="swatch" data-theme="sunset"></div><span>Sunset</span></div>
+<div class="theme-option"><div class="swatch" data-theme="mint"></div><span>Mint</span></div>
+<div class="theme-option"><div class="swatch" data-theme="neon"></div><span>Neon</span></div>
+<div class="theme-option"><div class="swatch" data-theme="mono"></div><span>Mono</span></div>
+</div>
+<div class="settings-label" style="margin-top:20px;">Mode</div>
+<label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+<span style="font-size:14px;">Dark mode</span>
+<input id="darkToggle" type="checkbox"/>
+</label>
+<h3 style="margin-top:20px;">Cursor</h3>
+<div class="settings-label">Style</div>
+<div class="cursor-options">
+<div class="cursor-option active" data-cursor="default"><div class="cursor-preview preview-default"></div>Default</div>
+<div class="cursor-option" data-cursor="dot"><div class="cursor-preview preview-dot"></div>Dot</div>
+<div class="cursor-option" data-cursor="ring"><div class="cursor-preview preview-ring"></div>Ring</div>
+<div class="cursor-option" data-cursor="crosshair"><div class="cursor-preview preview-crosshair"></div>Crosshair</div>
+<div class="cursor-option" data-cursor="blob"><div class="cursor-preview preview-blob"></div>Blob</div>
+<div class="cursor-option" data-cursor="system"><div class="cursor-preview preview-system"></div>System</div>
+</div>
+<div class="cursor-color-row">
+<label>Cursor color</label>
+<input id="cursorColorPicker" type="color" value="#3b82f6"/>
+<button id="cursorColorReset">Reset</button>
+</div>
+<div class="temp-unit-box" style="margin-top:20px;">
       Temp Unit: <span id="tempUnitLabel">°C</span>
-      <button id="tempUnitBtn">Switch</button>
-    </div>
-
-    <div class="settings-box" style="margin-top:20px;">
-      <div class="settings-label">Background Image</div>
-      <input type="file" id="bgUpload" accept="image/*" class="settings-input" />
-      <input type="text" id="bgUrlInput" placeholder="Paste image URL…" class="settings-input" />
-      <button id="bgUrlBtn" class="settings-btn">Apply URL</button>
-      <button id="bgResetBtn" class="settings-btn">Reset</button>
-    </div>
-
-    <!-- ── BOB SECTION in Settings ── -->
-    <h3 style="margin-top:20px;">Bob</h3>
-    <div class="settings-bob-section">
-      <div class="bob-toggle-row" id="settingsBobToggleRow">
-        <div>
-          <div class="bob-toggle-label">Enable Bob</div>
-          <div class="bob-toggle-sub">Stick figure reacts to your search typing</div>
-        </div>
-        <div class="bob-track" id="settingsBobTrack"></div>
-      </div>
-    </div>
-
-    <h3 style="margin-top:25px;">Legal</h3>
-    <a href="/privacypolicy" class="legal-link">🔒 Privacy Policy</a>
-    <a href="/tos" class="legal-link">📜 Terms of Service</a>
-
-    <h3 style="margin-top:25px;">About</h3>
-    <details class="about-dropdown">
-      <summary>ℹ️ What is 360?</summary>
-      <p>360 is a next-generation search engine and digital workspace. Search, chat, translate, check weather, monitor stocks, and interact with AI — all in one unified interface. Built by 360 Digital, Co.</p>
-    </details>
-  </div>
-
-  <!-- ACCOUNT CARD -->
-  <div class="ac-wrap">
-    <div class="ac-card" id="acCard">
-      <div class="ac-logo">
-        <div class="ac-logo-mark"></div>
-        <span class="ac-logo-text">360</span>
-      </div>
-      <div id="acContent"></div>
-    </div>
-  </div>
-
-  <script>window.SKIP_AUTH_CHIP = true;</script>
-  <script src="/assets/js/main.js"></script>
-  <script src="/assets/js/auth-fix.js"></script>
-  <script src="/assets/js/wide.js"></script>
-  <script src="/assets/js/cookie.js"></script>
-  <script src="/assets/js/cursor.js"></script>
-
-
-  <script>
+<button id="tempUnitBtn">Switch</button>
+</div>
+<div class="settings-box" style="margin-top:20px;">
+<div class="settings-label">Background Image</div>
+<input accept="image/*" class="settings-input" id="bgUpload" type="file"/>
+<input class="settings-input" id="bgUrlInput" placeholder="Paste image URL…" type="text"/>
+<button class="settings-btn" id="bgUrlBtn">Apply URL</button>
+<button class="settings-btn" id="bgResetBtn">Reset</button>
+</div>
+<!-- ── BOB SECTION in Settings ── -->
+<h3 style="margin-top:20px;">Bob</h3>
+<div class="settings-bob-section">
+<div class="bob-toggle-row" id="settingsBobToggleRow">
+<div>
+<div class="bob-toggle-label">Enable Bob</div>
+<div class="bob-toggle-sub">Stick figure reacts to your search typing</div>
+</div>
+<div class="bob-track" id="settingsBobTrack"></div>
+</div>
+</div>
+<h3 style="margin-top:25px;">Legal</h3>
+<a class="legal-link" href="/privacypolicy">🔒 Privacy Policy</a>
+<a class="legal-link" href="/tos">📜 Terms of Service</a>
+<h3 style="margin-top:25px;">About</h3>
+<details class="about-dropdown">
+<summary>ℹ️ What is 360?</summary>
+<p>360 is a next-generation search engine and digital workspace. Search, chat, translate, check weather, monitor stocks, and interact with AI — all in one unified interface. Built by 360 Digital, Co.</p>
+</details>
+</div>
+<!-- ACCOUNT CARD -->
+<div class="ac-wrap">
+<div class="ac-card" id="acCard">
+<div class="ac-logo">
+<div class="ac-logo-mark"></div>
+<span class="ac-logo-text">360</span>
+</div>
+<div id="acContent"></div>
+</div>
+</div>
+<script>window.SKIP_AUTH_CHIP = true;</script>
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/auth.js"></script>
+<script src="/assets/js/auth-fix.js"></script>
+<script src="/assets/js/wide.js"></script>
+<script src="/assets/js/gallium.js"></script>
+<script src="/assets/js/cookie.js"></script>
+<script src="/assets/js/cursor.js"></script>
+<script>
     const sb = supabaseClient;
 
     const qs         = location.search.slice(1);
     const param      = qs.split('&')[0].toLowerCase();
     const _fromParam = qs.match(/(?:^|&)from=([^&]*)/i);
-    const _redirectTo = _fromParam ? decodeURIComponent(_fromParam[1]) || '/' : '/';;
+    const _storedRedirect = sessionStorage.getItem('360_auth_redirect') || '/';
+    const _redirectTo = _fromParam ? decodeURIComponent(_fromParam[1]) || _storedRedirect : _storedRedirect;;
     const isLogout   = param === 'signout';
     const content    = document.getElementById('acContent');
 
@@ -560,10 +647,23 @@
     }
 
     /* ─── OAuth ──────────────────────────────────── */
-    function oAuth(provider){
-      // After OAuth the browser returns to this URL; we then redirect to _redirectTo
-      const redirectUrl = location.origin+'/account?signin&from='+encodeURIComponent(_redirectTo);
-      sb.auth.signInWithOAuth({ provider, options:{ redirectTo: redirectUrl, scopes: provider==='google'?'profile email':'' } });
+    async function oAuth(provider){
+      // Preserve the existing return path for every OAuth provider.
+      const redirectUrl = location.origin+'/signin?from='+encodeURIComponent(_redirectTo);
+      const options = { redirectTo: redirectUrl };
+      if(provider === 'google') options.scopes = 'profile email';
+      if(provider === 'azure') options.scopes = 'email profile openid';
+
+      try {
+        const { error } = await sb.auth.signInWithOAuth({ provider, options });
+        if(error) throw error;
+      } catch(error) {
+        const msg = document.getElementById('siMsg')
+          || document.getElementById('s1Msg')
+          || document.getElementById('s4Msg');
+        if(msg) setMsg(msg, 'OAuth error: ' + error.message, 'err');
+        else console.error('OAuth error:', error);
+      }
     }
 
     /* ═══════════════════════════════════════════════
@@ -584,7 +684,9 @@
           <input id="siPass" type="password" placeholder="Your password" autocomplete="current-password" />
         </div>
         <p class="ac-msg" id="siMsg"></p>
+        <div class="cf-turnstile" id="tsSignIn" data-sitekey="0x4AAAAAAFkrpeNNuDpfEolT" data-theme="auto"></div>
         <button class="ac-btn" id="siBtn">Sign In</button>
+        <p class="ac-switch" style="margin-top:8px;"><a href="#" id="forgotPassLink">Forgot password?</a></p>
         <div class="ac-divider">or continue with</div>
         <div class="ac-oauth">
           <button class="ac-oauth-btn" id="siGithub">
@@ -595,6 +697,15 @@
             <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
             Continue with Google
           </button>
+          <button class="ac-oauth-btn" id="siMicrosoft" type="button">
+            <svg width="18" height="18" viewBox="0 0 21 21" aria-hidden="true" focusable="false">
+              <rect x="1" y="1" width="9" height="9" fill="#f25022"/>
+              <rect x="11" y="1" width="9" height="9" fill="#7fba00"/>
+              <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
+              <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
+            </svg>
+            Continue with Microsoft
+          </button>
         </div>
         <p class="ac-switch">Don't have an account? <a href="#" id="switchToSU">Sign Up</a></p>
       `;
@@ -604,6 +715,8 @@
       document.getElementById('siBtn').onclick      = doSignIn;
       document.getElementById('siGithub').onclick   = ()=>oAuth('github');
       document.getElementById('siGoogle').onclick   = ()=>oAuth('google');
+      document.getElementById('siMicrosoft').onclick = ()=>oAuth('azure');
+      document.getElementById('forgotPassLink').onclick = e=>{ e.preventDefault(); history.replaceState(null,'','/account?forgot'); renderForgotPassword(); };
       const siLogin = document.getElementById('siLogin');
       const siPass  = document.getElementById('siPass');
       siLogin.addEventListener('keydown', e=>{ if(e.key==='Enter') siPass.focus(); });
@@ -624,12 +737,165 @@
         if(!prof?.email){ setMsg(msg,'No account found with that username.','err'); btn.disabled=false; btn.textContent='Sign In'; return; }
         emailToUse = prof.email;
       }
-      const { error } = await sb.auth.signInWithPassword({ email:emailToUse, password:passVal });
-      if(error){ setMsg(msg,error.message,'err'); btn.disabled=false; btn.textContent='Sign In'; }
-      else {
+      const cap = captchaToken('#tsSignIn');
+      if(cap===null){ setMsg(msg,'Complete the verification check first.','err'); btn.disabled=false; btn.textContent='Sign In'; return; }
+      const { error } = await sb.auth.signInWithPassword({ email:emailToUse, password:passVal, options:{ captchaToken:cap } });
+      if(error){ captchaReset('#tsSignIn'); setMsg(msg,error.message,'err'); btn.disabled=false; btn.textContent='Sign In'; return; }
+
+      // If this account has 2FA enabled, the session is only aal1 so far —
+      // prompt for the authenticator code before letting them in.
+      const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+      if(aal && aal.nextLevel === 'aal2' && aal.nextLevel !== aal.currentLevel){
+        renderMfaChallenge();
+        return;
+      }
+
+      sessionStorage.removeItem('360_auth_redirect');
+      setMsg(msg,'Signed in! Redirecting…','ok');
+      setTimeout(()=>location.replace(getBestRedirect()), 600);
+    }
+
+    async function renderMfaChallenge(){
+      const { data: factors, error } = await sb.auth.mfa.listFactors();
+      const factor = (factors?.totp || []).find(f => f.status === 'verified');
+      if(error || !factor){ content.innerHTML = `<p class="ac-msg err">Couldn't load your two-factor setup. Please try signing in again.</p>`; return; }
+      content.innerHTML = `
+        <div class="ac-tabs"><button class="ac-tab active">Two-Factor Code</button></div>
+        <p style="font-size:13px;color:var(--mut);margin-bottom:10px;">Enter the 6-digit code from your authenticator app.</p>
+        <div class="ac-field">
+          <label>Code</label>
+          <input id="mfaChallengeCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456" autofocus />
+        </div>
+        <p class="ac-msg" id="mfaChallengeMsg"></p>
+        <button class="ac-btn" id="mfaChallengeBtn">Verify</button>
+      `;
+      const codeInput = document.getElementById('mfaChallengeCode');
+      const msg = document.getElementById('mfaChallengeMsg');
+      const btn = document.getElementById('mfaChallengeBtn');
+      codeInput.addEventListener('keydown', e => { if(e.key==='Enter') btn.click(); });
+      btn.onclick = async () => {
+        const code = codeInput.value.trim();
+        if(!code){ setMsg(msg,'Enter your 6-digit code.','err'); return; }
+        btn.disabled = true; btn.textContent = 'Verifying…'; setMsg(msg,'','');
+        const { data: challenge, error: chErr } = await sb.auth.mfa.challenge({ factorId: factor.id });
+        if(chErr){ setMsg(msg, chErr.message, 'err'); btn.disabled=false; btn.textContent='Verify'; return; }
+        const { error: verErr } = await sb.auth.mfa.verify({ factorId: factor.id, challengeId: challenge.id, code });
+        if(verErr){ setMsg(msg, verErr.message, 'err'); btn.disabled=false; btn.textContent='Verify'; return; }
         sessionStorage.removeItem('360_auth_redirect');
-        setMsg(msg,'Signed in! Redirecting…','ok');
-        setTimeout(()=>location.replace(getBestRedirect()), 600);
+        setMsg(msg,'Verified! Redirecting…','ok');
+        setTimeout(()=>location.replace(getBestRedirect()), 500);
+      };
+    }
+
+    /* ═══════════════════════════════════════════════
+       FORGOT PASSWORD — reset via email link or SMS code
+    ═══════════════════════════════════════════════ */
+    function renderForgotPassword(){
+      content.innerHTML = `
+        <div class="ac-tabs">
+          <button class="ac-tab active" id="fpTabEmail">Email</button>
+          <button class="ac-tab" id="fpTabPhone">Text Message</button>
+        </div>
+        <div id="fpBody"></div>
+        <p class="ac-switch" style="margin-top:14px;"><a href="#" id="fpBack">← Back to Sign In</a></p>
+      `;
+      document.getElementById('fpBack').onclick = e=>{ e.preventDefault(); history.replaceState(null,'','/account?signin'); renderSignIn(); };
+      document.getElementById('fpTabEmail').onclick = ()=>renderFpEmail();
+      document.getElementById('fpTabPhone').onclick = ()=>renderFpPhone();
+      renderFpEmail();
+
+      function renderFpEmail(){
+        document.getElementById('fpTabEmail').classList.add('active');
+        document.getElementById('fpTabPhone').classList.remove('active');
+        document.getElementById('fpBody').innerHTML = `
+          <div class="ac-field">
+            <label>Email</label>
+            <input id="fpEmail" type="email" placeholder="you@example.com" autocomplete="email" />
+          </div>
+          <p class="ac-msg" id="fpEmailMsg"></p>
+          <div class="cf-turnstile" id="tsReset" data-sitekey="0x4AAAAAAFkrpeNNuDpfEolT" data-theme="auto"></div>
+          <button class="ac-btn" id="fpEmailBtn">Send Reset Link</button>
+        `;
+        const email = document.getElementById('fpEmail');
+        const msg   = document.getElementById('fpEmailMsg');
+        const btn   = document.getElementById('fpEmailBtn');
+        email.addEventListener('keydown', e=>{ if(e.key==='Enter') btn.click(); });
+        btn.onclick = async ()=>{
+          const val = email.value.trim();
+          if(!val){ setMsg(msg,'Enter your email address.','err'); return; }
+          btn.disabled = true; btn.textContent = 'Sending…'; setMsg(msg,'','');
+          const cap = captchaToken('#tsReset');
+          if(cap===null){ setMsg(msg,'Complete the verification check first.','err'); btn.disabled=false; btn.textContent='Send Reset Link'; return; }
+          const { error } = await sb.auth.resetPasswordForEmail(val, {
+            redirectTo: window.location.origin + '/reset-password',
+            captchaToken: cap
+          });
+          captchaReset('#tsReset');
+          btn.disabled = false; btn.textContent = 'Send Reset Link';
+          // Always show a generic success message (avoids leaking which emails exist)
+          if(error && error.status && error.status !== 400) { setMsg(msg, error.message, 'err'); return; }
+          setMsg(msg, "If that email has an account, we've sent a password reset link.", 'ok');
+        };
+      }
+
+      function renderFpPhone(){
+        document.getElementById('fpTabPhone').classList.add('active');
+        document.getElementById('fpTabEmail').classList.remove('active');
+        document.getElementById('fpBody').innerHTML = `
+          <div class="ac-field">
+            <label>Phone Number</label>
+            <input id="fpPhone" type="tel" placeholder="+1 555 123 4567" autocomplete="tel" />
+          </div>
+          <p class="ac-msg" id="fpPhoneMsg"></p>
+          <button class="ac-btn" id="fpPhoneBtn">Send Code</button>
+          <div class="ac-field" id="fpCodeField" style="display:none;margin-top:12px;">
+            <label>6-digit code</label>
+            <input id="fpCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456" />
+          </div>
+          <div class="ac-field" id="fpNewPassField" style="display:none;">
+            <label>New Password</label>
+            <input id="fpNewPass" type="password" placeholder="Min. 6 characters" autocomplete="new-password" />
+          </div>
+          <button class="ac-btn" id="fpCodeBtn" style="display:none;">Verify &amp; Set New Password</button>
+        `;
+        const phone = document.getElementById('fpPhone');
+        const msg   = document.getElementById('fpPhoneMsg');
+        const sendBtn = document.getElementById('fpPhoneBtn');
+        const codeField = document.getElementById('fpCodeField');
+        const passField = document.getElementById('fpNewPassField');
+        const code = document.getElementById('fpCode');
+        const newPass = document.getElementById('fpNewPass');
+        const verifyBtn = document.getElementById('fpCodeBtn');
+
+        sendBtn.onclick = async ()=>{
+          const val = phone.value.trim();
+          if(!val){ setMsg(msg,'Enter your phone number, e.g. +15551234567.','err'); return; }
+          sendBtn.disabled = true; sendBtn.textContent = 'Sending…'; setMsg(msg,'','');
+          // shouldCreateUser:false — this must be an existing account, not a signup
+          const { error } = await sb.auth.signInWithOtp({ phone: val, options:{ shouldCreateUser:false } });
+          sendBtn.disabled = false; sendBtn.textContent = 'Resend Code';
+          if(error){ setMsg(msg, error.message, 'err'); return; }
+          setMsg(msg, 'Code sent via text message.', 'ok');
+          codeField.style.display='block'; passField.style.display='block'; verifyBtn.style.display='block';
+        };
+
+        verifyBtn.onclick = async ()=>{
+          const codeVal = code.value.trim();
+          const passVal = newPass.value;
+          if(!codeVal){ setMsg(msg,'Enter the code you received.','err'); return; }
+          if(!passVal || passVal.length < 6){ setMsg(msg,'New password must be at least 6 characters.','err'); return; }
+          verifyBtn.disabled = true; verifyBtn.textContent = 'Verifying…'; setMsg(msg,'','');
+          // Verifying the SMS OTP signs the user in (proves phone ownership),
+          // which lets us then set a new password on that authenticated session.
+          const { error: verifyErr } = await sb.auth.verifyOtp({ phone: phone.value.trim(), token: codeVal, type: 'sms' });
+          if(verifyErr){ setMsg(msg, verifyErr.message, 'err'); verifyBtn.disabled=false; verifyBtn.textContent='Verify & Set New Password'; return; }
+          const { error: updateErr } = await sb.auth.updateUser({ password: passVal });
+          verifyBtn.disabled = false; verifyBtn.textContent = 'Verify & Set New Password';
+          if(updateErr){ setMsg(msg, updateErr.message, 'err'); return; }
+          setMsg(msg, 'Password updated! Redirecting…', 'ok');
+          sessionStorage.removeItem('360_auth_redirect');
+          setTimeout(()=>location.replace(getBestRedirect()), 900);
+        };
       }
     }
 
@@ -698,6 +964,15 @@
             <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
             Continue with Google
           </button>
+          <button class="ac-oauth-btn" id="s1Microsoft" type="button">
+            <svg width="18" height="18" viewBox="0 0 21 21" aria-hidden="true" focusable="false">
+              <rect x="1" y="1" width="9" height="9" fill="#f25022"/>
+              <rect x="11" y="1" width="9" height="9" fill="#7fba00"/>
+              <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
+              <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
+            </svg>
+            Continue with Microsoft
+          </button>
         </div>
         <p class="ac-switch">Already have an account? <a href="#" id="s1SI">Sign In</a></p>
       `;
@@ -710,6 +985,7 @@
       };
       document.getElementById('s1Github').onclick = ()=>oAuth('github');
       document.getElementById('s1Google').onclick = ()=>oAuth('google');
+      document.getElementById('s1Microsoft').onclick = ()=>oAuth('azure');
       document.getElementById('s1SI').onclick = e=>{ e.preventDefault(); history.replaceState(null,'','/account?signin'); renderSignIn(); };
       document.getElementById('s1First').addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('s1Last').focus(); });
       document.getElementById('s1Last').addEventListener('keydown',  e=>{ if(e.key==='Enter') document.getElementById('s1Next').click(); });
@@ -758,7 +1034,7 @@
         const v = document.getElementById('s3Birth').value;
         if(!v){ setMsg(document.getElementById('s3Msg'),'Please enter your birthdate.','err'); return; }
         const age = (Date.now()-new Date(v).getTime())/(1000*60*60*24*365.25);
-        if(age<13){ setMsg(document.getElementById('s3Msg'),'You must be 13 or older to create a 360ID.','err'); return; }
+        if(age<13){ SignupGuard.lock(); setMsg(document.getElementById('s3Msg'),'You must be 13 or older to create a 360ID.','err'); return; }
         SU.birthdate=v; SU.step=4; renderSUStep();
       };
       document.getElementById('s3Back').onclick = ()=>{ SU.step=2; renderSUStep(); };
@@ -806,6 +1082,7 @@
           <span class="ac-hint" id="s4ConfirmHint"></span>
         </div>
         <p class="ac-msg" id="s4Msg"></p>
+        <div class="cf-turnstile" id="tsSignUp" data-sitekey="0x4AAAAAAFkrpeNNuDpfEolT" data-theme="auto"></div>
         <button class="ac-btn" id="s4Create">Create 360ID</button>
         <button class="su-back-btn" id="s4Back">← Back</button>
       `;
@@ -863,12 +1140,15 @@
       }
       btn.disabled=true; btn.textContent='Creating your 360ID…'; setMsg(msg,'','');
       const avatarUrl = monogramSVG(SU.letter, SU.bg, 200);
-      const { data: signUpData, error: signUpErr } = await sb.auth.signUp({
-        email, password,
-        options:{ data:{ username, first_name:SU.firstName, last_name:SU.lastName||null, birthdate:SU.birthdate,
-                         avatar_style:'monogram', avatar_seed:SU.letter+'|'+SU.bg } }
+      const signUpCap = captchaToken('#tsSignUp');
+      if(signUpCap===null){ setMsg(msg,'Complete the verification check first.','err'); btn.disabled=false; btn.textContent='Create 360ID'; return; }
+      if(SignupGuard.locked()){ setMsg(msg,'You must be 13 or older to create a 360ID.','err'); btn.disabled=false; btn.textContent='Create 360ID'; return; }
+      const { data: signUpData, error: signUpErr } = await SignupGuard.signUp(sb, {
+        email, password, captchaToken: signUpCap,
+        data:{ username, first_name:SU.firstName, last_name:SU.lastName||null, birthdate:SU.birthdate,
+               avatar_style:'monogram', avatar_seed:SU.letter+'|'+SU.bg }
       });
-      if(signUpErr){ setMsg(msg,signUpErr.message,'err'); btn.disabled=false; btn.textContent='Create 360ID'; return; }
+      if(signUpErr){ captchaReset('#tsSignUp'); setMsg(msg,signUpErr.message,'err'); btn.disabled=false; btn.textContent='Create 360ID'; return; }
       const userId = signUpData?.user?.id;
       if(userId){
         const { error: upsertErr } = await sb.from('profiles').upsert({
@@ -879,7 +1159,7 @@
         if(upsertErr) console.warn('Profile upsert failed (non-fatal):', upsertErr.message);
       }
       // If the session already exists (email confirmation disabled in project), redirect now
-      const { data: { session: immediateSession } } = await sb.auth.getSession();
+      const immediateSession = await authReady;
       if(immediateSession){
         sessionStorage.removeItem('360_auth_redirect');
         setMsg(msg,'Account created! Redirecting…','ok');
@@ -905,6 +1185,14 @@
           ${isEdit?'Update your profile below.':'Just two more things and you\'re all set.'}
         </p>
         ${renderMonogramPicker('cp', avState.letter, avState.bg)}
+        ${isEdit?`<div class="ac-field">
+          <label>Or use an image link</label>
+          <div style="display:flex;gap:8px;">
+            <input id="cpPfpUrl" type="url" placeholder="https://example.com/me.png" value="${profile.avatar_style==='url'?esc(profile.avatar_url||''):''}" />
+            <button type="button" class="ac-btn" id="cpPfpGo" style="width:auto;padding:0 16px;flex-shrink:0;">Check</button>
+          </div>
+          <p class="ac-msg" id="cpPfpMsg"></p>
+        </div>`:''}
         <div style="display:flex;gap:10px;">
           <div class="ac-field" style="flex:1">
             <label>First name</label>
@@ -924,6 +1212,31 @@
         ${isEdit?'<button class="su-back-btn" id="cpCancel">← Back</button>':''}
       `;
       wireMonogramPicker('cp', avState);
+      const initLetter = avState.letter, initBg = avState.bg;
+      let urlSet = profile.avatar_style==='url';
+      const pfpGo = document.getElementById('cpPfpGo');
+      if(pfpGo) pfpGo.onclick = async()=>{
+        const link = document.getElementById('cpPfpUrl').value.trim();
+        const pm = document.getElementById('cpPfpMsg');
+        if(!link){ setMsg(pm,'Paste an image link first.','err'); return; }
+        pfpGo.disabled=true; pfpGo.textContent='Checking…'; setMsg(pm,'','');
+        try{
+          const { data:{ session } } = await sb.auth.getSession();
+          const res = await fetch('https://wiswfpfsjiowtrdyqpxy.supabase.co/functions/v1/pfp-scan',{
+            method:'POST',
+            headers:{'Content-Type':'application/json', apikey:sb.supabaseKey, Authorization:'Bearer '+(session?.access_token||'')},
+            body:JSON.stringify({url:link})
+          });
+          const out = await res.json().catch(()=>({}));
+          if(!res.ok||out.error){ setMsg(pm,out.error||'Could not use that image.','err'); }
+          else{
+            urlSet=true; avState.letter=initLetter; avState.bg=initBg;
+            document.getElementById('cpAvImg').src = out.avatar_url;
+            setMsg(pm,'Looks good. Your picture is updated.','ok');
+          }
+        }catch(e){ setMsg(pm,'Could not reach the checker. Try again.','err'); }
+        pfpGo.disabled=false; pfpGo.textContent='Check';
+      };
       if(isEdit) document.getElementById('cpCancel').onclick = ()=>showProfile(user);
       document.getElementById('cpSave').onclick = async()=>{
         const firstName = document.getElementById('cpFirst').value.trim();
@@ -933,11 +1246,16 @@
         if(!firstName){ setMsg(msg,'First name is required.','err'); return; }
         if(!birthdate){ setMsg(msg,'Birthdate is required.','err'); return; }
         btn.disabled=true; btn.textContent='Saving…';
-        const avatarUrl = monogramSVG(avState.letter, avState.bg, 200);
-        const { data, error } = await sb.from('profiles').update({
-          first_name:firstName, last_name:lastName||null, birthdate,
-          avatar_url:avatarUrl, avatar_style:'monogram', avatar_seed:avState.letter+'|'+avState.bg,
-        }).eq('id',user.id).select('*').maybeSingle();
+        const keepUrl = urlSet && avState.letter===initLetter && avState.bg===initBg;
+        const fields = {
+          first_name:firstName, last_name:lastName||null, date_of_birth:birthdate||null, updated_at:new Date().toISOString(),
+        };
+        if(!keepUrl){
+          fields.avatar_url = monogramSVG(avState.letter, avState.bg, 200);
+          fields.avatar_style = 'monogram';
+          fields.avatar_seed = avState.letter+'|'+avState.bg;
+        }
+        const { data, error } = await sb.from('profiles').update(fields).eq('id',user.id).select('*').maybeSingle();
         if(error){ setMsg(msg,error.message,'err'); btn.disabled=false; btn.textContent=isEdit?'Save changes':'Finish setup'; return; }
         showProfile(user, data);
       };
@@ -948,15 +1266,70 @@
       const username = profile.username || user.user_metadata?.username || user.email?.split('@')[0] || 'User';
       const fullName = [profile.first_name, profile.last_name].filter(Boolean).join(' ') || username;
       const avatarUrl = profile.avatar_url || monogramSVG((profile.first_name||username).charAt(0).toUpperCase(), BG_COLORS[0], 200);
+      // Load badges, stats, notifications in parallel
+      const [badgeRes, notifRes, actRes] = await Promise.all([
+        sb.from('user_badges').select('badge_id, badges(label,icon,color), awarded_at').eq('user_id', user.id).order('awarded_at'),
+        sb.from('notifications').select('id,type,title,body,action_url,read,created_at').eq('user_id', user.id).eq('read', false).order('created_at', {ascending:false}).limit(10),
+        sb.from('account_activity').select('event,meta,created_at').eq('user_id', user.id).order('created_at', {ascending:false}).limit(8),
+      ]);
+      const badges    = badgeRes.data || [];
+      const notifs    = notifRes.data || [];
+      const activity  = actRes.data   || [];
+      const unread    = notifs.length;
+
+      const badgeHtml = badges.length
+        ? badges.map(b => `<span class="ac-badge" style="border-color:${b.badges.color};color:${b.badges.color};" title="${esc(b.badges.label)}">${b.badges.icon} ${esc(b.badges.label)}</span>`).join('')
+        : '<span style="color:var(--mut);font-size:12px;">No badges yet</span>';
+
+      const notifHtml = notifs.length
+        ? notifs.map(n => `<div class="ac-notif-row" data-id="${n.id}">
+            <div class="ac-notif-title">${esc(n.title)}</div>
+            ${n.body ? `<div class="ac-notif-body">${esc(n.body)}</div>` : ''}
+            <div class="ac-notif-time">${new Date(n.created_at).toLocaleDateString()}</div>
+          </div>`).join('')
+        : '<div style="color:var(--mut);font-size:13px;padding:8px 0;">No new notifications</div>';
+
+      const actHtml = activity.length
+        ? activity.map(a => `<div class="ac-act-row">
+            <span class="ac-act-event">${esc(a.event.replace(/_/g,' '))}</span>
+            <span class="ac-act-time">${new Date(a.created_at).toLocaleDateString()}</span>
+          </div>`).join('')
+        : '<div style="color:var(--mut);font-size:13px;padding:8px 0;">No recent activity</div>';
+
+      const profileAge = profile.created_at
+        ? Math.floor((Date.now() - new Date(profile.created_at)) / (1000*60*60*24*30)) + ' months'
+        : '';
+
       content.innerHTML = `
         <div class="ac-profile">
-          <img src="${esc(avatarUrl)}" class="ac-avatar" style="object-fit:cover;" alt="${esc(fullName)}" />
-          <div>
-            <div class="ac-pname">${esc(fullName)}</div>
-            <div class="ac-pemail">${esc(user.email||'')} · @${esc(username)}</div>
+          <div class="ac-profile-header">
+            <img src="${esc(avatarUrl)}" class="ac-avatar" style="object-fit:cover;" alt="${esc(fullName)}" />
+            <div class="ac-profile-info">
+              <div class="ac-pname">${esc(fullName)}</div>
+              <div class="ac-pemail">@${esc(username)} · ${esc(user.email||'')}</div>
+              ${profile.bio ? `<div class="ac-bio">${esc(profile.bio)}</div>` : ''}
+              <div class="ac-stats-row">
+                <span>Searches: ${profile.search_count||0}</span>
+                ${profileAge ? `<span>Member: ${profileAge}</span>` : ''}
+                ${profile.profile_complete ? '<span class="ac-complete-badge">✓ Complete</span>' : '<span class="ac-incomplete-badge">⚠ Profile incomplete</span>'}
+              </div>
+            </div>
           </div>
+          <div class="ac-badges-row">${badgeHtml}</div>
           <button class="ac-sec-btn" id="editProfileBtn">✏️ Edit your 360ID</button>
           <p class="ac-msg" id="profMsg"></p>
+
+          <!-- Tab bar -->
+          <div class="ac-profile-tabs">
+            <button class="ac-ptab active" data-tab="security">Security</button>
+            <button class="ac-ptab" data-tab="notifications">Notifications ${unread ? `<span class="ac-notif-badge">${unread}</span>` : ''}</button>
+            <button class="ac-ptab" data-tab="activity">Activity</button>
+            <button class="ac-ptab" data-tab="privacy">Privacy</button>
+            <button class="ac-ptab" data-tab="data">Data</button>
+          </div>
+
+          <!-- Tab panels -->
+          <div id="ptab-security" class="ac-ptab-panel">
           <div class="ac-field" style="margin-top:18px;text-align:left;">
             <label>Phone Number</label>
             <input id="phoneInput" type="tel" placeholder="+1 555 123 4567" />
@@ -968,18 +1341,126 @@
           </div>
           <button class="ac-sec-btn" id="verifyPhoneOtp" style="display:none;">Verify</button>
           <p class="ac-msg" id="phoneMsg"></p>
-          <button class="ac-sec-btn" onclick="window.location.href='/';">← Back to 360</button>
-          <button class="ac-sec-btn ac-signout-btn" id="pgSignOut">Sign Out</button>
+          <div class="ac-security-row">
+            <div>
+              <div class="ac-security-label">Two-Factor Authentication</div>
+              <div class="ac-security-sub" id="mfaStatusLabel">Checking…</div>
+            </div>
+            <label class="bob-toggle-row" style="margin:0;">
+              <input type="checkbox" id="mfaToggle" style="width:18px;height:18px;" disabled />
+            </label>
+          </div>
+          <div id="mfaEnrollBody" style="display:none;margin-top:14px;"></div>
+          <p class="ac-msg" id="mfaMsg"></p>
+          <div class="ac-security-row">
+            <div>
+              <div class="ac-security-label">Change Password</div>
+              <div class="ac-security-sub">Update your account password</div>
+            </div>
+            <button class="ac-sec-btn" id="changePassBtn" style="margin:0;">Change</button>
+          </div>
+          <div id="changePassBody" style="display:none;margin-top:10px;">
+            <div class="ac-field"><label>New password</label><input id="newPassInput" type="password" placeholder="Min 6 characters" autocomplete="new-password"/></div>
+            <div class="ac-field"><label>Confirm new password</label><input id="newPassConfirm" type="password" placeholder="Repeat password" autocomplete="new-password"/></div>
+            <p class="ac-msg" id="changePassMsg"></p>
+            <button class="ac-sec-btn" id="changePassSave">Save new password</button>
+          </div>
+          <div class="ac-security-row" style="border-bottom:none;">
+            <div>
+              <div class="ac-security-label">Sign out everywhere</div>
+              <div class="ac-security-sub">Signs out all devices and sessions</div>
+            </div>
+            <button class="ac-sec-btn" id="signOutAllBtn" style="margin:0;">Sign out all</button>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;">
+            <button class="ac-sec-btn" onclick="window.location.href='/';">← Back to 360</button>
+            <button class="ac-sec-btn ac-signout-btn" id="pgSignOut">Sign Out</button>
+          </div>
+          </div>
+
+          <!-- Notifications tab -->
+          <div id="ptab-notifications" class="ac-ptab-panel" style="display:none;">
+            <div class="ac-tab-section-title">Unread notifications</div>
+            <div id="notif-list">${notifHtml}</div>
+            ${notifs.length ? '<button class="ac-sec-btn" id="markAllReadBtn">Mark all as read</button>' : ''}
+          </div>
+
+          <!-- Activity tab -->
+          <div id="ptab-activity" class="ac-ptab-panel" style="display:none;">
+            <div class="ac-tab-section-title">Recent account activity</div>
+            <div id="activity-list">${actHtml}</div>
+            <div class="ac-tab-section-title" style="margin-top:18px;">Saved searches</div>
+            <div id="saved-searches-list"><span style="color:var(--mut);font-size:13px;">Loading…</span></div>
+            <div class="ac-tab-section-title" style="margin-top:18px;">Search history</div>
+            <div id="search-history-list"><span style="color:var(--mut);font-size:13px;">Loading…</span></div>
+            <button class="ac-sec-btn" id="clearHistoryBtn" style="margin-top:10px;">Clear search history</button>
+          </div>
+
+          <!-- Privacy tab -->
+          <div id="ptab-privacy" class="ac-ptab-panel" style="display:none;">
+            <div class="ac-tab-section-title">Profile visibility</div>
+            <div class="ac-security-row">
+              <div><div class="ac-security-label">Public profile</div><div class="ac-security-sub">Others can find and view your profile</div></div>
+              <label class="bob-toggle-row" style="margin:0;"><input type="checkbox" id="privPublic" style="width:18px;height:18px;" ${profile.profile_public!==false?'checked':''}/></label>
+            </div>
+            <div class="ac-security-row">
+              <div><div class="ac-security-label">Allow follows</div><div class="ac-security-sub">Others can follow your account</div></div>
+              <label class="bob-toggle-row" style="margin:0;"><input type="checkbox" id="privFollow" style="width:18px;height:18px;" ${profile.allow_follow!==false?'checked':''}/></label>
+            </div>
+            <div class="ac-security-row" style="border-bottom:none;">
+              <div><div class="ac-security-label">Show search history</div><div class="ac-security-sub">Allow 360 to use your history to improve results</div></div>
+              <label class="bob-toggle-row" style="margin:0;"><input type="checkbox" id="privHistory" style="width:18px;height:18px;" ${profile.show_search_history?'checked':''}/></label>
+            </div>
+            <button class="ac-sec-btn" id="savePrivacyBtn" style="margin-top:14px;">Save privacy settings</button>
+            <p class="ac-msg" id="privacyMsg"></p>
+            <div class="ac-tab-section-title" style="margin-top:18px;">Blocked users</div>
+            <div id="blocked-list"><span style="color:var(--mut);font-size:13px;">Loading…</span></div>
+          </div>
+
+          <!-- Data tab -->
+          <div id="ptab-data" class="ac-ptab-panel" style="display:none;">
+            <div class="ac-tab-section-title">Your data</div>
+            <div class="ac-security-row">
+              <div><div class="ac-security-label">Export your data</div><div class="ac-security-sub">Download your profile, search history, and activity as JSON</div></div>
+              <button class="ac-sec-btn" id="exportDataBtn" style="margin:0;">Export</button>
+            </div>
+            <div class="ac-tab-section-title" style="margin-top:18px;">Referrals</div>
+            <div id="referral-section"><span style="color:var(--mut);font-size:13px;">Loading…</span></div>
+            <div class="ac-tab-section-title ac-danger-section" style="margin-top:24px;">Danger zone</div>
+            <div class="ac-security-row ac-danger-row" style="border-bottom:none;">
+              <div><div class="ac-security-label" style="color:#ef4444;">Delete account</div><div class="ac-security-sub">Permanently delete your 360 account and all data. This cannot be undone.</div></div>
+              <button class="ac-sec-btn ac-delete-btn" id="deleteAccountBtn" style="margin:0;">Delete</button>
+            </div>
+          </div>
+
         </div>
       `;
       document.getElementById('editProfileBtn').onclick = ()=>renderCompleteProfile(user, profile, true);
+      initMfaSection();
+
+      // Tab switching
+      document.querySelectorAll('.ac-ptab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.ac-ptab').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.ac-ptab-panel').forEach(p => p.style.display='none');
+          btn.classList.add('active');
+          const panel = document.getElementById('ptab-' + btn.dataset.tab);
+          if(panel) panel.style.display = '';
+          if(btn.dataset.tab === 'activity')  loadActivityTab(user);
+          if(btn.dataset.tab === 'privacy')   loadPrivacyTab(user);
+          if(btn.dataset.tab === 'data')      loadDataTab(user);
+        });
+      });
+
+      // Sign out
       document.getElementById('pgSignOut').onclick = async()=>{
         const b=document.getElementById('pgSignOut'); b.textContent='Signing out…'; b.disabled=true;
         await sb.auth.signOut();
-        // Clear any saved redirect target then reload — the page will show sign-in
         sessionStorage.removeItem('360_auth_redirect');
         location.href = '/';
       };
+
+      // Phone OTP
       const sendBtn=document.getElementById('sendPhoneOtp'), verifyBtn=document.getElementById('verifyPhoneOtp');
       const phoneInput=document.getElementById('phoneInput'), otpField=document.getElementById('otpField');
       const otpInput=document.getElementById('otpInput'), phoneMsg=document.getElementById('phoneMsg');
@@ -994,6 +1475,244 @@
         if(error){ setMsg(phoneMsg,error.message,'err'); return; }
         setMsg(phoneMsg,'Phone verified! ✓','ok'); verifyBtn.style.display='none';
       };
+
+      // Change password
+      document.getElementById('changePassBtn').onclick = ()=>{
+        const b = document.getElementById('changePassBody');
+        b.style.display = b.style.display==='none' ? '' : 'none';
+      };
+      document.getElementById('changePassSave').onclick = async()=>{
+        const np = document.getElementById('newPassInput').value;
+        const nc = document.getElementById('newPassConfirm').value;
+        const msg = document.getElementById('changePassMsg');
+        if(np.length < 6){ setMsg(msg,'Password must be at least 6 characters.','err'); return; }
+        if(np !== nc){ setMsg(msg,'Passwords do not match.','err'); return; }
+        const{error} = await sb.auth.updateUser({password:np});
+        if(error){ setMsg(msg,error.message,'err'); return; }
+        setMsg(msg,'Password updated!','ok');
+        document.getElementById('changePassBody').style.display='none';
+      };
+
+      // Sign out all sessions
+      document.getElementById('signOutAllBtn').onclick = async()=>{
+        if(!await acConfirm('Sign out of all devices?', 'You will be signed out everywhere.', 'Sign out all', true)) return;
+        await sb.auth.signOut({scope:'global'});
+        sessionStorage.removeItem('360_auth_redirect');
+        location.href='/';
+      };
+
+      // Notifications — mark all read
+      const markAllBtn = document.getElementById('markAllReadBtn');
+      if(markAllBtn) markAllBtn.onclick = async()=>{
+        await sb.from('notifications').update({read:true}).eq('user_id',user.id).eq('read',false);
+        document.getElementById('notif-list').innerHTML='<div style="color:var(--mut);font-size:13px;padding:8px 0;">No new notifications</div>';
+        markAllBtn.style.display='none';
+      };
+      document.querySelectorAll('.ac-notif-row').forEach(row=>{
+        row.style.cursor='pointer';
+        row.addEventListener('click',async()=>{
+          await sb.from('notifications').update({read:true}).eq('id',row.dataset.id);
+          row.style.opacity='0.5';
+        });
+      });
+
+      // Privacy toggles save
+      const savePrivBtn = document.getElementById('savePrivacyBtn');
+      if(savePrivBtn) savePrivBtn.onclick = async()=>{
+        const {error} = await sb.from('profiles').update({
+          profile_public:      document.getElementById('privPublic').checked,
+          allow_follow:        document.getElementById('privFollow').checked,
+          show_search_history: document.getElementById('privHistory').checked,
+        }).eq('id',user.id);
+        const msg = document.getElementById('privacyMsg');
+        if(error){ setMsg(msg,error.message,'err'); } else { setMsg(msg,'Privacy settings saved.','ok'); }
+      };
+
+      // Export data
+      document.getElementById('exportDataBtn').onclick = async()=>{
+        const [pRes, hRes, aRes] = await Promise.all([
+          sb.from('profiles').select('*').eq('id',user.id).single(),
+          sb.from('search_history').select('*').eq('user_id',user.id).limit(500),
+          sb.from('account_activity').select('*').eq('user_id',user.id).limit(500),
+        ]);
+        const blob = new Blob([JSON.stringify({
+          profile:        pRes.data,
+          search_history: hRes.data,
+          activity:       aRes.data,
+          exported_at:    new Date().toISOString(),
+        },null,2)], {type:'application/json'});
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = '360-account-data.json';
+        a.click();
+      };
+
+      // Delete account
+      document.getElementById('deleteAccountBtn').onclick = async()=>{
+        const conf = await acPrompt('Delete account permanently?', 'This cannot be undone. Type DELETE to confirm.', 'DELETE');
+        if(conf !== 'DELETE') return;
+        const {error} = await sb.from('profiles').update({account_deleted:true, account_deleted_at:new Date().toISOString()}).eq('id',user.id);
+        if(error){ await acConfirm('Could not delete account', error.message, 'OK', false); return; }
+        await sb.auth.signOut();
+        location.href='/';
+      };
+    }
+
+    async function loadActivityTab(user){
+      // Saved searches
+      const {data:saved} = await sb.from('saved_searches').select('*').eq('user_id',user.id).order('created_at',{ascending:false});
+      const savedEl = document.getElementById('saved-searches-list');
+      if(savedEl) savedEl.innerHTML = saved?.length
+        ? saved.map(s=>`<div class="ac-act-row"><span class="ac-act-event">${esc(s.query)}</span><button class="ac-sec-btn" style="padding:3px 8px;font-size:11px;margin:0;" data-sid="${s.id}">Remove</button></div>`).join('')
+        : '<span style="color:var(--mut);font-size:13px;">No saved searches</span>';
+      savedEl?.querySelectorAll('[data-sid]').forEach(btn=>{
+        btn.addEventListener('click',async()=>{
+          await sb.from('saved_searches').delete().eq('id',btn.dataset.sid);
+          btn.closest('.ac-act-row').remove();
+        });
+      });
+
+      // Search history
+      const {data:hist} = await sb.from('search_history').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(30);
+      const histEl = document.getElementById('search-history-list');
+      if(histEl) histEl.innerHTML = hist?.length
+        ? hist.map(h=>`<div class="ac-act-row"><span class="ac-act-event">${esc(h.query)}</span><span class="ac-act-time">${new Date(h.created_at).toLocaleDateString()}</span></div>`).join('')
+        : '<span style="color:var(--mut);font-size:13px;">No search history</span>';
+
+      const clearBtn = document.getElementById('clearHistoryBtn');
+      if(clearBtn) clearBtn.onclick = async()=>{
+        if(!await acConfirm('Clear all search history?', '', 'Clear', true)) return;
+        await sb.from('search_history').delete().eq('user_id',user.id);
+        if(histEl) histEl.innerHTML='<span style="color:var(--mut);font-size:13px;">Cleared.</span>';
+      };
+    }
+
+    async function loadPrivacyTab(user){
+      const {data:blocked} = await sb.from('blocked_users')
+        .select('blocked_id, profiles!blocked_id(username,avatar_url)')
+        .eq('blocker_id',user.id);
+      const el = document.getElementById('blocked-list');
+      if(!el) return;
+      el.innerHTML = blocked?.length
+        ? blocked.map(b=>`<div class="ac-act-row">
+            <span class="ac-act-event">@${esc(b.profiles?.username||b.blocked_id)}</span>
+            <button class="ac-sec-btn" style="padding:3px 8px;font-size:11px;margin:0;" data-bid="${b.blocked_id}">Unblock</button>
+          </div>`).join('')
+        : '<span style="color:var(--mut);font-size:13px;">No blocked users</span>';
+      el.querySelectorAll('[data-bid]').forEach(btn=>{
+        btn.addEventListener('click',async()=>{
+          await sb.from('blocked_users').delete().eq('blocker_id',user.id).eq('blocked_id',btn.dataset.bid);
+          btn.closest('.ac-act-row').remove();
+        });
+      });
+    }
+
+    async function loadDataTab(user){
+      // Referral code
+      let {data:ref} = await sb.from('referrals').select('*').eq('referrer_id',user.id).limit(1).maybeSingle();
+      if(!ref){
+        const {data:newRef} = await sb.from('referrals').insert({referrer_id:user.id}).select().single();
+        ref = newRef;
+      }
+      const refEl = document.getElementById('referral-section');
+      if(refEl && ref) refEl.innerHTML=`
+        <div class="ac-act-row" style="align-items:center;">
+          <div>
+            <div class="ac-security-label">Your referral code</div>
+            <div class="ac-security-sub">Share this with friends to invite them to 360</div>
+          </div>
+        </div>
+        <div class="copy-field" style="background:var(--bg);border:1px solid var(--br);border-radius:7px;padding:8px 12px;display:flex;align-items:center;gap:8px;margin-top:6px;">
+          <code id="ref-code" style="font-family:monospace;font-size:14px;font-weight:700;flex:1;">${esc(ref.code)}</code>
+          <button class="ac-sec-btn" style="margin:0;padding:5px 12px;" onclick="navigator.clipboard.writeText('${esc(ref.code)}').then(()=>{this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1500)})">Copy</button>
+        </div>
+        <div class="ac-security-sub" style="margin-top:6px;">${ref.used ? '✓ Used by someone' : 'Not yet used'}</div>
+      `;
+    }
+
+    /* ─── Two-Factor Authentication (TOTP via Supabase MFA) ─── */
+    async function initMfaSection(){
+      const toggle = document.getElementById('mfaToggle');
+      const statusLabel = document.getElementById('mfaStatusLabel');
+      const enrollBody = document.getElementById('mfaEnrollBody');
+      const mfaMsg = document.getElementById('mfaMsg');
+      if(!toggle) return;
+
+      async function refreshFactors(){
+        const { data, error } = await sb.auth.mfa.listFactors();
+        if(error){ setMsg(mfaMsg, error.message, 'err'); toggle.disabled = true; return null; }
+        return (data?.totp || []).find(f => f.status === 'verified') || null;
+      }
+
+      let activeFactor = await refreshFactors();
+      toggle.disabled = false;
+      toggle.checked = !!activeFactor;
+      statusLabel.textContent = activeFactor ? 'Enabled — your account requires a code at sign-in.' : 'Disabled — add an authenticator app for extra security.';
+
+      toggle.onchange = async () => {
+        setMsg(mfaMsg, '', '');
+        if(toggle.checked && !activeFactor){
+          toggle.checked = false; // stays off until enrollment is confirmed
+          toggle.disabled = true;
+          const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp' });
+          toggle.disabled = false;
+          if(error){ setMsg(mfaMsg, error.message, 'err'); return; }
+          renderEnroll(data);
+        } else if(!toggle.checked && activeFactor){
+          toggle.checked = true; // stays on until user confirms
+          const factorId = activeFactor.id;
+          if(!await acConfirm('Turn off two-factor authentication?', 'Your account will be less secure without 2FA.', 'Turn off', true)) { toggle.checked = true; return; }
+          toggle.disabled = true;
+          const { error } = await sb.auth.mfa.unenroll({ factorId });
+          toggle.disabled = false;
+          if(error){ setMsg(mfaMsg, error.message, 'err'); toggle.checked = true; return; }
+          activeFactor = null;
+          toggle.checked = false;
+          statusLabel.textContent = 'Disabled — add an authenticator app for extra security.';
+          setMsg(mfaMsg, 'Two-factor authentication turned off.', 'ok');
+        }
+      };
+
+      function renderEnroll(factor){
+        enrollBody.style.display = 'block';
+        enrollBody.innerHTML = `
+          <p style="font-size:12px;color:var(--mut);margin-bottom:8px;">Scan this QR code with an authenticator app (Google Authenticator, Authy, 1Password, etc.), then enter the 6-digit code it shows.</p>
+          <img src="${factor.totp.qr_code}" alt="2FA QR code" style="width:160px;height:160px;border-radius:10px;background:#fff;padding:6px;" />
+          <div class="ac-field" style="margin-top:10px;">
+            <label>Can't scan? Enter this key manually</label>
+            <input type="text" readonly value="${esc(factor.totp.secret)}" onclick="this.select()" />
+          </div>
+          <div class="ac-field">
+            <label>6-digit code</label>
+            <input id="mfaCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456" />
+          </div>
+          <button class="ac-sec-btn" id="mfaConfirmBtn">Confirm & Enable</button>
+          <button class="ac-sec-btn" id="mfaCancelBtn" style="background:transparent;">Cancel</button>
+        `;
+        document.getElementById('mfaCancelBtn').onclick = async () => {
+          await sb.auth.mfa.unenroll({ factorId: factor.id }); // discard the unconfirmed factor
+          enrollBody.style.display = 'none';
+          enrollBody.innerHTML = '';
+          setMsg(mfaMsg, '', '');
+        };
+        document.getElementById('mfaConfirmBtn').onclick = async () => {
+          const code = document.getElementById('mfaCode').value.trim();
+          if(!code){ setMsg(mfaMsg, 'Enter the code from your authenticator app.', 'err'); return; }
+          const btn = document.getElementById('mfaConfirmBtn');
+          btn.disabled = true; btn.textContent = 'Verifying…';
+          const { data: challenge, error: chErr } = await sb.auth.mfa.challenge({ factorId: factor.id });
+          if(chErr){ setMsg(mfaMsg, chErr.message, 'err'); btn.disabled=false; btn.textContent='Confirm & Enable'; return; }
+          const { error: verErr } = await sb.auth.mfa.verify({ factorId: factor.id, challengeId: challenge.id, code });
+          btn.disabled = false; btn.textContent = 'Confirm & Enable';
+          if(verErr){ setMsg(mfaMsg, verErr.message, 'err'); return; }
+          activeFactor = factor;
+          toggle.checked = true;
+          statusLabel.textContent = 'Enabled — your account requires a code at sign-in.';
+          enrollBody.style.display = 'none';
+          enrollBody.innerHTML = '';
+          setMsg(mfaMsg, 'Two-factor authentication enabled!', 'ok');
+        };
+      }
     }
 
     function showLogout(){
@@ -1012,14 +1731,16 @@
     (async()=>{
       if(isLogout){ showLogout(); return; }
 
-      // Handle email confirmation tokens in the URL hash (#access_token=…&type=signup)
-      if(location.hash.includes('access_token') || location.hash.includes('type=signup')){
-        // Supabase JS picks these up automatically; give it a tick then re-check session
-        await new Promise(r=>setTimeout(r,300));
-      }
-
-      const { data:{session} } = await sb.auth.getSession();
+      // authReady resolves once Supabase has validated the session and attached the JWT.
+      // Using this instead of getSession() eliminates the race condition where subsequent
+      // .from() calls run before the client has set its internal auth state.
+      const session = await authReady;
       if(session){
+        const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+        if(aal && aal.nextLevel === 'aal2' && aal.nextLevel !== aal.currentLevel){
+          renderMfaChallenge();
+          return;
+        }
         if(_signInBtn)  _signInBtn.style.display='none';
         if(_signUpBtn)  _signUpBtn.style.display='none';
         if(_signOutBtn) _signOutBtn.style.display='inline-block';
@@ -1043,6 +1764,7 @@
         if(_signUpBtn)  _signUpBtn.style.display='inline-block';
         if(_signOutBtn) _signOutBtn.style.display='none';
         if(param==='signup') renderSignUp();
+        else if(param==='forgot') renderForgotPassword();
         else renderSignIn();
       }
 
@@ -1057,5 +1779,55 @@
       });
     })();
   </script>
+  <script src="/assets/js/emoji.js" defer></script>
+  <div class="ac-modal-overlay" id="ac-modal-overlay">
+    <div class="ac-modal" id="ac-modal">
+      <h3 id="ac-modal-title"></h3>
+      <p id="ac-modal-body" style="display:none;"></p>
+      <input id="ac-modal-input" style="display:none;" type="text"/>
+      <div class="ac-modal-btns">
+        <button class="am-cancel" id="ac-modal-cancel">Cancel</button>
+        <button class="am-ok" id="ac-modal-ok">Confirm</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function(){
+      const overlay   = document.getElementById('ac-modal-overlay');
+      const titleEl   = document.getElementById('ac-modal-title');
+      const bodyEl    = document.getElementById('ac-modal-body');
+      const inputEl   = document.getElementById('ac-modal-input');
+      const okBtn     = document.getElementById('ac-modal-ok');
+      const cancelBtn = document.getElementById('ac-modal-cancel');
+      let _resolve = null;
+
+      function closeModal(val){ overlay.classList.remove('show'); if(_resolve){ _resolve(val); _resolve=null; } }
+      okBtn.addEventListener('click', () => closeModal(inputEl.style.display==='none' ? true : inputEl.value));
+      cancelBtn.addEventListener('click', () => closeModal(null));
+      overlay.addEventListener('click', e => { if(e.target===overlay) closeModal(null); });
+      inputEl.addEventListener('keydown', e => { if(e.key==='Enter') closeModal(inputEl.value); if(e.key==='Escape') closeModal(null); });
+
+      window.acConfirm = function(title, body, okLabel, danger){
+        titleEl.textContent = title;
+        bodyEl.textContent = body || ''; bodyEl.style.display = body ? '' : 'none';
+        inputEl.style.display = 'none';
+        okBtn.textContent = okLabel || 'Confirm';
+        okBtn.className = danger ? 'am-danger' : 'am-ok';
+        overlay.classList.add('show');
+        return new Promise(res => { _resolve = res; });
+      };
+      window.acPrompt = function(title, body, placeholder){
+        titleEl.textContent = title;
+        bodyEl.textContent = body || ''; bodyEl.style.display = body ? '' : 'none';
+        inputEl.value = ''; inputEl.placeholder = placeholder || '';
+        inputEl.style.display = '';
+        okBtn.textContent = 'Confirm'; okBtn.className = 'am-danger';
+        overlay.classList.add('show');
+        setTimeout(() => inputEl.focus(), 50);
+        return new Promise(res => { _resolve = res; });
+      };
+    })();
+  </script>
+<script src="/assets/js/mobile-nav.js" defer></script>
 </body>
 </html>

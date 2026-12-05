@@ -1,19 +1,20 @@
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>360 Docs</title>
-  <link rel="icon" type="image/png" href="/favicon-32x32.png" />
-  <link rel="manifest" href="/manifest.json" />
-  <meta name="theme-color" content="#3b82f6" />
-  <link rel="stylesheet" href="/assets/css/main.css" />
-  <link rel="stylesheet" href="/assets/css/wide.css" />
-  <link rel="stylesheet" href="/assets/css/responsive.css" />
-  <link rel="stylesheet" href="/assets/css/cursor.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <style>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>360 Docs</title>
+<link href="/favicon-32x32.png" rel="icon" type="image/png"/>
+<link href="/manifest.json" rel="manifest"/>
+<meta content="#3b82f6" name="theme-color"/>
+<link href="/assets/css/main.css" rel="stylesheet"/>
+<link href="/assets/css/wide.css" rel="stylesheet"/>
+<link href="/assets/css/gallium.css" rel="stylesheet"/>
+<link href="/assets/css/responsive.css" rel="stylesheet"/>
+<link href="/assets/css/cursor.css" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
@@ -290,29 +291,28 @@
     .docs-modal-overlay {
       position: fixed;
       inset: 0;
-      background: var(--docs-page-bg);
+      background: rgba(15,23,42,.55);
+      backdrop-filter: blur(6px);
       display: flex;
-      flex-direction: column;
+      align-items: center;
+      justify-content: center;
       opacity: 0;
-      visibility: hidden;
       pointer-events: none;
-      transition: opacity .15s;
+      transition: opacity .2s;
       z-index: 80;
     }
     .docs-modal-overlay.open {
       opacity: 1;
-      visibility: visible;
       pointer-events: all;
     }
 
     .docs-modal {
       width: 100%;
-      height: 100%;
-      max-width: none;
-      max-height: none;
+      max-width: 1100px;
+      max-height: 94vh;
       background: var(--docs-page-bg);
-      border-radius: 0;
-      border: none;
+      border-radius: 18px;
+      border: 1px solid var(--docs-border);
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -407,27 +407,10 @@
       padding: 32px 40px;
       min-height: 600px;
       position: relative;
-      outline: 2px solid transparent;
-      outline-offset: 2px;
-      transition: outline-color .2s;
     }
     body.dark .docs-page {
       background: #020617;
       box-shadow: 0 0 0 1px rgba(148,163,184,.35), 0 18px 40px rgba(15,23,42,.6);
-    }
-
-    .docs-page-editor-badge {
-      position: absolute;
-      top: -11px;
-      left: 16px;
-      font-size: 11px;
-      font-weight: 600;
-      color: #fff;
-      padding: 3px 10px;
-      border-radius: 999px;
-      box-shadow: 0 2px 6px rgba(15,23,42,.25);
-      white-space: nowrap;
-      pointer-events: none;
     }
 
     .docs-page-number {
@@ -637,6 +620,10 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+    .docs-confirm { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px); background: #1e293b; color: #f1f5f9; border: 1px solid rgba(255,255,255,.12); border-radius: 12px; padding: 11px 16px; display: flex; align-items: center; gap: 10px; font-size: 13px; z-index: 101; opacity: 0; pointer-events: none; transition: .22s; white-space: nowrap; }
+    .docs-confirm.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+    .docs-confirm .dc-ok { background: #3b82f6; color: #fff; border: none; border-radius: 8px; padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; }
+    .docs-confirm .dc-cancel { background: rgba(255,255,255,.1); color: #f1f5f9; border: none; border-radius: 8px; padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; }
 
     @media (max-width: 1000px) {
       .docs-sidebar {
@@ -646,7 +633,17 @@
         padding: 16px;
       }
       .docs-rightbar {
-        display: none;
+        position: fixed;
+        top: 0; right: 0; bottom: 0;
+        width: 280px;
+        max-width: 85vw;
+        z-index: 200;
+        transform: translateX(100%);
+        transition: transform .22s ease;
+        box-shadow: -12px 0 30px rgba(0,0,0,.35);
+      }
+      .docs-rightbar.open {
+        transform: translateX(0);
       }
       .docs-modal-body {
         flex-direction: column;
@@ -656,162 +653,152 @@
       }
     }
   </style>
+<meta content="360 Docs is part of 360 Digital. Explore its features and use it online through the 360 platform." name="description"/><meta content="index, follow" name="robots"/><meta content="website" property="og:type"/><meta content="360 Docs" property="og:title"/><meta content="360 Docs is part of 360 Digital. Explore its features and use it online through the 360 platform." property="og:description"/><meta content="https://360-search.com/apps/360Docs.html" property="og:url"/><meta content="360" property="og:site_name"/><meta content="summary" name="twitter:card"/><meta content="360 Docs" name="twitter:title"/><meta content="360 Docs is part of 360 Digital. Explore its features and use it online through the 360 platform." name="twitter:description"/><link href="https://360-search.com/apps/360Docs.html" rel="canonical"/><link rel="stylesheet" href="/assets/css/mobile-nav.css">
 </head>
-<body class="dark">
-  <div class="cursor-dot"></div>
-  <div class="cursor-trail"></div>
-  <div class="cursor-crosshair"></div>
-  <div class="cursor-blob"></div>
-
-  <div class="auth-top-right">
-    <button id="signInBtn"  class="auth-btn">Sign In</button>
-    <button id="signUpBtn"  class="auth-btn">Sign Up</button>
-    <button id="signOutBtn" class="auth-btn" style="display:none;">Sign Out</button>
-  </div>
-
-  <div class="docs-root">
-    <header class="docs-topbar">
-      <div class="docs-topbar-left">
-        <button class="docs-pill-btn" onclick="window.location.href='/apps'">← Apps</button>
-        <div class="docs-logo">
-          <span class="docs-logo-main">360</span>
-          <span>|</span>
-          <span class="docs-logo-main">Docs</span>
-          <span class="docs-logo-sub">collaborative documents</span>
-        </div>
-      </div>
-
-      <div class="docs-topbar-center">
-        <div class="docs-search">
-          <input id="docsSearch" type="text" placeholder="Search your docs…" autocomplete="off" />
-          <button id="docsSearchBtn">🔍</button>
-        </div>
-      </div>
-
-      <div class="docs-topbar-right">
-        <button class="docs-btn-primary" id="newDocBtn">
-          <span>＋</span> New doc
+<body>
+<div class="cursor-dot"></div>
+<div class="cursor-trail"></div>
+<div class="cursor-crosshair"></div>
+<div class="cursor-blob"></div>
+<div class="docs-root">
+<header class="docs-topbar">
+<div class="docs-topbar-left">
+<button class="docs-pill-btn" onclick="window.location.href='apps.html'">← Apps</button>
+<div class="docs-logo">
+<span class="docs-logo-main">360</span>
+<span>|</span>
+<span class="docs-logo-main">Docs</span>
+<span class="docs-logo-sub">collaborative documents</span>
+</div>
+</div>
+<div class="docs-topbar-center">
+<div class="docs-search">
+<input autocomplete="off" id="docsSearch" placeholder="Search your docs…" type="text"/>
+<button id="docsSearchBtn">🔍</button>
+</div>
+</div>
+<div class="docs-topbar-right">
+<button class="auth-btn" id="signInBtn">Sign In</button>
+<button class="auth-btn" id="signUpBtn">Sign Up</button>
+<button class="auth-btn" id="signOutBtn" style="display:none;">Sign Out</button>
+<button class="docs-btn-primary" id="newDocBtn">
+<span>＋</span> New doc
         </button>
-      </div>
-    </header>
-
-    <div class="docs-body">
-      <aside class="docs-sidebar">
-        <div class="docs-sidebar-section-label">Documents</div>
-        <div class="docs-nav-item active" data-view="all">
-          <span class="icon">📄</span>
-          <span>All docs</span>
-        </div>
-        <div class="docs-nav-item" data-view="shared">
-          <span class="icon">🤝</span>
-          <span>Shared with you</span>
-        </div>
-        <div class="docs-nav-item" data-view="owned">
-          <span class="icon">👤</span>
-          <span>Owned by you</span>
-        </div>
-        <div class="docs-nav-item" data-view="recent">
-          <span class="icon">🕒</span>
-          <span>Recently opened</span>
-        </div>
-
-        <div class="docs-sidebar-section-label" style="margin-top:10px;">Other</div>
-        <div class="docs-nav-item" data-view="trash">
-          <span class="icon">🗑️</span>
-          <span>Trash (future)</span>
-        </div>
-      </aside>
-
-      <main class="docs-main">
-        <div class="docs-main-header">
-          <div>
-            <div class="docs-main-title">Your documents</div>
-            <div class="docs-main-sub" id="docsCountLabel">Loading…</div>
-          </div>
-        </div>
-
-        <div class="docs-grid" id="docsGrid">
-          <!-- cards injected here -->
-        </div>
-      </main>
-    </div>
-  </div>
-
-  <!-- Editor modal -->
-  <div class="docs-modal-overlay" id="docsModalOverlay">
-    <div class="docs-modal">
-      <div class="docs-modal-toolbar">
-        <div class="docs-modal-toolbar-left">
-          <button class="docs-pill-btn" id="closeModalBtn">← Back</button>
-          <input id="docTitleInput" class="docs-title-input" placeholder="Untitled document" maxlength="200" />
-          <span class="docs-status" id="docsStatus">Not saved.</span>
-        </div>
-        <div class="docs-modal-toolbar-right">
-          <div class="docs-presence" id="docsPresence">
-            <!-- presence avatars -->
-          </div>
-          <button class="docs-pill-btn" id="commentModeBtn">💬 Comments</button>
-          <button class="docs-pill-btn" id="shareBtn">🔗 Share</button>
-          <button class="docs-pill-btn primary" id="saveDocBtn">💾 Save</button>
-        </div>
-      </div>
-
-      <div class="docs-modal-body">
-        <div class="docs-pages-wrap">
-          <div class="docs-page-stack" id="docsPageStack">
-            <!-- pages injected -->
-          </div>
-        </div>
-
-        <aside class="docs-rightbar">
-          <div class="docs-right-section">
-            <h4>Sharing</h4>
-            <div class="docs-share-row">
-              <input id="shareEmailInput" type="email" placeholder="Add collaborator email" />
-              <button id="shareAddBtn">Add</button>
-            </div>
-            <div style="margin-top:4px;font-size:11px;">Link access:</div>
-            <div style="display:flex;gap:4px;margin-top:2px;flex-wrap:wrap;">
-              <div class="docs-share-pill" data-access="private">Private</div>
-              <div class="docs-share-pill" data-access="link-view">Anyone with link (view)</div>
-              <div class="docs-share-pill" data-access="link-edit">Anyone with link (edit)</div>
-            </div>
-            <div class="docs-share-row" style="margin-top:6px;">
-              <input id="shareLinkInput" type="text" readonly />
-              <button id="shareCopyBtn">Copy</button>
-            </div>
-          </div>
-
-          <div class="docs-right-section">
-            <h4>Comments</h4>
-            <div class="docs-comments-list" id="docsCommentsList"></div>
-            <div class="docs-comment-form">
-              <input id="docsCommentInput" type="text" placeholder="Add a comment…" maxlength="300" />
-              <button id="docsCommentSubmit">Post</button>
-            </div>
-          </div>
-
-          <div class="docs-right-section">
-            <h4>Versions</h4>
-            <div class="docs-versions-list" id="docsVersionsList">
-              <!-- version items -->
-            </div>
-          </div>
-        </aside>
-      </div>
-    </div>
-  </div>
-
-  <div class="docs-toast" id="docsToast"></div>
-
-  <audio id="clickSound" src="click-sound.mp3" preload="auto"></audio>
-  <script src="/assets/js/main.js"></script>
-  <script src="/assets/js/auth-fix.js"></script>
-  <script src="/assets/js/wide.js"></script>
-  <script src="/assets/js/cookie.js"></script>
-  <script src="/assets/js/cursor.js"></script>
-
-  <script>
+<div class="docs-avatar" id="docsAvatar" title="Account">?</div>
+</div>
+</header>
+<div class="docs-body">
+<aside class="docs-sidebar">
+<div class="docs-sidebar-section-label">Documents</div>
+<div class="docs-nav-item active" data-view="all">
+<span class="icon">📄</span>
+<span>All docs</span>
+</div>
+<div class="docs-nav-item" data-view="shared">
+<span class="icon">🤝</span>
+<span>Shared with you</span>
+</div>
+<div class="docs-nav-item" data-view="owned">
+<span class="icon">👤</span>
+<span>Owned by you</span>
+</div>
+<div class="docs-nav-item" data-view="recent">
+<span class="icon">🕒</span>
+<span>Recently opened</span>
+</div>
+<div class="docs-sidebar-section-label" style="margin-top:10px;">Other</div>
+<div class="docs-nav-item" data-view="trash">
+<span class="icon">🗑️</span>
+<span>Trash (future)</span>
+</div>
+</aside>
+<main class="docs-main">
+<div class="docs-main-header">
+<div>
+<div class="docs-main-title">Your documents</div>
+<div class="docs-main-sub" id="docsCountLabel">Loading…</div>
+</div>
+</div>
+<div class="docs-grid" id="docsGrid">
+<!-- cards injected here -->
+</div>
+</main>
+</div>
+</div>
+<!-- Editor modal -->
+<div class="docs-modal-overlay" id="docsModalOverlay">
+<div class="docs-modal">
+<div class="docs-modal-toolbar">
+<div class="docs-modal-toolbar-left">
+<button class="docs-pill-btn" id="closeModalBtn">← Back</button>
+<input class="docs-title-input" id="docTitleInput" maxlength="200" placeholder="Untitled document"/>
+<span class="docs-status" id="docsStatus">Not saved.</span>
+</div>
+<div class="docs-modal-toolbar-right">
+<div class="docs-presence" id="docsPresence">
+<!-- presence avatars -->
+</div>
+<button class="docs-pill-btn" id="commentModeBtn">💬 Comments</button>
+<button class="docs-pill-btn" id="shareBtn">🔗 Share</button>
+<button class="docs-pill-btn primary" id="saveDocBtn">💾 Save</button>
+</div>
+</div>
+<div class="docs-modal-body">
+<div class="docs-pages-wrap">
+<div class="docs-page-stack" id="docsPageStack">
+<!-- pages injected -->
+</div>
+</div>
+<aside class="docs-rightbar" id="docsRightbar">
+<button class="docs-pill-btn" id="rightbarCloseBtn" style="align-self:flex-end;">✕ Close</button>
+<div class="docs-right-section">
+<h4>Sharing</h4>
+<div class="docs-share-row">
+<input id="shareEmailInput" placeholder="Add collaborator email" type="email"/>
+<button id="shareAddBtn">Add</button>
+</div>
+<div style="margin-top:4px;font-size:11px;">Link access:</div>
+<div style="display:flex;gap:4px;margin-top:2px;flex-wrap:wrap;">
+<div class="docs-share-pill" data-access="private">Private</div>
+<div class="docs-share-pill" data-access="link-view">Anyone with link (view)</div>
+<div class="docs-share-pill" data-access="link-edit">Anyone with link (edit)</div>
+</div>
+<div class="docs-share-row" style="margin-top:6px;">
+<input id="shareLinkInput" readonly="" type="text"/>
+<button id="shareCopyBtn">Copy</button>
+</div>
+</div>
+<div class="docs-right-section">
+<h4>Comments</h4>
+<div class="docs-comments-list" id="docsCommentsList"></div>
+<div class="docs-comment-form">
+<input id="docsCommentInput" maxlength="300" placeholder="Add a comment…" type="text"/>
+<button id="docsCommentSubmit">Post</button>
+</div>
+</div>
+<div class="docs-right-section">
+<h4>Versions</h4>
+<div class="docs-versions-list" id="docsVersionsList">
+<!-- version items -->
+</div>
+</div>
+</aside>
+</div>
+</div>
+</div>
+<div class="docs-toast" id="docsToast"></div>
+<div class="docs-confirm" id="docs-confirm">
+  <span id="docs-confirm-msg">Restore this version?</span>
+  <button class="dc-ok" id="docs-confirm-ok">Restore</button>
+  <button class="dc-cancel" id="docs-confirm-cancel">Cancel</button>
+</div>
+<audio id="clickSound" preload="auto" src="click-sound.mp3"></audio>
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/wide.js"></script>
+<script src="/assets/js/gallium.js"></script>
+<script src="/assets/js/cookie.js"></script>
+<script src="/assets/js/cursor.js"></script>
+<script>
     // --- Supabase client (same project as others) ---
     const SUPABASE_URL  = 'https://wiswfpfsjiowtrdyqpxy.supabase.co';
     const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Indpc3dmcGZzamlvd3RyZHlxcHh5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjgzMzg4OTcsImV4cCI6MjA4MzkxNDg5N30.z_4FtM2c8UwgrRlafPYjolQuod4IoHQats95XHio1zM';
@@ -827,9 +814,8 @@
     let presenceChannel = null;
     let docChannel = null;
     let isCommentMode = false;
-    let pendingPageUpdates = {}; // pageIndex -> html queued while locally focused there
-    let myActivePage = null;
 
+    const docsAvatar = document.getElementById('docsAvatar');
     const docsGrid = document.getElementById('docsGrid');
     const docsCountLabel = document.getElementById('docsCountLabel');
     const docsToast = document.getElementById('docsToast');
@@ -847,17 +833,46 @@
     function showToast(msg, dur = 2600) {
       docsToast.textContent = msg;
       docsToast.classList.add('show');
-      clearTimeout(docsToast._t);
-      docsToast._t = setTimeout(() => docsToast.classList.remove('show'), dur);
+      setTimeout(() => docsToast.classList.remove('show'), dur);
+    }
+
+    let _docsConfirmResolve = null;
+    const _docsConfirmBar = document.getElementById('docs-confirm');
+    document.getElementById('docs-confirm-ok').addEventListener('click', () => { _docsConfirmBar.classList.remove('show'); if (_docsConfirmResolve) { _docsConfirmResolve(true); _docsConfirmResolve = null; } });
+    document.getElementById('docs-confirm-cancel').addEventListener('click', () => { _docsConfirmBar.classList.remove('show'); if (_docsConfirmResolve) { _docsConfirmResolve(false); _docsConfirmResolve = null; } });
+    function docsConfirm(msg, okLabel) {
+      document.getElementById('docs-confirm-msg').textContent = msg;
+      if (okLabel) document.getElementById('docs-confirm-ok').textContent = okLabel;
+      _docsConfirmBar.classList.add('show');
+      return new Promise(res => { _docsConfirmResolve = res; });
     }
 
     async function initAuth() {
       const { data: { session } } = await sb.auth.getSession();
       currentUser = session?.user ?? null;
+      updateAvatar();
     }
+
+    function updateAvatar() {
+      if (currentUser) {
+        const initials = (currentUser.email || 'U')[0].toUpperCase();
+        docsAvatar.textContent = initials;
+        docsAvatar.title = currentUser.email;
+      } else {
+        docsAvatar.textContent = '?';
+        docsAvatar.title = 'Not signed in';
+      }
+    }
+
+    docsAvatar.addEventListener('click', () => {
+      const popup = document.getElementById('auth-popup');
+      if (popup) popup.classList.remove('hidden');
+      else showToast('Sign in via 360 account popup.');
+    });
 
     sb.auth.onAuthStateChange((_e, session) => {
       currentUser = session?.user ?? null;
+      updateAvatar();
       fetchDocs();
     });
 
@@ -1013,19 +1028,7 @@
       content.innerHTML = html || '';
       content.addEventListener('input', () => {
         scheduleAutoSave();
-        broadcastPageChange(pageIndex);
-      });
-      content.addEventListener('focus', () => trackActivePage(pageIndex));
-      content.addEventListener('blur', () => {
-        // Apply any remote edit to this page that arrived while we were typing in it
-        if (pendingPageUpdates[pageIndex] != null) {
-          const html = pendingPageUpdates[pageIndex];
-          delete pendingPageUpdates[pageIndex];
-          if (content.innerHTML !== html) content.innerHTML = html;
-          const p = pages.find(p => p.index === pageIndex);
-          if (p) p.html = content.innerHTML;
-        }
-        if (myActivePage === pageIndex) trackActivePage(null);
+        broadcastChange();
       });
 
       toolbar.addEventListener('click', e => {
@@ -1042,7 +1045,7 @@
         content.focus();
         document.execCommand(cmd, false, val);
         scheduleAutoSave();
-        broadcastPageChange(pageIndex);
+        broadcastChange();
       });
 
       const pageNumber = document.createElement('div');
@@ -1064,13 +1067,10 @@
     }
 
     function addPage() {
-      const idx = pages.length;
-      pages.push({ index: idx, html: '' });
+      pages.push({ index: pages.length, html: '' });
       renderPages();
       scheduleAutoSave();
-      if (docChannel) {
-        docChannel.send({ type: 'broadcast', event: 'page-add', payload: { source: currentUser?.id, index: idx } });
-      }
+      broadcastChange();
     }
 
     function collectPagesFromDOM() {
@@ -1235,7 +1235,7 @@
           const id = item.dataset.versionId;
           const ver = versions.find(v => v.id === id);
           if (!ver) return;
-          if (!confirm('Restore this version?')) return;
+          if (!await docsConfirm('Restore this version?', 'Restore')) return;
           pages = ver.pages || [{ index: 0, html: '' }];
           renderPages();
           docTitleInput.value = ver.title || '';
@@ -1420,8 +1420,7 @@
             presenceChannel.track({
               user_id: currentUser?.id,
               email: currentUser?.email,
-              at: new Date().toISOString(),
-              activePage: myActivePage
+              at: new Date().toISOString()
             });
           }
         });
@@ -1429,36 +1428,13 @@
       docChannel = sb.channel(channelName);
 
       docChannel
-        // Only the one page that actually changed travels over the wire —
-        // not the whole document on every keystroke — and if the local user
-        // is mid-edit in that exact page, the update is queued rather than
-        // yanking their cursor; it's applied as soon as they blur out of it.
-        .on('broadcast', { event: 'page-change' }, payload => {
+        .on('broadcast', { event: 'doc-change' }, payload => {
           if (!currentDoc) return;
-          const { source, pageIndex, html } = payload?.payload || {};
-          if (source === currentUser?.id || pageIndex == null) return;
-          const p = pages.find(p => p.index === pageIndex);
-          if (p) p.html = html; else pages.push({ index: pageIndex, html });
-          const pageEl = docsPageStack.querySelector(`.docs-page[data-index="${pageIndex}"] .docs-page-content`);
-          if (!pageEl) return;
-          if (document.activeElement === pageEl) {
-            pendingPageUpdates[pageIndex] = html;
-          } else {
-            pageEl.innerHTML = html;
-          }
-        })
-        .on('broadcast', { event: 'page-add' }, payload => {
-          const { source, index } = payload?.payload || {};
-          if (source === currentUser?.id || index == null) return;
-          if (!pages.some(p => p.index === index)) {
-            pages.push({ index, html: '' });
+          if (payload?.payload?.source === currentUser?.id) return;
+          if (payload?.payload?.pages) {
+            pages = payload.payload.pages;
             renderPages();
           }
-        })
-        .on('broadcast', { event: 'title-change' }, payload => {
-          const { source, title } = payload?.payload || {};
-          if (source === currentUser?.id) return;
-          if (document.activeElement !== docTitleInput) docTitleInput.value = title || '';
         })
         .on('broadcast', { event: 'comment' }, payload => {
           const c = payload?.payload;
@@ -1486,79 +1462,32 @@
         docChannel = null;
       }
       docsPresence.innerHTML = '';
-      pendingPageUpdates = {};
-      myActivePage = null;
-      document.querySelectorAll('.docs-page').forEach(p => {
-        p.style.outlineColor = 'transparent';
-        p.querySelector('.docs-page-editor-badge')?.remove();
-      });
-    }
-
-    // Small consistent color per user, derived from their id/email — used for
-    // both their presence avatar and the "X is editing here" page badge.
-    function colorForUser(key) {
-      const palette = ['#ef4444','#f59e0b','#10b981','#3b82f6','#8b5cf6','#ec4899','#06b6d4','#f97316'];
-      let hash = 0;
-      String(key).split('').forEach(c => { hash = (hash * 31 + c.charCodeAt(0)) >>> 0; });
-      return palette[hash % palette.length];
-    }
-
-    function trackActivePage(idx) {
-      myActivePage = idx;
-      if (presenceChannel) {
-        presenceChannel.track({
-          user_id: currentUser?.id,
-          email: currentUser?.email,
-          at: new Date().toISOString(),
-          activePage: idx
-        });
-      }
     }
 
     function renderPresence(state) {
       const users = [];
-      Object.values(state || {}).forEach(arr => arr.forEach(entry => users.push(entry)));
-      const others = users.filter(u => u.user_id !== currentUser?.id);
-
-      docsPresence.innerHTML = others.map(u => {
+      Object.values(state || {}).forEach(arr => {
+        arr.forEach(entry => {
+          users.push(entry);
+        });
+      });
+      docsPresence.innerHTML = users.map(u => {
         const email = u.email || 'user';
         const initials = email[0].toUpperCase();
-        const color = colorForUser(u.user_id || email);
-        return `<div class="docs-presence-avatar" style="background:${color};color:#fff;" title="${escHtml(email)} is here">${initials}</div>`;
+        return `<div class="docs-presence-avatar" title="${escHtml(email)}">${initials}</div>`;
       }).join('');
-
-      document.querySelectorAll('.docs-page').forEach(pageEl => {
-        const idx = Number(pageEl.dataset.index);
-        const editor = others.find(u => u.activePage === idx);
-        let badge = pageEl.querySelector('.docs-page-editor-badge');
-        if (editor) {
-          const color = colorForUser(editor.user_id || editor.email);
-          pageEl.style.outlineColor = color;
-          if (!badge) {
-            badge = document.createElement('div');
-            badge.className = 'docs-page-editor-badge';
-            pageEl.appendChild(badge);
-          }
-          badge.style.background = color;
-          badge.textContent = `✏️ ${(editor.email || 'Someone').split('@')[0]} is editing here`;
-        } else {
-          pageEl.style.outlineColor = 'transparent';
-          if (badge) badge.remove();
-        }
-      });
     }
 
-    function broadcastPageChange(idx) {
+    function broadcastChange() {
       if (!docChannel || !currentDoc) return;
-      const pageEl = docsPageStack.querySelector(`.docs-page[data-index="${idx}"] .docs-page-content`);
-      if (!pageEl) return;
-      const html = pageEl.innerHTML;
-      const p = pages.find(p => p.index === idx);
-      if (p) p.html = html; else pages.push({ index: idx, html });
+      collectPagesFromDOM();
       docChannel.send({
         type: 'broadcast',
-        event: 'page-change',
-        payload: { source: currentUser?.id, pageIndex: idx, html }
+        event: 'doc-change',
+        payload: {
+          source: currentUser?.id,
+          pages
+        }
       });
     }
 
@@ -1569,9 +1498,7 @@
 
     docTitleInput.addEventListener('input', () => {
       scheduleAutoSave();
-      if (docChannel) {
-        docChannel.send({ type: 'broadcast', event: 'title-change', payload: { source: currentUser?.id, title: docTitleInput.value } });
-      }
+      broadcastChange();
     });
 
     document.getElementById('docsCommentSubmit').addEventListener('click', postComment);
@@ -1606,6 +1533,18 @@
     document.getElementById('commentModeBtn').addEventListener('click', () => {
       isCommentMode = !isCommentMode;
       showToast(isCommentMode ? 'Comment mode (future: highlight text to comment).' : 'Editing mode.');
+    });
+
+    // shareBtn previously had no click handler at all -- on desktop the
+    // sharing panel happened to always be visible in the layout so this went
+    // unnoticed, but on any window under 1000px wide the whole panel was
+    // `display:none` with no way to bring it back. Now it's a real toggle.
+    const rightbar = document.getElementById('docsRightbar');
+    document.getElementById('shareBtn').addEventListener('click', () => {
+      rightbar.classList.toggle('open');
+    });
+    document.getElementById('rightbarCloseBtn').addEventListener('click', () => {
+      rightbar.classList.remove('open');
     });
 
     // Sidebar view switching
@@ -1656,5 +1595,6 @@
       await checkDeepLink();
     })();
   </script>
+<script src="/assets/js/mobile-nav.js" defer></script>
 </body>
 </html>

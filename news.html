@@ -131,53 +131,6 @@
     .news-modal-btn-primary { flex: 1; padding: 10px; border-radius: 999px; border: none; background: linear-gradient(120deg, var(--a), #8b5cf6); color: #fff; font-weight: 700; cursor: pointer; font-family: inherit; }
     .news-modal-btn-cancel { padding: 10px 18px; border-radius: 999px; border: 1px solid var(--news-border); background: none; color: var(--news-muted); cursor: pointer; font-family: inherit; }
     @media (max-width: 600px) { .news-page { padding-inline:14px; } .news-grid { grid-template-columns:1fr; } .news-grid.compact .news-card { grid-template-columns:112px 1fr; } .news-card-desc { display:none; } }
-  
-    /* 360 v4: a quieter reading surface with the same existing feed and save behaviour */
-    body{background:var(--bg)!important;background-image:none!important}
-    .news-page{max-width:1160px;padding:82px 24px 56px;color:var(--txt);font-family:"Didact Gothic",Arial,sans-serif}
-    .news-shell{padding:0;border:0;border-radius:0;background:transparent;backdrop-filter:none;box-shadow:none}
-    .news-header{align-items:center;padding:0 0 18px;margin-bottom:18px;border-bottom:1px solid var(--br)}
-    .news-header-left h2{font-family:inherit;font-size:clamp(28px,4vw,38px);line-height:1.1;letter-spacing:-.035em;font-weight:700;background:none;-webkit-text-fill-color:var(--txt);color:var(--txt)}
-    .news-header-left p{font-size:14px;max-width:650px;color:var(--mut);line-height:1.55}
-    .eyebrow{font-size:11px;letter-spacing:.08em;color:var(--a);margin-bottom:8px}
-    .pulse-dot{width:7px;height:7px}
-    .news-actions{gap:8px}
-    .refresh-btn,.utility-btn{border-radius:9px;background:transparent;padding:9px 13px;font-weight:600}
-    .refresh-btn:hover,.utility-btn:hover{transform:none;box-shadow:none}
-    .control-deck{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;margin-bottom:12px}
-    #news-search-input{border-radius:9px;background:var(--bg);padding:12px 14px 12px 42px;color:var(--txt)}
-    .density-toggle{border-radius:9px}
-    .density-toggle button{border-radius:6px}
-    .density-toggle button.active{background:var(--a);color:white}
-    .news-cats{gap:4px;border-bottom:1px solid var(--br);padding:4px 0 12px;margin-bottom:16px}
-    .news-cat{border-radius:8px;background:transparent;padding:8px 12px;font-weight:600}
-    .news-cat.active{background:var(--bg);border-color:var(--br);box-shadow:none;color:var(--a)}
-    .news-cat:hover{transform:none;box-shadow:none}
-    .insight-bar{gap:10px;margin-bottom:16px}
-    .insight-card{min-height:0;border-radius:10px;padding:10px 12px;background:transparent}
-    .insight-label{font-size:10px}
-    .insight-value{font-size:15px}
-    .top-layout{gap:14px}
-    .news-hero{border-radius:12px;min-height:340px;box-shadow:none}
-    .news-hero-overlay{padding:22px}
-    .news-hero-title{font-family:inherit;font-size:clamp(22px,2.8vw,32px);letter-spacing:-.02em}
-    .briefing-panel{border-radius:12px;box-shadow:none;padding:15px}
-    .briefing-panel h3{font-family:inherit}
-    .briefing-item{border-radius:8px}
-    .news-grid{gap:12px}
-    .news-card{border-radius:11px;box-shadow:none;animation:none}
-    .news-card:hover{transform:translateY(-1px);box-shadow:none}
-    .news-card-img,.news-card-placeholder{height:145px}
-    .news-card-body{padding:12px 13px 14px;gap:6px}
-    .news-card-title{font-family:inherit;font-size:16px;line-height:1.35;letter-spacing:0}
-    .news-card-desc{font-size:13px;line-height:1.5}
-    .news-card-footer{font-size:11px}
-    .briefing-title{font-size:13px}
-    .news-status{padding:44px 18px}
-    .news-modal{border-radius:12px}
-    @media(max-width:820px){.news-header,.control-deck,.top-layout,.insight-bar{grid-template-columns:1fr}.news-actions{justify-content:flex-start}.news-shell{padding:0}.news-page{padding-inline:16px}}
-    @media(max-width:600px){.news-grid{grid-template-columns:1fr}.news-card-img{height:180px}.news-page{padding-top:72px}}
-
   </style>
 <script src="assets/js/octicons.js"></script>
 <meta content="Browse news and headlines through 360 News." name="description"/><meta content="index, follow" name="robots"/><meta content="website" property="og:type"/><meta content="360 News — News &amp; Headlines" property="og:title"/><meta content="Browse news and headlines through 360 News." property="og:description"/><meta content="https://360-search.com/news.html" property="og:url"/><meta content="360" property="og:site_name"/><meta content="summary" name="twitter:card"/><meta content="360 News — News &amp; Headlines" name="twitter:title"/><meta content="Browse news and headlines through 360 News." name="twitter:description"/><link href="https://360-search.com/news.html" rel="canonical"/><link rel="stylesheet" href="/assets/css/mobile-nav.css">
