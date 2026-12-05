@@ -84,3 +84,8 @@ body.dark .wx4-radar-status{color:var(--mutd)}
 @media(prefers-reduced-motion:reduce){
  .wx4-btn,.wx4-place{transition:none}
 }
+
+.wx4-attribution{font-size:10px;line-height:1.5;color:var(--mut);margin:0 2px}
+.wx4-attribution a{color:var(--a);text-decoration:none}
+.wx4-attribution a:hover{text-decoration:underline}
+body.dark .wx4-attribution{color:var(--mutd)}
