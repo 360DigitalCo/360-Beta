@@ -447,7 +447,6 @@
     }
 
     state.radarLoadingFrame=true;
-    const tileSize=window.devicePixelRatio>=2?512:256;
     const layer=L.tileLayer(radarFrameUrl(frame),{
       tileSize:256,
       maxNativeZoom:7,
@@ -676,6 +675,13 @@
     const legend=$("wx4MapLegend");
     if(!legend) return;
     legend.replaceChildren();
+    if(mode==="radar"){
+      const text=document.createElement("span");
+      text.className="wx4-empty";
+      text.textContent="Observed precipitation reflectivity. Radar history is limited to the frames currently published by RainViewer.";
+      legend.appendChild(text);
+      return;
+    }
     if(mode==="alerts"){
       const text=document.createElement("span");
       text.className="wx4-empty";
@@ -910,7 +916,18 @@
   });
   $("wx4SavePlace")?.addEventListener("click",saveCurrentPlace);
   $("wx4RadarPlay")?.addEventListener("click",playRadar);
-  $("wx4RadarRefresh")?.addEventListener("click",()=>loadRadarFrames(true));
+  $("wx4RadarRefresh")?.addEventListener("click",()=>{
+    stopRadar();
+    loadRadarFrames(true);
+  });
+  $("wx4RadarPrev")?.addEventListener("click",()=>{
+    stopRadar();
+    if(state.radarFrames.length) showRadarFrame(state.radarIndex-1);
+  });
+  $("wx4RadarNext")?.addEventListener("click",()=>{
+    stopRadar();
+    if(state.radarFrames.length) showRadarFrame(state.radarIndex+1);
+  });
   $("wx4RadarSlider")?.addEventListener("input",radarTimeChanged);
   document.querySelectorAll("[data-wx4-map]").forEach(button=>{
     button.addEventListener("click",()=>selectMapView(button.dataset.wx4Map));
