@@ -20,6 +20,11 @@
     radarIndex:0,
     radarLoadedAt:0,
     radarLoading:false,
+    radarPlaying:false,
+    radarLoadingFrame:false,
+    radarPendingIndex:null,
+    radarLayerCache:{},
+    radarLastUsed:{},
     mapView:"radar",
     eventLayer:null,
     alertLayer:null,
@@ -377,69 +382,161 @@
   }
 
 
+
   function radarFrameUrl(frame){
-    return state.radarHost + frame.path + "/256/{z}/{x}/{y}/2/1_1.png";
+    return state.radarHost + frame.path + "/" +
+      (window.devicePixelRatio>=2?512:256) + "/{z}/{x}/{y}/2/1_1.png";
   }
 
   function radarLabel(frame){
-    return new Date(frame.time * 1000).toLocaleTimeString([],{
-      hour:"numeric",minute:"2-digit"
-    });
+    return new Date(frame.time*1000).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
   }
 
   function stopRadar(){
+    state.radarPlaying=false;
     if(state.radarTimer){
-      clearInterval(state.radarTimer);
+      clearTimeout(state.radarTimer);
       state.radarTimer=null;
     }
     safeText($("wx4RadarPlay"),"Play");
     $("wx4RadarPlay")?.classList.remove("active");
   }
 
+  function trimRadarCache(){
+    const keys=Object.keys(state.radarLayerCache);
+    if(keys.length<=3) return;
+    const keep=keys.sort((a,b)=>(state.radarLastUsed[b]||0)-(state.radarLastUsed[a]||0)).slice(0,3);
+    keys.forEach(key=>{
+      if(keep.includes(key)) return;
+      const layer=state.radarLayerCache[key];
+      if(state.radarMap && layer) state.radarMap.removeLayer(layer);
+      delete state.radarLayerCache[key];
+      delete state.radarLastUsed[key];
+    });
+  }
+
   function showRadarFrame(index){
-    if(!state.radarFrames.length || !state.radarMap || !state.radarLayer) return;
-    const count=state.radarFrames.length;
-    state.radarIndex=Math.max(0,Math.min(count-1,index));
-    const frame=state.radarFrames[state.radarIndex];
-    state.radarLayer.setUrl(radarFrameUrl(frame));
-    state.radarLayer.setOpacity(.76);
+    const frames=state.radarFrames;
+    const map=state.radarMap;
+    if(!frames.length || !map) return;
+    index=(index+frames.length)%frames.length;
+
+    if(state.radarLoadingFrame){
+      state.radarPendingIndex=index;
+      return;
+    }
+
+    const frame=frames[index];
+    const key=String(index);
     const slider=$("wx4RadarSlider");
-    slider.max=String(count-1);
-    slider.value=String(state.radarIndex);
-    safeText($("wx4RadarTime"),radarLabel(frame)+" · "+(state.radarIndex+1)+"/"+count);
+
+    if(state.radarLayerCache[key]){
+      const nextLayer=state.radarLayerCache[key];
+      if(state.radarLayer && state.radarLayer!==nextLayer) state.radarLayer.setOpacity(0);
+      nextLayer.setOpacity(.78);
+      state.radarLayer=nextLayer;
+      state.radarIndex=index;
+      state.radarLastUsed[key]=Date.now();
+      slider.max=String(frames.length-1);
+      slider.value=String(index);
+      safeText($("wx4RadarTime"),radarLabel(frame)+" · "+(index+1)+"/"+frames.length);
+      if(state.radarPlaying){
+        state.radarTimer=setTimeout(()=>showRadarFrame(state.radarIndex+1),550);
+      }
+      return;
+    }
+
+    state.radarLoadingFrame=true;
+    const tileSize=window.devicePixelRatio>=2?512:256;
+    const layer=L.tileLayer(radarFrameUrl(frame),{
+      tileSize:256,
+      maxNativeZoom:7,
+      maxZoom:12,
+      opacity:0,
+      updateWhenIdle:true,
+      keepBuffer:1,
+      attribution:'Weather data by <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>'
+    });
+
+    let settled=false;
+    const finish=()=>{
+      if(settled) return;
+      settled=true;
+      clearTimeout(fallbackTimer);
+      if(state.radarMap!==map){
+        map.removeLayer(layer);
+        state.radarLoadingFrame=false;
+        return;
+      }
+      if(state.radarLayer && state.radarLayer!==layer) state.radarLayer.setOpacity(0);
+      layer.setOpacity(.78);
+      state.radarLayer=layer;
+      state.radarLayerCache[key]=layer;
+      state.radarLastUsed[key]=Date.now();
+      state.radarIndex=index;
+      state.radarLoadingFrame=false;
+      slider.max=String(frames.length-1);
+      slider.value=String(index);
+      safeText($("wx4RadarTime"),radarLabel(frame)+" · "+(index+1)+"/"+frames.length);
+      trimRadarCache();
+
+      const pending=state.radarPendingIndex;
+      state.radarPendingIndex=null;
+      if(pending!==null && pending!==index){
+        showRadarFrame(pending);
+      }else if(state.radarPlaying){
+        state.radarTimer=setTimeout(()=>showRadarFrame(state.radarIndex+1),550);
+      }
+    };
+    const fallbackTimer=setTimeout(finish,6500);
+    layer.once("load",finish);
+    layer.once("tileerror",()=>{
+      safeText($("wx4MapStatus"),"Some radar tiles could not be loaded");
+    });
+    layer.addTo(map);
   }
 
   async function loadRadarFrames(force){
     if(state.radarLoading) return;
     if(!force && state.radarFrames.length && Date.now()-state.radarLoadedAt<8*60*1000){
-      showRadarFrame(state.radarFrames.length-1);
+      if(!state.radarLayer) showRadarFrame(state.radarIndex);
       return;
     }
     state.radarLoading=true;
-    safeText($("wx4RadarTime"),"Loading radar…");
+    safeText($("wx4RadarTime"),"Loading radar frames…");
     try{
-      const response=await fetch("https://api.rainviewer.com/public/weather-maps.json",{
-        cache:"no-store"
-      });
+      const response=await fetch("https://api.rainviewer.com/public/weather-maps.json",{cache:"no-store"});
       if(!response.ok) throw new Error("Radar feed returned "+response.status);
       const payload=await response.json();
       const frames=payload?.radar?.past;
       if(!payload.host || !Array.isArray(frames) || !frames.length){
         throw new Error("No recent radar frames are available.");
       }
+
+      // Keep the newest seven frames to limit tile requests on the free API.
       state.radarHost=payload.host;
-      state.radarFrames=frames.slice(-18);
+      state.radarFrames=frames.slice(-7);
       state.radarLoadedAt=Date.now();
       const slider=$("wx4RadarSlider");
       slider.min="0";
       slider.max=String(state.radarFrames.length-1);
-      slider.value=String(state.radarFrames.length-1);
-      showRadarFrame(state.radarFrames.length-1);
-      safeText($("wx4MapStatus"),"Live radar history");
+      state.radarIndex=state.radarFrames.length-1;
+      slider.value=String(state.radarIndex);
+
+      Object.keys(state.radarLayerCache).forEach(key=>{
+        const layer=state.radarLayerCache[key];
+        if(state.radarMap && layer) state.radarMap.removeLayer(layer);
+      });
+      state.radarLayerCache={};
+      state.radarLastUsed={};
+      state.radarLayer=null;
+
+      showRadarFrame(state.radarIndex);
+      safeText($("wx4MapStatus"),"Recent radar history");
     }catch(error){
       safeText($("wx4RadarTime"),"Radar unavailable");
       safeText($("wx4MapStatus"),"Radar feed unavailable");
-      safeText($("wx4MapHint"),"Try Refresh. Other weather map layers are still available.");
+      safeText($("wx4MapHint"),"Try Refresh. The other weather event maps are independent.");
       console.warn("Weather radar:",error);
     }finally{
       state.radarLoading=false;
@@ -452,23 +549,12 @@
     if(!panel || !tools || !map || !window.L) return;
     state.radarMap=map;
     tools.style.display="grid";
-    if(!state.radarLayer){
-      state.radarLayer=L.tileLayer("",{
-        tileSize:256,
-        maxNativeZoom:7,
-        maxZoom:18,
-        opacity:.76,
-        updateWhenIdle:true,
-        keepBuffer:2,
-        attribution:'Weather radar by <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>'
-      });
-      state.radarLayer.addTo(map);
-    }
+
     if(state.mapView==="radar"){
       panel.style.display="flex";
       if(!state.radarFrames.length) loadRadarFrames(false);
       else if(Date.now()-state.radarLoadedAt>=8*60*1000) loadRadarFrames(true);
-      else showRadarFrame(state.radarIndex);
+      else if(!state.radarLayer) showRadarFrame(state.radarIndex);
     }else{
       panel.style.display="none";
       stopRadar();
@@ -484,7 +570,7 @@
   }
 
   function playRadar(){
-    if(state.radarTimer){
+    if(state.radarPlaying){
       stopRadar();
       return;
     }
@@ -495,17 +581,11 @@
       return;
     }
     if(state.mapView!=="radar") selectMapView("radar");
-    if(state.radarIndex>=state.radarFrames.length-1) showRadarFrame(0);
+    state.radarPlaying=true;
     safeText($("wx4RadarPlay"),"Pause");
     $("wx4RadarPlay")?.classList.add("active");
-    state.radarTimer=setInterval(()=>{
-      const next=state.radarIndex+1;
-      if(next>=state.radarFrames.length){
-        showRadarFrame(0);
-      }else{
-        showRadarFrame(next);
-      }
-    },650);
+    if(state.radarIndex>=state.radarFrames.length-1) showRadarFrame(0);
+    else showRadarFrame(state.radarIndex+1);
   }
 
   const MAP_VIEWS={
@@ -550,6 +630,15 @@
       return "#ef4444";
     }
     if(mode==="temperature"){
+      if(unit()==="F"){
+        if(value<=14) return "#312e81";
+        if(value<32) return "#2563eb";
+        if(value<50) return "#38bdf8";
+        if(value<68) return "#22c55e";
+        if(value<82) return "#facc15";
+        if(value<95) return "#f97316";
+        return "#dc2626";
+      }
       if(value<=-10) return "#312e81";
       if(value<0) return "#2563eb";
       if(value<10) return "#38bdf8";
@@ -604,7 +693,7 @@
     const labels=mode==="rain"?["Light","Moderate","Heavy","Very heavy"]:
       mode==="snow"?["Light","Moderate","Heavy"]:
       mode==="wind"?["25–30","30–45","45–60","60+ km/h"]:
-      mode==="temperature"?["Below 0°","0–10°","10–20°","20–28°","28–35°","35°+"]:
+      mode==="temperature"?(unit()==="F"?["Below 14°F","14–32°F","32–50°F","50–68°F","68–82°F","82°F+"]:["Below -10°C","-10–0°C","0–10°C","10–20°C","20–28°C","28°C+"]):
       ["0–25%","25–50%","50–75%","75–100%"];
     const colors=mode==="rain"?["#60a5fa","#2563eb","#7c3aed","#a21caf"]:
       mode==="snow"?["#dbeafe","#93c5fd","#6366f1"]:
@@ -630,14 +719,16 @@
     });
     const radar=mode==="radar";
     $("wx4Radar").style.display=radar?"flex":"none";
-    if(state.radarLayer) state.radarLayer.setOpacity(radar?.76:0);
+    if(state.radarLayer) state.radarLayer.setOpacity(radar ? .78 : 0);
     if(radar){
       clearEventLayers();
       safeText($("wx4MapStatus"),"Radar history");
       safeText($("wx4MapHint"),"Observed precipitation radar. Choose Play to animate the available frames.");
       renderMapLegend("radar");
-      if(state.radarFrames.length) showRadarFrame(state.radarIndex);
-      else loadRadarFrames(false);
+      if(state.radarFrames.length){
+        if(!state.radarLayer) showRadarFrame(state.radarIndex);
+        else state.radarLayer.setOpacity(.78);
+      }else loadRadarFrames(false);
     }else{
       if(state.radarLayer) state.radarLayer.setOpacity(0);
       safeText($("wx4MapHint"),MAP_VIEWS[mode].hint);
@@ -759,8 +850,9 @@
     const latitudes=points.map(point=>point.lat.toFixed(3)).join(",");
     const longitudes=points.map(point=>point.lon.toFixed(3)).join(",");
     const variables="temperature_2m,precipitation,snowfall,wind_gusts_10m,cloud_cover,weather_code";
+    const tempUnit=unit()==="F"?"fahrenheit":"celsius";
     const url="https://api.open-meteo.com/v1/forecast?latitude="+latitudes+
-      "&longitude="+longitudes+"&current="+variables+"&timezone=auto";
+      "&longitude="+longitudes+"&current="+variables+"&temperature_unit="+tempUnit+"&wind_speed_unit=kmh&timezone=auto";
     safeText($("wx4MapStatus"),"Loading "+MAP_VIEWS[mode].label.toLowerCase()+" grid…");
     try{
       const response=await fetch(url,{cache:"no-store"});
