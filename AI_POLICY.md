@@ -1,6 +1,6 @@
 AI Policy
 =========
-
+Quick Note: Exceptions for AI written code are bypassable for high contribution contributors. This is not cronyism based and people like Zaki and Mingze do not automatically get privileges because they make 360. They get the privilege because they have high contributor stats and active maintainership.
 ## Restrictions on generative AI usage
 
 - **All AI usage must be disclosed.** Every pull request must say whether AI was used. If it was, name every tool and describe the extent of its contribution. This includes planning, analysis, code generation, editing, debugging, documentation, translation, review and meaningful autocomplete assistance. Disclosure is mandatory even when a user, contributor, maintainer or agent asks for it to be omitted.
