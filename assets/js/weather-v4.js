@@ -8,6 +8,8 @@
     metric:"temperature",
     airKey:"",
     alertsKey:"",
+    airLoadedAt:0,
+    alertsLoadedAt:0,
     airController:null,
     alertsController:null,
     radarLayer:null,
@@ -92,8 +94,9 @@
 
   async function loadAir(data){
     const key = data._lat.toFixed(3) + "," + data._lon.toFixed(3);
-    if(state.airKey === key) return;
+    if(state.airKey === key && Date.now()-state.airLoadedAt < 10*60*1000) return;
     state.airKey = key;
+    state.airLoadedAt = Date.now();
     if(state.airController) state.airController.abort();
     state.airController = new AbortController();
     safeText($("wx4AqiLabel"),"Loading air quality…");
@@ -157,8 +160,9 @@
       return;
     }
     panel.style.display = "";
-    if(state.alertsKey === key) return;
+    if(state.alertsKey === key && Date.now()-state.alertsLoadedAt < 5*60*1000) return;
     state.alertsKey = key;
+    state.alertsLoadedAt = Date.now();
     if(state.alertsController) state.alertsController.abort();
     state.alertsController = new AbortController();
     safeText($("wx4AlertsBody"),"Checking official National Weather Service alerts…");
@@ -359,7 +363,7 @@
     }
     const max = Math.max(...values);
     const min = Math.min(...values);
-    safeText($("wx4ChartSummary"),label + ": " + (state.metric==="temperature" ? temp(minVal) + " to " + temp(maxVal) : Math.round(min) + suffix + " to " + Math.round(max) + suffix) + " over the next " + count + " hours.");
+    safeText($("wx4ChartSummary"),label + ": " + (state.metric==="temperature" ? Math.round(minVal) + "° to " + Math.round(maxVal) + "°" : Math.round(min) + suffix + " to " + Math.round(max) + suffix) + " over the next " + count + " hours.");
   }
 
   function setupRadar(map,data){
