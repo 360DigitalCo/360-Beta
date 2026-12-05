@@ -1,0 +1,74 @@
+name: Sync Beta with 360 master
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: beta-master-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Beta
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Preserve V4 additions and the Beta domain
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/beta-v4
+          cp CNAME /tmp/beta-v4/CNAME
+          cp apps.html /tmp/beta-v4/apps.html
+          cp translator.html /tmp/beta-v4/translator.html
+          cp weather.html /tmp/beta-v4/weather.html
+          cp url-shortener.html /tmp/beta-v4/url-shortener.html
+          cp stocks.html /tmp/beta-v4/stocks.html
+          cp assets/js/stocks.js /tmp/beta-v4/stocks.js
+          cp assets/css/stocks.css /tmp/beta-v4/stocks.css
+
+      - name: Clone the latest master repository
+        run: git clone --depth 1 --branch master https://github.com/360DigitalCo/360.git /tmp/360-master
+
+      - name: Make Beta match master and reapply V4 additions
+        shell: bash
+        run: |
+          set -euo pipefail
+          rsync -a --delete --exclude='.git/' /tmp/360-master/ ./
+          cp /tmp/beta-v4/CNAME ./CNAME
+          cp /tmp/beta-v4/apps.html ./apps.html
+          cp /tmp/beta-v4/translator.html ./translator.html
+          cp /tmp/beta-v4/weather.html ./weather.html
+          cp /tmp/beta-v4/url-shortener.html ./url-shortener.html
+          cp /tmp/beta-v4/stocks.html ./stocks.html
+          cp /tmp/beta-v4/stocks.js ./assets/js/stocks.js
+          cp /tmp/beta-v4/stocks.css ./assets/css/stocks.css
+          rm -f apps/Aurora.html apps/degreeSNS.html apps/360Canvas.html
+          sed -i 's/const version = "3\.6\.2";/const version = "4.0.0";/' assets/js/main.js
+          sed -i 's/version-3\.6\.2-blue/version-4.0.0-blue/' README.md
+          grep -q 'const version = "4.0.0";' assets/js/main.js
+          ! grep -Eiq 'class="app-title">[[:space:]]*(Aurora|degreeSNS|360Canvas)[[:space:]]*<' apps.html
+
+      - name: Commit the synchronized repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Beta already matches the latest 360 master."
+            exit 0
+          fi
+          git commit -m "Sync Beta with 360 master and keep V4 additions [skip ci]"
+          git push origin HEAD:main
