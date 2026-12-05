@@ -20,6 +20,7 @@
     radarIndex:0,
     radarLoadedAt:0,
     radarLoading:false,
+    radarLoadPromise:null,
     radarPlaying:false,
     radarLoadingFrame:false,
     radarPendingIndex:null,
@@ -433,7 +434,7 @@
     if(state.radarLayerCache[key]){
       const nextLayer=state.radarLayerCache[key];
       if(state.radarLayer && state.radarLayer!==nextLayer) state.radarLayer.setOpacity(0);
-      nextLayer.setOpacity(.78);
+      nextLayer.setOpacity(state.mapView==="radar"?.78:0);
       state.radarLayer=nextLayer;
       state.radarIndex=index;
       state.radarLastUsed[key]=Date.now();
@@ -468,7 +469,7 @@
         return;
       }
       if(state.radarLayer && state.radarLayer!==layer) state.radarLayer.setOpacity(0);
-      layer.setOpacity(.78);
+      layer.setOpacity(state.mapView==="radar"?.78:0);
       state.radarLayer=layer;
       state.radarLayerCache[key]=layer;
       state.radarLastUsed[key]=Date.now();
@@ -495,51 +496,57 @@
     layer.addTo(map);
   }
 
+
   async function loadRadarFrames(force){
-    if(state.radarLoading) return;
+    if(state.radarLoading) return state.radarLoadPromise;
     if(!force && state.radarFrames.length && Date.now()-state.radarLoadedAt<8*60*1000){
       if(!state.radarLayer) showRadarFrame(state.radarIndex);
       return;
     }
+
     state.radarLoading=true;
     safeText($("wx4RadarTime"),"Loading radar frames…");
-    try{
-      const response=await fetch("https://api.rainviewer.com/public/weather-maps.json",{cache:"no-store"});
-      if(!response.ok) throw new Error("Radar feed returned "+response.status);
-      const payload=await response.json();
-      const frames=payload?.radar?.past;
-      if(!payload.host || !Array.isArray(frames) || !frames.length){
-        throw new Error("No recent radar frames are available.");
+    state.radarLoadPromise=(async()=>{
+      try{
+        const response=await fetch("https://api.rainviewer.com/public/weather-maps.json",{cache:"no-store"});
+        if(!response.ok) throw new Error("Radar feed returned "+response.status);
+        const payload=await response.json();
+        const frames=payload?.radar?.past;
+        if(!payload.host || !Array.isArray(frames) || !frames.length){
+          throw new Error("No recent radar frames are available.");
+        }
+
+        // Keep the newest seven frames to limit tile requests on the free API.
+        state.radarHost=payload.host;
+        state.radarFrames=frames.slice(-7);
+        state.radarLoadedAt=Date.now();
+        const slider=$("wx4RadarSlider");
+        slider.min="0";
+        slider.max=String(state.radarFrames.length-1);
+        state.radarIndex=state.radarFrames.length-1;
+        slider.value=String(state.radarIndex);
+
+        Object.keys(state.radarLayerCache).forEach(key=>{
+          const layer=state.radarLayerCache[key];
+          if(state.radarMap && layer) state.radarMap.removeLayer(layer);
+        });
+        state.radarLayerCache={};
+        state.radarLastUsed={};
+        state.radarLayer=null;
+
+        showRadarFrame(state.radarIndex);
+        safeText($("wx4MapStatus"),"Recent radar history");
+      }catch(error){
+        safeText($("wx4RadarTime"),"Radar unavailable");
+        safeText($("wx4MapStatus"),"Radar feed unavailable");
+        safeText($("wx4MapHint"),"Try Refresh. The other weather event maps are independent.");
+        console.warn("Weather radar:",error);
+      }finally{
+        state.radarLoading=false;
+        state.radarLoadPromise=null;
       }
-
-      // Keep the newest seven frames to limit tile requests on the free API.
-      state.radarHost=payload.host;
-      state.radarFrames=frames.slice(-7);
-      state.radarLoadedAt=Date.now();
-      const slider=$("wx4RadarSlider");
-      slider.min="0";
-      slider.max=String(state.radarFrames.length-1);
-      state.radarIndex=state.radarFrames.length-1;
-      slider.value=String(state.radarIndex);
-
-      Object.keys(state.radarLayerCache).forEach(key=>{
-        const layer=state.radarLayerCache[key];
-        if(state.radarMap && layer) state.radarMap.removeLayer(layer);
-      });
-      state.radarLayerCache={};
-      state.radarLastUsed={};
-      state.radarLayer=null;
-
-      showRadarFrame(state.radarIndex);
-      safeText($("wx4MapStatus"),"Recent radar history");
-    }catch(error){
-      safeText($("wx4RadarTime"),"Radar unavailable");
-      safeText($("wx4MapStatus"),"Radar feed unavailable");
-      safeText($("wx4MapHint"),"Try Refresh. The other weather event maps are independent.");
-      console.warn("Weather radar:",error);
-    }finally{
-      state.radarLoading=false;
-    }
+    })();
+    return state.radarLoadPromise;
   }
 
   function setupRadar(map,data){
@@ -588,7 +595,7 @@
   }
 
   const MAP_VIEWS={
-    rain:{label:"Rain",hint:"Current modelled precipitation rate across the visible map.",unit:"mm/h",field:"precipitation"},
+    rain:{label:"Rain",hint:"Current modelled precipitation across the visible map.",unit:"mm",field:"precipitation"},
     snow:{label:"Snow",hint:"Current modelled snowfall rate across the visible map.",unit:"cm/h",field:"snowfall"},
     wind:{label:"Wind gusts",hint:"Forecast wind-gust speed at each grid point.",unit:"km/h",field:"wind_gusts_10m"},
     temperature:{label:"Temperature",hint:"Current modelled air temperature across the visible map.",unit:"°",field:"temperature_2m"},
@@ -775,7 +782,7 @@
       const value=mapValue(mode,current);
       if(!shouldShowMapPoint(mode,value,code)) return;
       const color=mapColor(mode,value,code);
-      const display=mode==="temperature"?temp(value):
+      const display=mode==="temperature"?Math.round(value)+"°"+unit():
         mode==="clouds"?Math.round(value)+"%":
         mode==="storms"?"Thunderstorm":
         number(value,mode==="rain"||mode==="snow"?1:0)+" "+meta.unit;
