@@ -14,7 +14,23 @@
     alertsController:null,
     radarLayer:null,
     radarTimer:null,
-    radarMap:null
+    radarMap:null,
+    radarFrames:[],
+    radarHost:"",
+    radarIndex:0,
+    radarLoadedAt:0,
+    radarLoading:false,
+    radarLoadPromise:null,
+    radarPlaying:false,
+    radarLoadingFrame:false,
+    radarPendingIndex:null,
+    radarLayerCache:{},
+    radarLastUsed:{},
+    mapView:"radar",
+    eventLayer:null,
+    alertLayer:null,
+    mapRequest:0,
+    mapMoveTimer:null
   };
 
   const safeText = (node,value) => { if(node) node.textContent = value == null ? "" : String(value); };
@@ -366,77 +382,515 @@
     safeText($("wx4ChartSummary"),label + ": " + (state.metric==="temperature" ? Math.round(minVal) + "° to " + Math.round(maxVal) + "°" : Math.round(min) + suffix + " to " + Math.round(max) + suffix) + " over the next " + count + " hours.");
   }
 
-  function setupRadar(map,data){
-    const panel = $("wx4Radar");
-    if(!panel || !map || !window.L) return;
-    const lat=data._lat,lon=data._lon;
-    const inRadarArea = nwsCovers(lat,lon) || (lat >= 10 && lat <= 25 && lon >= -85 && lon <= -55) || (lat >= 12 && lat <= 15 && lon >= 144 && lon <= 146);
-    panel.style.display = inRadarArea ? "flex" : "none";
-    if(!inRadarArea) return;
 
-    if(state.radarMap !== map){
-      if(state.radarLayer && state.radarMap) state.radarMap.removeLayer(state.radarLayer);
-      state.radarMap=map;
-      state.radarLayer=L.tileLayer.wms(
-        "https://mapservices.weather.noaa.gov/eventdriven/services/radar/radar_base_reflectivity_time/ImageServer/WMSServer",
-        {layers:"0",format:"image/png",transparent:true,version:"1.3.0",opacity:.68,attribution:"Radar: NOAA / National Weather Service"}
-      );
-      state.radarLayer.addTo(map);
-      state.radarLayer.setOpacity(0);
+
+  function radarFrameUrl(frame){
+    return state.radarHost + frame.path + "/" +
+      (window.devicePixelRatio>=2?512:256) + "/{z}/{x}/{y}/2/1_1.png";
+  }
+
+  function radarLabel(frame){
+    return new Date(frame.time*1000).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+  }
+
+  function stopRadar(){
+    state.radarPlaying=false;
+    if(state.radarTimer){
+      clearTimeout(state.radarTimer);
+      state.radarTimer=null;
     }
+    safeText($("wx4RadarPlay"),"Play");
+    $("wx4RadarPlay")?.classList.remove("active");
+  }
+
+  function trimRadarCache(){
+    const keys=Object.keys(state.radarLayerCache);
+    if(keys.length<=3) return;
+    const keep=keys.sort((a,b)=>(state.radarLastUsed[b]||0)-(state.radarLastUsed[a]||0)).slice(0,3);
+    keys.forEach(key=>{
+      if(keep.includes(key)) return;
+      const layer=state.radarLayerCache[key];
+      if(state.radarMap && layer) state.radarMap.removeLayer(layer);
+      delete state.radarLayerCache[key];
+      delete state.radarLastUsed[key];
+    });
+  }
+
+  function showRadarFrame(index){
+    const frames=state.radarFrames;
+    const map=state.radarMap;
+    if(!frames.length || !map) return;
+    index=(index+frames.length)%frames.length;
+
+    if(state.radarLoadingFrame){
+      state.radarPendingIndex=index;
+      return;
+    }
+
+    const frame=frames[index];
+    const key=String(index);
     const slider=$("wx4RadarSlider");
-    const timeLabel=$("wx4RadarTime");
-    const toggle=$("wx4RadarToggle");
-    const latest=Math.floor(Date.now()/600000)*600000-600000;
-    const value=Number(slider.value || 24);
-    const at=latest-(24-value)*600000;
-    state.radarLayer.setParams({time:new Date(at).toISOString()});
-    safeText(timeLabel,value===24?"Latest available":new Date(at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",timeZone:"UTC"})+" UTC");
-    toggle.classList.toggle("active",state.radarLayer.options.opacity>0);
-    safeText(toggle,state.radarLayer.options.opacity>0?"Radar on":"Radar off");
+
+    if(state.radarLayerCache[key]){
+      const nextLayer=state.radarLayerCache[key];
+      if(state.radarLayer && state.radarLayer!==nextLayer) state.radarLayer.setOpacity(0);
+      nextLayer.setOpacity(state.mapView==="radar" ? .78 : 0);
+      state.radarLayer=nextLayer;
+      state.radarIndex=index;
+      state.radarLastUsed[key]=Date.now();
+      slider.max=String(frames.length-1);
+      slider.value=String(index);
+      safeText($("wx4RadarTime"),radarLabel(frame)+" · "+(index+1)+"/"+frames.length);
+      if(state.radarPlaying){
+        state.radarTimer=setTimeout(()=>showRadarFrame(state.radarIndex+1),550);
+      }
+      return;
+    }
+
+    state.radarLoadingFrame=true;
+    const layer=L.tileLayer(radarFrameUrl(frame),{
+      tileSize:256,
+      maxNativeZoom:7,
+      maxZoom:12,
+      opacity:0,
+      updateWhenIdle:true,
+      keepBuffer:1,
+      attribution:'Weather data by <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>'
+    });
+
+    let settled=false;
+    const finish=()=>{
+      if(settled) return;
+      settled=true;
+      clearTimeout(fallbackTimer);
+      if(state.radarMap!==map){
+        map.removeLayer(layer);
+        state.radarLoadingFrame=false;
+        return;
+      }
+      if(state.radarLayer && state.radarLayer!==layer) state.radarLayer.setOpacity(0);
+      layer.setOpacity(state.mapView==="radar" ? .78 : 0);
+      state.radarLayer=layer;
+      state.radarLayerCache[key]=layer;
+      state.radarLastUsed[key]=Date.now();
+      state.radarIndex=index;
+      state.radarLoadingFrame=false;
+      slider.max=String(frames.length-1);
+      slider.value=String(index);
+      safeText($("wx4RadarTime"),radarLabel(frame)+" · "+(index+1)+"/"+frames.length);
+      trimRadarCache();
+
+      const pending=state.radarPendingIndex;
+      state.radarPendingIndex=null;
+      if(pending!==null && pending!==index){
+        showRadarFrame(pending);
+      }else if(state.radarPlaying){
+        state.radarTimer=setTimeout(()=>showRadarFrame(state.radarIndex+1),550);
+      }
+    };
+    const fallbackTimer=setTimeout(finish,6500);
+    layer.once("load",finish);
+    layer.once("tileerror",()=>{
+      safeText($("wx4MapStatus"),"Some radar tiles could not be loaded");
+    });
+    layer.addTo(map);
+  }
+
+
+  async function loadRadarFrames(force){
+    if(state.radarLoading) return state.radarLoadPromise;
+    if(force && state.radarPlaying) stopRadar();
+    if(!force && state.radarFrames.length && Date.now()-state.radarLoadedAt<8*60*1000){
+      if(!state.radarLayer) showRadarFrame(state.radarIndex);
+      return;
+    }
+
+    state.radarLoading=true;
+    safeText($("wx4RadarTime"),"Loading radar frames…");
+    state.radarLoadPromise=(async()=>{
+      try{
+        const response=await fetch("https://api.rainviewer.com/public/weather-maps.json",{cache:"no-store"});
+        if(!response.ok) throw new Error("Radar feed returned "+response.status);
+        const payload=await response.json();
+        const frames=payload?.radar?.past;
+        if(!payload.host || !Array.isArray(frames) || !frames.length){
+          throw new Error("No recent radar frames are available.");
+        }
+
+        // Keep the newest seven frames to limit tile requests on the free API.
+        state.radarHost=payload.host;
+        state.radarFrames=frames.slice(-7);
+        state.radarLoadedAt=Date.now();
+        const slider=$("wx4RadarSlider");
+        slider.min="0";
+        slider.max=String(state.radarFrames.length-1);
+        state.radarIndex=state.radarFrames.length-1;
+        slider.value=String(state.radarIndex);
+
+        Object.keys(state.radarLayerCache).forEach(key=>{
+          const layer=state.radarLayerCache[key];
+          if(state.radarMap && layer) state.radarMap.removeLayer(layer);
+        });
+        state.radarLayerCache={};
+        state.radarLastUsed={};
+        state.radarLayer=null;
+
+        showRadarFrame(state.radarIndex);
+        safeText($("wx4MapStatus"),"Recent radar history");
+      }catch(error){
+        safeText($("wx4RadarTime"),"Radar unavailable");
+        safeText($("wx4MapStatus"),"Radar feed unavailable");
+        safeText($("wx4MapHint"),"Try Refresh. The other weather event maps are independent.");
+        console.warn("Weather radar:",error);
+      }finally{
+        state.radarLoading=false;
+        state.radarLoadPromise=null;
+      }
+    })();
+    return state.radarLoadPromise;
+  }
+
+  function setupRadar(map,data){
+    const panel=$("wx4Radar");
+    const tools=$("wx4MapTools");
+    if(!panel || !tools || !map || !window.L) return;
+    state.radarMap=map;
+    tools.style.display="grid";
+
+    if(state.mapView==="radar"){
+      panel.style.display="flex";
+      if(!state.radarFrames.length) loadRadarFrames(false);
+      else if(Date.now()-state.radarLoadedAt>=8*60*1000) loadRadarFrames(true);
+      else if(!state.radarLayer) showRadarFrame(state.radarIndex);
+    }else{
+      panel.style.display="none";
+      stopRadar();
+      if(state.radarLayer) state.radarLayer.setOpacity(0);
+    }
   }
 
   function radarTimeChanged(){
-    if(!state.radarLayer) return;
-    const latest=Math.floor(Date.now()/600000)*600000-600000;
-    const value=Number($("wx4RadarSlider").value);
-    const at=latest-(24-value)*600000;
-    state.radarLayer.setParams({time:new Date(at).toISOString()});
-    safeText($("wx4RadarTime"),value===24?"Latest available":new Date(at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",timeZone:"UTC"})+" UTC");
-  }
-
-  function toggleRadar(){
-    const layer=state.radarLayer;
-    if(!layer) return;
-    const enabled=layer.options.opacity>0;
-    layer.setOpacity(enabled?0:.68);
-    $("wx4RadarToggle").classList.toggle("active",!enabled);
-    safeText($("wx4RadarToggle"),enabled?"Radar off":"Radar on");
-    if(!enabled) radarTimeChanged();
+    const slider=$("wx4RadarSlider");
+    if(!slider || !state.radarFrames.length) return;
+    stopRadar();
+    showRadarFrame(Number(slider.value));
   }
 
   function playRadar(){
-    if(state.radarTimer){
-      clearInterval(state.radarTimer);
-      state.radarTimer=null;
-      safeText($("wx4RadarPlay"),"Play");
+    if(state.radarPlaying){
+      stopRadar();
       return;
     }
-    if(!state.radarLayer) return;
-    if(state.radarLayer.options.opacity===0) toggleRadar();
-    const slider=$("wx4RadarSlider");
-    if(Number(slider.value)>=24) slider.value="0";
+    if(!state.radarFrames.length){
+      loadRadarFrames(true).then(()=>{
+        if(state.radarFrames.length && state.mapView==="radar") playRadar();
+      });
+      return;
+    }
+    if(state.mapView!=="radar") selectMapView("radar");
+    state.radarPlaying=true;
     safeText($("wx4RadarPlay"),"Pause");
-    state.radarTimer=setInterval(()=>{
-      const next=Number(slider.value)+1;
-      slider.value=String(next);
-      radarTimeChanged();
-      if(next>=24){
-        clearInterval(state.radarTimer);
-        state.radarTimer=null;
-        safeText($("wx4RadarPlay"),"Play");
+    $("wx4RadarPlay")?.classList.add("active");
+    if(state.radarIndex>=state.radarFrames.length-1) showRadarFrame(0);
+    else showRadarFrame(state.radarIndex+1);
+  }
+
+  const MAP_VIEWS={
+    rain:{label:"Rain",hint:"Current modelled precipitation across the visible map.",unit:"mm",field:"precipitation"},
+    snow:{label:"Snow",hint:"Current modelled snowfall rate across the visible map.",unit:"cm/h",field:"snowfall"},
+    wind:{label:"Wind gusts",hint:"Forecast wind-gust speed at each grid point.",unit:"km/h",field:"wind_gusts_10m"},
+    temperature:{label:"Temperature",hint:"Current modelled air temperature across the visible map.",unit:"°",field:"temperature_2m"},
+    clouds:{label:"Cloud cover",hint:"Current cloud-cover percentage across the visible map.",unit:"%",field:"cloud_cover"},
+    storms:{label:"Thunderstorms",hint:"Grid points where the model reports thunderstorm conditions.",unit:"",field:"weather_code"},
+    alerts:{label:"Official warnings",hint:"Official National Weather Service alerts affecting the map centre.",unit:"",field:"alerts"}
+  };
+
+  function clearEventLayers(){
+    if(state.eventLayer && state.radarMap){
+      state.radarMap.removeLayer(state.eventLayer);
+      state.eventLayer=null;
+    }
+    if(state.alertLayer && state.radarMap){
+      state.radarMap.removeLayer(state.alertLayer);
+      state.alertLayer=null;
+    }
+  }
+
+  function mapColor(mode,value,code){
+    if(mode==="rain"){
+      if(value<.2) return "#bfdbfe";
+      if(value<1) return "#60a5fa";
+      if(value<3) return "#2563eb";
+      if(value<7) return "#7c3aed";
+      return "#a21caf";
+    }
+    if(mode==="snow"){
+      if(value<.1) return "#dbeafe";
+      if(value<.5) return "#93c5fd";
+      if(value<1.5) return "#38bdf8";
+      return "#6366f1";
+    }
+    if(mode==="wind"){
+      if(value<30) return "#86efac";
+      if(value<45) return "#facc15";
+      if(value<60) return "#fb923c";
+      return "#ef4444";
+    }
+    if(mode==="temperature"){
+      if(unit()==="F"){
+        if(value<=14) return "#312e81";
+        if(value<32) return "#2563eb";
+        if(value<50) return "#38bdf8";
+        if(value<68) return "#22c55e";
+        if(value<82) return "#facc15";
+        if(value<95) return "#f97316";
+        return "#dc2626";
       }
-    },650);
+      if(value<=-10) return "#312e81";
+      if(value<0) return "#2563eb";
+      if(value<10) return "#38bdf8";
+      if(value<20) return "#22c55e";
+      if(value<28) return "#facc15";
+      if(value<35) return "#f97316";
+      return "#dc2626";
+    }
+    if(mode==="clouds"){
+      if(value<25) return "#e2e8f0";
+      if(value<50) return "#94a3b8";
+      if(value<75) return "#64748b";
+      return "#334155";
+    }
+    if(mode==="storms") return code>=95 ? "#a855f7" : "#facc15";
+    return "#64748b";
+  }
+
+  function mapValue(mode,current){
+    if(mode==="storms") return Number(current.weather_code);
+    return Number(current[MAP_VIEWS[mode].field]);
+  }
+
+  function shouldShowMapPoint(mode,value,code){
+    if(!Number.isFinite(value)) return false;
+    if(mode==="rain") return value>=.1;
+    if(mode==="snow") return value>=.05;
+    if(mode==="wind") return value>=25;
+    if(mode==="clouds") return value>=15;
+    if(mode==="storms") return code>=95 && code<=99;
+    return true;
+  }
+
+  function renderMapLegend(mode){
+    const legend=$("wx4MapLegend");
+    if(!legend) return;
+    legend.replaceChildren();
+    if(mode==="radar"){
+      const text=document.createElement("span");
+      text.className="wx4-empty";
+      text.textContent="Observed precipitation reflectivity. Radar history is limited to the frames currently published by RainViewer.";
+      legend.appendChild(text);
+      return;
+    }
+    if(mode==="alerts"){
+      const text=document.createElement("span");
+      text.className="wx4-empty";
+      text.textContent="Polygons are official active NWS alerts. Select a polygon for alert details.";
+      legend.appendChild(text);
+      return;
+    }
+    if(mode==="storms"){
+      const text=document.createElement("span");
+      text.className="wx4-empty";
+      text.textContent="Only grid points currently coded for thunderstorms are shown.";
+      legend.appendChild(text);
+      return;
+    }
+    const labels=mode==="rain"?["Light","Moderate","Heavy","Very heavy"]:
+      mode==="snow"?["Trace","Light","Moderate","Heavy+"]:
+      mode==="wind"?["25–30","30–45","45–60","60+ km/h"]:
+      mode==="temperature"?(unit()==="F"?["≤14°F","14–32°F","32–50°F","50–68°F","68–82°F","82–95°F","95°F+"]:["≤-10°C","-10–0°C","0–10°C","10–20°C","20–28°C","28–35°C","35°C+"]):
+      ["0–25%","25–50%","50–75%","75–100%"];
+    const colors=mode==="rain"?["#60a5fa","#2563eb","#7c3aed","#a21caf"]:
+      mode==="snow"?["#dbeafe","#93c5fd","#38bdf8","#6366f1"]:
+      mode==="wind"?["#86efac","#facc15","#fb923c","#ef4444"]:
+      mode==="temperature"?["#312e81","#2563eb","#38bdf8","#22c55e","#facc15","#f97316","#dc2626"]:
+      ["#e2e8f0","#94a3b8","#64748b","#334155"];
+    labels.forEach((label,index)=>{
+      const item=document.createElement("span");
+      item.className="wx4-legend-item";
+      const dot=document.createElement("i");
+      dot.style.background=colors[index];
+      item.append(dot,document.createTextNode(label));
+      legend.appendChild(item);
+    });
+  }
+
+  function selectMapView(mode){
+    if(!MAP_VIEWS[mode] && mode!=="radar") return;
+    stopRadar();
+    state.mapView=mode;
+    document.querySelectorAll("[data-wx4-map]").forEach(button=>{
+      button.classList.toggle("active",button.dataset.wx4Map===mode);
+    });
+    const radar=mode==="radar";
+    $("wx4Radar").style.display=radar?"flex":"none";
+    if(state.radarLayer) state.radarLayer.setOpacity(radar ? .78 : 0);
+    if(radar){
+      clearEventLayers();
+      safeText($("wx4MapStatus"),"Radar history");
+      safeText($("wx4MapHint"),"Observed precipitation radar. Choose Play to animate the available frames.");
+      renderMapLegend("radar");
+      if(state.radarFrames.length){
+        if(!state.radarLayer) showRadarFrame(state.radarIndex);
+        else state.radarLayer.setOpacity(.78);
+      }else loadRadarFrames(false);
+    }else{
+      clearEventLayers();
+      if(state.radarLayer) state.radarLayer.setOpacity(0);
+      safeText($("wx4MapHint"),MAP_VIEWS[mode].hint);
+      safeText($("wx4MapStatus"),MAP_VIEWS[mode].label+" view");
+      renderMapLegend(mode);
+      renderSelectedMapView();
+    }
+  }
+
+  function gridCoordinates(map){
+    const bounds=map.getBounds();
+    const south=Math.max(-80,bounds.getSouth());
+    const north=Math.min(80,bounds.getNorth());
+    const west=bounds.getWest();
+    const east=bounds.getEast();
+    const rows=7,columns=9,points=[];
+    for(let row=0;row<rows;row++){
+      for(let column=0;column<columns;column++){
+        const lat=south+(north-south)*(row+.5)/rows;
+        const lon=west+(east-west)*(column+.5)/columns;
+        points.push({lat,lon});
+      }
+    }
+    return points;
+  }
+
+  function showGridValues(map,points,results,mode,requestId){
+    if(requestId!==state.mapRequest || state.mapView!==mode || map!==state.radarMap) return;
+    clearEventLayers();
+    const meta=MAP_VIEWS[mode];
+    const layer=L.layerGroup();
+    let shown=0;
+    const rows=Array.isArray(results)?results:[results];
+    points.forEach((point,index)=>{
+      const current=rows[index]?.current;
+      if(!current) return;
+      const code=Number(current.weather_code);
+      const value=mapValue(mode,current);
+      if(!shouldShowMapPoint(mode,value,code)) return;
+      const color=mapColor(mode,value,code);
+      const display=mode==="temperature"?Math.round(value)+"°"+unit():
+        mode==="clouds"?Math.round(value)+"%":
+        mode==="storms"?"Thunderstorm":
+        number(value,mode==="rain"||mode==="snow"?1:0)+" "+meta.unit;
+      const marker=L.circleMarker([point.lat,point.lon],{
+        radius:17,
+        color:color,
+        weight:1,
+        opacity:.9,
+        fillColor:color,
+        fillOpacity:mode==="temperature"?.58:.46
+      });
+      marker.bindPopup("<strong>"+meta.label+"</strong><br>"+display);
+      marker.addTo(layer);
+      shown++;
+    });
+    layer.addTo(map);
+    state.eventLayer=layer;
+    safeText($("wx4MapStatus"),shown+" grid points · "+meta.label);
+    if(!shown && mode!=="temperature"){
+      safeText($("wx4MapStatus"),"No "+meta.label.toLowerCase()+" in this view");
+    }
+  }
+
+  async function loadAlertsLayer(map,requestId){
+    try{
+      const center=map.getCenter();
+      const url="https://api.weather.gov/alerts/active?point="+center.lat.toFixed(4)+","+center.lng.toFixed(4);
+      const response=await fetch(url,{headers:{Accept:"application/geo+json"}});
+      if(!response.ok) throw new Error("NWS returned "+response.status);
+      const data=await response.json();
+      if(requestId!==state.mapRequest || state.mapView!=="alerts") return;
+      const features=(data.features||[]).filter(feature=>feature.geometry);
+      clearEventLayers();
+      if(!features.length){
+        safeText($("wx4MapStatus"),"No mapped active NWS alerts at map centre");
+        return;
+      }
+      const layer=L.geoJSON(features,{
+        style:feature=>{
+          const severity=String(feature.properties?.severity||"").toLowerCase();
+          const color=severity==="extreme"?"#dc2626":severity==="severe"?"#f97316":severity==="moderate"?"#eab308":"#64748b";
+          return {color,weight:2,fillColor:color,fillOpacity:.16};
+        },
+        onEachFeature:(feature,marker)=>{
+          const p=feature.properties||{};
+          const title=String(p.event||"Weather alert").replace(/[<>]/g,"");
+          const headline=String(p.headline||p.description||"").slice(0,700).replace(/[<>]/g,"");
+          marker.bindPopup("<strong>"+title+"</strong><br>"+headline);
+        }
+      }).addTo(map);
+      state.alertLayer=layer;
+      safeText($("wx4MapStatus"),features.length+" active alert areas");
+    }catch(error){
+      if(requestId!==state.mapRequest) return;
+      safeText($("wx4MapStatus"),"Alert map unavailable");
+      console.warn("Weather alert map:",error);
+    }
+  }
+
+  async function renderSelectedMapView(){
+    const map=state.radarMap;
+    const data=state.data;
+    const mode=state.mapView;
+    if(!map || !data || mode==="radar") return;
+    const requestId=++state.mapRequest;
+    if(mode==="alerts"){
+      if(!nwsCovers(map.getCenter().lat,map.getCenter().lng)){
+        clearEventLayers();
+        safeText($("wx4MapStatus"),"Official NWS map alerts are available for U.S. coverage areas.");
+        return;
+      }
+      safeText($("wx4MapStatus"),"Loading official alerts…");
+      await loadAlertsLayer(map,requestId);
+      return;
+    }
+
+    const points=gridCoordinates(map);
+    const latitudes=points.map(point=>point.lat.toFixed(3)).join(",");
+    const longitudes=points.map(point=>point.lon.toFixed(3)).join(",");
+    const variables="temperature_2m,precipitation,snowfall,wind_gusts_10m,cloud_cover,weather_code";
+    const tempUnit=unit()==="F"?"fahrenheit":"celsius";
+    const url="https://api.open-meteo.com/v1/forecast?latitude="+latitudes+
+      "&longitude="+longitudes+"&current="+variables+"&temperature_unit="+tempUnit+"&wind_speed_unit=kmh&timezone=auto";
+    safeText($("wx4MapStatus"),"Loading "+MAP_VIEWS[mode].label.toLowerCase()+" grid…");
+    try{
+      const response=await fetch(url,{cache:"no-store"});
+      if(!response.ok) throw new Error("Weather grid returned "+response.status);
+      const result=await response.json();
+      showGridValues(map,points,result,mode,requestId);
+    }catch(error){
+      if(requestId!==state.mapRequest) return;
+      safeText($("wx4MapStatus"),"Map layer unavailable");
+      console.warn("Weather event map:",error);
+    }
+  }
+
+  function mapMoved(){
+    if(state.mapView==="radar") return;
+    if(state.mapView==="alerts" && !nwsCovers(state.radarMap.getCenter().lat,state.radarMap.getCenter().lng)){
+      state.mapRequest++;
+      clearEventLayers();
+      safeText($("wx4MapStatus"),"Official NWS map alerts are not available in this area.");
+      return;
+    }
+    clearTimeout(state.mapMoveTimer);
+    state.mapMoveTimer=setTimeout(renderSelectedMapView,500);
   }
 
   function update(data){
@@ -448,7 +902,10 @@
     loadAir(data);
     loadAlerts(data);
     renderPlaces();
-    if(window.weatherMap) setupRadar(window.weatherMap,data);
+    if(window.weatherMap){
+      setupRadar(window.weatherMap,data);
+      if(state.mapView!=="radar") renderSelectedMapView();
+    }
   }
 
   const originalRender = window.renderAll;
@@ -461,16 +918,35 @@
   }
 
   document.addEventListener("360-weather-map-ready",event=>{
-    if(state.data) setupRadar(event.detail?.map,state.data);
+    const map=event.detail?.map;
+    if(state.data) setupRadar(map,state.data);
+    if(map && !state.mapEventsBound){
+      state.mapEventsBound=true;
+      map.on("moveend",mapMoved);
+    }
   });
 
   $("wx4Refresh")?.addEventListener("click",()=>{
     if(state.data && typeof window.loadCity === "function") window.loadCity(state.data._cityName);
   });
   $("wx4SavePlace")?.addEventListener("click",saveCurrentPlace);
-  $("wx4RadarToggle")?.addEventListener("click",toggleRadar);
   $("wx4RadarPlay")?.addEventListener("click",playRadar);
+  $("wx4RadarRefresh")?.addEventListener("click",()=>{
+    stopRadar();
+    loadRadarFrames(true);
+  });
+  $("wx4RadarPrev")?.addEventListener("click",()=>{
+    stopRadar();
+    if(state.radarFrames.length) showRadarFrame(state.radarIndex-1);
+  });
+  $("wx4RadarNext")?.addEventListener("click",()=>{
+    stopRadar();
+    if(state.radarFrames.length) showRadarFrame(state.radarIndex+1);
+  });
   $("wx4RadarSlider")?.addEventListener("input",radarTimeChanged);
+  document.querySelectorAll("[data-wx4-map]").forEach(button=>{
+    button.addEventListener("click",()=>selectMapView(button.dataset.wx4Map));
+  });
   document.querySelectorAll("[data-wx4-metric]").forEach(button=>{
     button.addEventListener("click",()=>{
       state.metric=button.dataset.wx4Metric;

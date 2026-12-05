@@ -688,13 +688,36 @@
 <div id="map" style="display:none;"></div>
 <p id="mapCredit" style="font-size:12px;color:var(--mut);margin-top:8px;display:none;">Powered by Open-Meteo &amp; OpenStreetMap</p>
 
+<section class="wx4-map-tools" id="wx4MapTools" style="display:none" aria-label="Weather map layers">
+  <div class="wx4-map-tools-head">
+    <div>
+      <div class="wx4-card-title">Weather event maps</div>
+      <div class="wx4-map-hint" id="wx4MapHint">Choose a layer to explore conditions around this location.</div>
+    </div>
+    <span class="wx4-map-status" id="wx4MapStatus">Radar selected</span>
+  </div>
+  <div class="wx4-map-buttons" role="group" aria-label="Weather map view">
+    <button type="button" class="wx4-map-btn active" data-wx4-map="radar">Radar</button>
+    <button type="button" class="wx4-map-btn" data-wx4-map="rain">Rain</button>
+    <button type="button" class="wx4-map-btn" data-wx4-map="snow">Snow</button>
+    <button type="button" class="wx4-map-btn" data-wx4-map="wind">Wind gusts</button>
+    <button type="button" class="wx4-map-btn" data-wx4-map="temperature">Temperature</button>
+    <button type="button" class="wx4-map-btn" data-wx4-map="clouds">Cloud cover</button>
+    <button type="button" class="wx4-map-btn" data-wx4-map="storms">Thunderstorms</button>
+    <button type="button" class="wx4-map-btn" data-wx4-map="alerts">Warnings</button>
+  </div>
+  <div class="wx4-map-legend" id="wx4MapLegend"><span class="wx4-empty">Radar reflectivity shows observed precipitation.</span></div>
+  <div class="wx4-map-foot">Weather event layers are modelled conditions at grid points across the visible map. Radar is observed precipitation imagery. Pan or zoom to refresh the selected layer.</div>
+</section>
 <div class="wx4-radar" id="wx4Radar">
-  <span class="wx4-radar-label">Radar</span>
-  <button type="button" class="wx4-btn" id="wx4RadarToggle">Radar off</button>
+  <span class="wx4-radar-label">Radar playback</span>
+  <button type="button" class="wx4-btn" id="wx4RadarRefresh">Refresh</button>
+  <button type="button" class="wx4-btn" id="wx4RadarPrev" aria-label="Previous radar frame">Prev</button>
   <button type="button" class="wx4-btn" id="wx4RadarPlay">Play</button>
-  <input id="wx4RadarSlider" type="range" min="0" max="24" value="24" step="1" aria-label="Radar time, past four hours">
-  <span class="wx4-radar-time" id="wx4RadarTime">Latest</span>
-  <span class="wx4-radar-source">Observed precipitation over the previous four hours. Radar updates periodically. Source: NOAA / National Weather Service.</span>
+  <button type="button" class="wx4-btn" id="wx4RadarNext" aria-label="Next radar frame">Next</button>
+  <input id="wx4RadarSlider" type="range" min="0" max="0" value="0" step="1" aria-label="Radar frame time">
+  <span class="wx4-radar-time" id="wx4RadarTime">Loading frames…</span>
+  <span class="wx4-radar-source">Past radar imagery by <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>. Recent history only, refreshed every 10 minutes. Maximum native zoom: 7.</span>
 </div>
 
 </div>
