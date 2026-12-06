@@ -419,8 +419,11 @@
 
   async function init(){
     injectStyles();
-    const observer = new MutationObserver(() => updateDot());
-    observer.observe(document.body, { childList:true, subtree:true });
+    const chipHost = document.querySelector('.auth-top-right');
+    if(chipHost){
+      const observer = new MutationObserver(() => updateDot());
+      observer.observe(chipHost, { childList:true, subtree:true });
+    }
     const client = DB();
     if(!client) return;
     const { data: { session } } = await client.auth.getSession();
