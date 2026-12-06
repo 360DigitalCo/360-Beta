@@ -193,7 +193,7 @@ body.dark .short-manager-status.error,body.dark .short-error{color:#f87171}
   <section class="short-panel" id="shortCreatePanel" data-short-panel="create" role="tabpanel">
     <div class="short-panel-head">
       <h3>Create a short link</h3>
-      <p>Shorten a destination with url.360-search.com. No campaign parameters or tracking options are added.</p>
+      <p>Shorten a destination with link.360-search.com. No campaign parameters or tracking options are added.</p>
     </div>
     <form id="shortForm">
       <div class="short-form-grid">
@@ -420,7 +420,7 @@ body.dark .short-manager-status.error,body.dark .short-error{color:#f87171}
         try{
           const parsed = new URL(candidate.trim());
           if((parsed.protocol === "https:" || parsed.protocol === "http:") &&
-            parsed.hostname.toLowerCase() === "url.360-search.com"){
+            ["link.360-search.com","url.360-search.com"].includes(parsed.hostname.toLowerCase())){
             returnedUrl = parsed.toString();
             break;
           }
@@ -430,7 +430,7 @@ body.dark .short-manager-status.error,body.dark .short-error{color:#f87171}
         (typeof result.alias === "string" ? result.alias.trim() : "");
       while(path.startsWith("/")) path = path.slice(1);
       while(path.endsWith("/")) path = path.slice(0,-1);
-      if(!returnedUrl && path) returnedUrl = "https://url.360-search.com/" + encodeURIComponent(path);
+      if(!returnedUrl && path) returnedUrl = "https://link.360-search.com/" + encodeURIComponent(path);
       if(!returnedUrl || !validUrl(returnedUrl)){
         throw new Error(result.error || "Short.io created the request but did not return a branded URL. Check My Links before retrying.");
       }
@@ -779,7 +779,7 @@ body.dark .short-manager-status.error,body.dark .short-error{color:#f87171}
       state.nextPageToken=data.nextPageToken||null;
       state.loaded=true;
       renderLinkList();
-      setManagerStatus((data.count||state.links.length)+" links found on "+ "url.360-search.com");
+      setManagerStatus((data.count||state.links.length)+" links found across your 360 short domains");
     }catch(error){
       setManagerStatus(error.message||"Could not load links.",true);
     }finally{
