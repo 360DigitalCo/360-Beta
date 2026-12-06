@@ -35,7 +35,7 @@ async function refreshPageAuthority() {
       WHERE normalized_url <> ''
       ORDER BY normalized_url,
         CASE WHEN url ILIKE 'https://%' THEN 0 ELSE 1 END,
-        CASE WHEN url ~* '^https?://www\\\\.' THEN 0 ELSE 1 END,
+        CASE WHEN url ILIKE 'https://www.%' THEN 0 ELSE 1 END,
         id
     \`);
 
