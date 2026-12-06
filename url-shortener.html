@@ -207,6 +207,9 @@
           <div class="short-field"><label for="utmCampaign">Campaign</label><input id="utmCampaign" maxlength="100" placeholder="winter-launch"/></div>
           <div class="short-field"><label for="utmTerm">Term</label><input id="utmTerm" maxlength="100" placeholder="optional"/></div>
           <div class="short-field"><label for="utmContent">Content</label><input id="utmContent" maxlength="100" placeholder="hero-button"/></div>
+          <div class="short-advanced-title">Mobile targeting (included in Free)</div>
+          <div class="short-field"><label for="iphoneUrl">iPhone / iOS destination</label><input id="iphoneUrl" type="url" placeholder="https://apps.apple.com/..."/></div>
+          <div class="short-field"><label for="androidUrl">Android destination</label><input id="androidUrl" type="url" placeholder="https://play.google.com/..."/></div>
           <div class="short-advanced-title">A/B destination test</div>
           <div class="short-field"><label for="splitUrl">Alternative destination</label><input id="splitUrl" type="url" placeholder="https://example.com/variant-b"/></div>
           <div class="short-field"><label for="splitPercent">Traffic to alternative</label><select id="splitPercent"><option value="50">50%</option><option value="25">25%</option><option value="10">10%</option><option value="75">75%</option><option value="90">90%</option></select></div>
@@ -403,7 +406,9 @@
       utmTerm:$("utmTerm").value.trim(),
       utmContent:$("utmContent").value.trim(),
       splitURL,
-      splitPercent:Number($("splitPercent").value || 50)
+      splitPercent:Number($("splitPercent").value || 50),
+      iphoneURL:$("iphoneUrl").value.trim(),
+      androidURL:$("androidUrl").value.trim()
     };
 
     const button = $("shortBtn");
@@ -706,10 +711,12 @@
         '<div class="short-link-dest">'+esc(link.destination)+'</div>'+
         '<div class="short-link-meta">'+esc(link.createdAt?new Date(link.createdAt).toLocaleDateString():"")+
         (link.tags&&link.tags.length?" · "+esc(link.tags.join(", ")):"")+'</div>'+
-        '<div class="short-link-actions"><button type="button" data-link-action="stats">Statistics</button>'+
+        (link.iphoneURL || link.androidURL ? '<div class="short-link-meta">Mobile destinations: '+(link.iphoneURL?'iOS ':'')+(link.androidURL?'Android':'')+'</div>' : '')+
+        '<div class="short-link-actions"><button type="button" data-link-action="qr">QR code</button><button type="button" data-link-action="stats">Statistics</button>'+
         '<button type="button" data-link-action="edit">Edit</button>'+
         '<button type="button" data-link-action="archive">'+(link.archived?"Restore":"Archive")+'</button></div>'+
         '<div class="short-link-stats" hidden></div>';
+      card.querySelector('[data-link-action="qr"]').addEventListener("click",()=>{ $("qrData").value=link.url; setTab("qr"); });
       card.querySelector('[data-link-action="stats"]').addEventListener("click",()=>loadStats(link,card));
       card.querySelector('[data-link-action="edit"]').addEventListener("click",()=>editLink(link));
       card.querySelector('[data-link-action="archive"]').addEventListener("click",()=>archiveLink(link));
@@ -753,8 +760,12 @@
     if(path===null)return;
     const tags=prompt("Tags, separated by commas",(link.tags||[]).join(", "));
     if(tags===null)return;
+    const iphoneURL=prompt("iPhone / iOS destination (leave blank to clear)",link.iphoneURL||"");
+    if(iphoneURL===null)return;
+    const androidURL=prompt("Android destination (leave blank to clear)",link.androidURL||"");
+    if(androidURL===null)return;
     try{
-      await managerRequest({action:"update",linkId:link.id,title:title,path:path,tags:tags.split(",").map(x=>x.trim()).filter(Boolean)});
+      await managerRequest({action:"update",linkId:link.id,title:title,path:path,tags:tags.split(",").map(x=>x.trim()).filter(Boolean),iphoneURL,androidURL});
       setManagerStatus("Link updated.");
       await loadLinks(false);
     }catch(error){setManagerStatus(error.message||"Could not update link.",true);}
