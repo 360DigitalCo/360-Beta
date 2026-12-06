@@ -110,6 +110,8 @@ async function chatVision(base: string, key: string, model: string, dataUrl: str
 }
 
 async function visionModels(base: string, key: string, free: boolean): Promise<string[]> {
+  // Groq's current multimodal production model replaces the retired Llama 4 Scout route.
+  if (base === 'https://api.groq.com/openai/v1') return ['qwen/qwen3.8-27b'];
   try {
     const r = await fetch(`${base}/models`, { headers: { Authorization: `Bearer ${key}` } });
     if (!r.ok) { dbg.push(`models ${base} ${r.status}`); return []; }
@@ -120,35 +122,42 @@ async function visionModels(base: string, key: string, free: boolean): Promise<s
         .filter((m) => (m.architecture?.input_modalities || []).includes('image') && Number(m.pricing?.prompt) === 0 && Number(m.pricing?.completion) === 0)
         .map((m) => m.id).slice(0, 4);
     }
-    return list.map((m) => m.id).filter((id: string) => /llama-4|scout|maverick|vision/i.test(id) && !/guard|whisper/i.test(id)).slice(0, 3);
+    return [];
   } catch (e) { dbg.push(`models ${base} ${String(e)}`); return []; }
 }
 
-async function geminiVerdict(dataUrl: string): Promise<Verdict | null> {
-  const key = Deno.env.get('GEMINI_API_KEY');
-  const m = dataUrl.match(/^data:([^;]+);base64,(.*)$/);
-  if (!key || !m) return null;
-  for (const model of ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']) {
-    try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: PROMPT }, { inline_data: { mime_type: m[1], data: m[2] } }] }],
-          generationConfig: { temperature: 0, maxOutputTokens: 200, responseMimeType: 'application/json' },
-        }),
-      });
-      if (!r.ok) { dbg.push(`${model} ${r.status}`); if (r.status === 403) return null; continue; }
-      const j = await r.json();
-      const v = parseVerdict(j.candidates?.[0]?.content?.parts?.[0]?.text || '');
-      if (v) return v;
-    } catch (e) { dbg.push(`${model} ${String(e)}`); }
-  }
-  return null;
+async function hfVerdict(bytes: Uint8Array, type: string): Promise<Verdict | null> {
+  const key = Deno.env.get('HF_TOKEN');
+  if (!key) return null;
+  try {
+    const r = await fetch('https://router.huggingface.co/hf-inference/models/Falconsai/nsfw_image_detection', {
+      method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': type }, body: bytes,
+    });
+    if (!r.ok) { dbg.push(`hf ${r.status}`); return null; }
+    const j = await r.json();
+    const nsfw = (Array.isArray(j) ? j : []).find((x: any) => x.label === 'nsfw');
+    if (!nsfw) return null;
+    return { safe: nsfw.score < 0.3, reason: nsfw.score >= 0.3 ? 'explicit content' : '' };
+  } catch (e) { dbg.push(`hf ${String(e)}`); return null; }
 }
 
-async function moderate(dataUrl: string): Promise<Verdict | null> {
-  const viaGemini = await geminiVerdict(dataUrl);
-  if (viaGemini) return viaGemini;
+async function sightengineVerdict(url: string): Promise<Verdict | null> {
+  const user = Deno.env.get('SIGHTENGINE_USER');
+  const secret = Deno.env.get('SIGHTENGINE_SECRET');
+  if (!user || !secret) return null;
+  try {
+    const q = new URLSearchParams({ url, models: 'nudity-2.1,offensive,gore-2.0', api_user: user, api_secret: secret });
+    const r = await fetch(`https://api.sightengine.com/1.0/check.json?${q}`);
+    if (!r.ok) { dbg.push(`sightengine ${r.status}`); return null; }
+    const j = await r.json();
+    if (j.status !== 'success') return null;
+    const n = j.nudity || {};
+    const bad = Math.max(n.sexual_activity || 0, n.sexual_display || 0, n.erotica || 0, j.gore?.prob || 0, j.offensive?.prob || 0);
+    return { safe: bad < 0.4, reason: bad >= 0.4 ? 'explicit or graphic content' : '' };
+  } catch (e) { dbg.push(`sightengine ${String(e)}`); return null; }
+}
+
+async function moderate(dataUrl: string, url: string, bytes: Uint8Array, type: string): Promise<Verdict | null> {
   const groq = Deno.env.get('GROQ_API_KEY');
   const or = Deno.env.get('OPENROUTER_API_KEY');
   if (groq) {
@@ -164,16 +173,144 @@ async function moderate(dataUrl: string): Promise<Verdict | null> {
       if (v) return v;
     }
   }
+  const viaSe = await sightengineVerdict(url);
+  if (viaSe) return viaSe;
+  const viaHf = await hfVerdict(bytes, type);
+  if (viaHf) return viaHf;
+  console.error('pfp-scan no provider', dbg.slice(0, 6).join(' | '));
   return null;
 }
 
 async function scan(url: string) {
   const img = await fetchImage(url);
   if ('error' in img) return { ok: false, error: img.error };
-  const v = await moderate(`data:${img.type};base64,${b64(img.bytes)}`);
+  const v = await moderate(`data:${img.type};base64,${b64(img.bytes)}`, url, img.bytes, img.type);
   if (!v) return { ok: false, error: 'Could not check that image right now. Try again in a minute.', unavailable: true };
   if (!v.safe) return { ok: false, error: 'That image is not allowed as a profile picture.', rejected: true, reason: v.reason };
   return { ok: true };
+}
+
+const PIXABAY_CACHE_MS = 24 * 60 * 60 * 1000;
+const pixabayCache = new Map<string, { expires: number; hits: any[] }>();
+const pixabaySearchRate = new Map<string, { count: number; reset: number }>();
+
+function isPixabayUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  try {
+    const u = new URL(value);
+    return u.protocol === 'https:' && (u.hostname === 'pixabay.com' || u.hostname.endsWith('.pixabay.com'));
+  } catch { return false; }
+}
+
+function cleanPixabayHit(hit: any) {
+  if (!Number.isSafeInteger(Number(hit?.id)) || !isPixabayUrl(hit?.previewURL) || !isPixabayUrl(hit?.webformatURL) || !isPixabayUrl(hit?.pageURL)) return null;
+  return {
+    id: Number(hit.id),
+    tags: String(hit.tags || '').slice(0, 160),
+    previewURL: hit.previewURL,
+    webformatURL: hit.webformatURL,
+    pageURL: hit.pageURL,
+    user: String(hit.user || 'Pixabay contributor').slice(0, 80),
+  };
+}
+
+async function fetchPixabayHit(imageId: number, key: string) {
+  const url = new URL('https://pixabay.com/api/');
+  url.searchParams.set('key', key);
+  url.searchParams.set('id', String(imageId));
+  url.searchParams.set('image_type', 'photo');
+  url.searchParams.set('safesearch', 'true');
+  const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(typeof data?.message === 'string' ? data.message : 'Pixabay returned HTTP ' + response.status);
+  const hit = (Array.isArray(data?.hits) ? data.hits : []).find((item: any) => Number(item.id) === imageId);
+  return hit ? cleanPixabayHit(hit) : null;
+}
+
+async function pixabaySearch(query: string, userId: string) {
+  const key = Deno.env.get('PIXABAY_PFP_KEY');
+  if (!key) return { error: 'Pixabay search is not configured yet. Add PIXABAY_PFP_KEY to Supabase secrets.', status: 503 };
+  const cacheKey = query.trim().toLowerCase();
+  const cached = pixabayCache.get(cacheKey);
+  if (cached && cached.expires > Date.now()) return { hits: cached.hits, cached: true };
+
+  const now = Date.now();
+  let rate = pixabaySearchRate.get(userId);
+  if (!rate || rate.reset <= now) rate = { count: 0, reset: now + 60_000 };
+  if (rate.count >= 10) return { error: 'You have searched enough for now. Try again in a minute.', status: 429 };
+  rate.count++;
+  pixabaySearchRate.set(userId, rate);
+
+  const url = new URL('https://pixabay.com/api/');
+  url.searchParams.set('key', key);
+  url.searchParams.set('q', query);
+  url.searchParams.set('image_type', 'photo');
+  url.searchParams.set('orientation', 'vertical');
+  url.searchParams.set('safesearch', 'true');
+  url.searchParams.set('per_page', '16');
+  url.searchParams.set('min_width', '256');
+  url.searchParams.set('min_height', '256');
+
+  const response = await fetch(url, { signal: AbortSignal.timeout(12000) });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const status = response.status === 429 ? 429 : 502;
+    return { error: typeof data?.message === 'string' ? data.message : 'Pixabay search failed.', status };
+  }
+  const hits = (Array.isArray(data?.hits) ? data.hits : []).map(cleanPixabayHit).filter(Boolean);
+  pixabayCache.set(cacheKey, { expires: now + PIXABAY_CACHE_MS, hits });
+  return { hits, cached: false };
+}
+
+async function savePixabayAvatar(admin: any, userId: string, imageId: number) {
+  const key = Deno.env.get('PIXABAY_PFP_KEY');
+  if (!key) return { error: 'Pixabay search is not configured yet. Add PIXABAY_PFP_KEY to Supabase secrets.', status: 503 };
+  const hit = await fetchPixabayHit(imageId, key);
+  if (!hit) return { error: 'That Pixabay image could not be found. Search again and choose another.', status: 404 };
+
+  const image = await fetchImage(hit.webformatURL);
+  if ('error' in image) return { error: image.error, status: 400 };
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(image.type)) {
+    return { error: 'Pixabay returned an unsupported image format. Choose a different picture.', status: 415 };
+  }
+
+  const verdict = await moderate(`data:${image.type};base64,${b64(image.bytes)}`, hit.webformatURL, image.bytes, image.type);
+  if (!verdict) return { error: 'Could not check that image right now. Try another picture in a minute.', status: 503 };
+  if (!verdict.safe) return { error: 'That image is not allowed as a profile picture.', status: 400 };
+
+  const ext = image.type === 'image/jpeg' ? 'jpg' : image.type === 'image/png' ? 'png' : 'webp';
+  const path = `${userId}/${crypto.randomUUID()}.${ext}`;
+  const bucket = admin.storage.from('profile-pictures');
+  const { error: uploadError } = await bucket.upload(path, image.bytes, {
+    contentType: image.type,
+    cacheControl: '31536000',
+    upsert: false,
+  });
+  if (uploadError) {
+    console.error('[pfp-scan] Pixabay storage upload:', uploadError.message);
+    return { error: 'Could not save that profile picture.', status: 500 };
+  }
+
+  const { data: publicData } = bucket.getPublicUrl(path);
+  const avatarUrl = publicData?.publicUrl;
+  if (!avatarUrl) {
+    await bucket.remove([path]).catch(() => {});
+    return { error: 'Could not create a profile picture link.', status: 500 };
+  }
+
+  const { error: profileError } = await admin.from('profiles').update({
+    avatar_url: avatarUrl,
+    avatar_style: 'url',
+    avatar_seed: null,
+    updated_at: new Date().toISOString(),
+  }).eq('id', userId);
+  if (profileError) {
+    await bucket.remove([path]).catch(() => {});
+    console.error('[pfp-scan] Pixabay profile update:', profileError.message);
+    return { error: 'Could not update your profile picture.', status: 500 };
+  }
+
+  return { avatar_url: avatarUrl, pixabay_page_url: hit.pageURL, attribution: 'Pixabay' };
 }
 
 Deno.serve(async (req) => {
@@ -189,11 +326,38 @@ Deno.serve(async (req) => {
   const user = u?.user;
   if (!user) return json({ error: 'Sign in first.' }, 401);
 
-  const link = String(body?.url || '').trim();
-  if (!link) return json({ error: 'Paste an image link.' }, 400);
-
   const { data: prof } = await admin.from('profiles').select('banned').eq('id', user.id).maybeSingle();
   if (prof?.banned) return json({ error: 'Not allowed.' }, 403);
+
+  const action = String(body?.action || 'scan');
+  if (action === 'pixabay-search') {
+    const query = typeof body?.query === 'string' ? body.query.trim().slice(0, 100) : '';
+    if (query.length < 2) return json({ error: 'Enter at least two characters to search.' }, 400);
+    try {
+      const result = await pixabaySearch(query, user.id);
+      if ('error' in result) return json({ error: result.error }, result.status || 502);
+      return json({ hits: result.hits, cached: result.cached, attribution: 'Pixabay' });
+    } catch (error) {
+      console.error('[pfp-scan] Pixabay search:', error instanceof Error ? error.message : error);
+      return json({ error: 'Could not reach Pixabay right now. Try again shortly.' }, 502);
+    }
+  }
+
+  if (action === 'pixabay-choose') {
+    const imageId = Number(body?.image_id);
+    if (!Number.isSafeInteger(imageId) || imageId <= 0) return json({ error: 'Choose a valid Pixabay image.' }, 400);
+    try {
+      const result = await savePixabayAvatar(admin, user.id, imageId);
+      if ('error' in result) return json({ error: result.error }, result.status || 502);
+      return json({ ok: true, avatar_url: result.avatar_url, pixabay_page_url: result.pixabay_page_url, attribution: result.attribution });
+    } catch (error) {
+      console.error('[pfp-scan] Pixabay choose:', error instanceof Error ? error.message : error);
+      return json({ error: 'Could not save that Pixabay image. Try another one.' }, 502);
+    }
+  }
+
+  const link = String(body?.url || '').trim();
+  if (!link) return json({ error: 'Paste an image link first.' }, 400);
 
   const res = await scan(link);
   if (!res.ok) return json({ error: res.error }, res.unavailable ? 503 : 400);
