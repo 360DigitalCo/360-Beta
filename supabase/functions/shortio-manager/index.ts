@@ -35,16 +35,8 @@ function safeLink(link: Record<string, any>) {
     path: link.path || "",
     title: link.title || "",
     destination: link.originalURL || "",
-    tags: Array.isArray(link.tags) ? link.tags : [],
     createdAt: link.createdAt || null,
     archived: !!link.archived,
-    utmSource: link.utmSource || "",
-    utmMedium: link.utmMedium || "",
-    utmCampaign: link.utmCampaign || "",
-    splitURL: link.splitURL || "",
-    splitPercent: link.splitPercent || 50,
-    iphoneURL: link.iphoneURL || "",
-    androidURL: link.androidURL || "",
   };
 }
 
@@ -150,26 +142,8 @@ Deno.serve(async (req: Request) => {
       return json({ error: "A valid Short.io link ID is required." }, 400);
     }
 
-    if (action === "stats" || action === "update") {
+    if (action === "update") {
       if (!await ensureManagedLink(linkId, apiKey)) return json({ error: "That link is not on the 360 short domain." }, 404);
-    }
-
-    if (action === "stats") {
-      const result = await shortIo(
-        "/statistics/link/" + encodeURIComponent(linkId) + "?period=last30&skipTops=true&clicksChartInterval=day",
-        apiKey,
-        "GET",
-        undefined,
-        "https://statistics.short.io",
-      );
-      return json({
-        totalClicks: Number(result.totalClicks || 0),
-        humanClicks: Number(result.humanClicks || 0),
-        totalClicksChange: result.totalClicksChange || null,
-        humanClicksChange: result.humanClicksChange || null,
-        interval: result.interval || null,
-        chart: result.chart || result.clicksChart || null,
-      });
     }
 
     if (action === "update") {
@@ -185,20 +159,7 @@ Deno.serve(async (req: Request) => {
         if (!destination) return json({ error: "Destination must be a valid HTTP or HTTPS URL." }, 400);
         update.originalURL = destination;
       }
-      if (Array.isArray(body.tags)) {
-        update.tags = [...new Set(body.tags.map((tag) => cleanText(tag, 32).replace(/[^a-zA-Z0-9 _-]/g, "")).filter(Boolean))].slice(0, 10);
-      }
       if (typeof body.archived === "boolean") update.archived = body.archived;
-      if (typeof body.iphoneURL === "string") {
-        const iphoneURL = body.iphoneURL.trim() ? cleanUrl(body.iphoneURL) : null;
-        if (body.iphoneURL.trim() && !iphoneURL) return json({ error: "The iPhone destination must be a valid HTTP or HTTPS URL." }, 400);
-        update.iphoneURL = iphoneURL;
-      }
-      if (typeof body.androidURL === "string") {
-        const androidURL = body.androidURL.trim() ? cleanUrl(body.androidURL) : null;
-        if (body.androidURL.trim() && !androidURL) return json({ error: "The Android destination must be a valid HTTP or HTTPS URL." }, 400);
-        update.androidURL = androidURL;
-      }
       if (!Object.keys(update).length) return json({ error: "No supported changes were provided." }, 400);
       const result = await shortIo("/links/" + encodeURIComponent(linkId), apiKey, "POST", update);
       return json({ link: safeLink(result) });
