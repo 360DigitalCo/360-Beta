@@ -322,14 +322,34 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return json({ error: 'Bad request' }, 400); }
 
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  const action = String(body?.action || 'scan');
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+
+  // Private server-to-server path used by signup-guard before a user has a session.
+  if (action === 'pixabay-signup-save' && serviceKey && token === serviceKey) {
+    const userId = String(body?.user_id || '');
+    const imageId = Number(body?.image_id);
+    if (!/^[0-9a-f-]{36}$/i.test(userId) || !Number.isSafeInteger(imageId) || imageId <= 0) {
+      return json({ error: 'Choose a valid Pixabay picture.' }, 400);
+    }
+    const { data: userRecord, error: userError } = await admin.auth.admin.getUserById(userId);
+    if (userError || !userRecord?.user) return json({ error: 'That signup could not be verified.' }, 404);
+    try {
+      const result = await savePixabayAvatar(admin, userId, imageId);
+      if ('error' in result) return json({ error: result.error }, result.status || 502);
+      return json({ ok: true, avatar_url: result.avatar_url, pixabay_page_url: result.pixabay_page_url, attribution: 'Pixabay' });
+    } catch (error) {
+      console.error('[pfp-scan] signup Pixabay save:', error instanceof Error ? error.message : error);
+      return json({ error: 'Could not save that profile picture. Your color avatar will be kept.' }, 502);
+    }
+  }
+
   const { data: u } = await admin.auth.getUser(token);
   const user = u?.user;
   if (!user) return json({ error: 'Sign in first.' }, 401);
 
   const { data: prof } = await admin.from('profiles').select('banned').eq('id', user.id).maybeSingle();
   if (prof?.banned) return json({ error: 'Not allowed.' }, 403);
-
-  const action = String(body?.action || 'scan');
   if (action === 'pixabay-search') {
     const query = typeof body?.query === 'string' ? body.query.trim().slice(0, 100) : '';
     if (query.length < 2) return json({ error: 'Enter at least two characters to search.' }, 400);
