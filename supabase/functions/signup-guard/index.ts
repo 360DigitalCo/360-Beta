@@ -140,7 +140,29 @@ Deno.serve(async (req) => {
   const { email, password, captchaToken, data: rawData = {}, emailRedirectTo } = body || {};
   if (!email || !password) return json({ error: 'Email and password are required.' }, 400);
   const data = { ...rawData };
+  const ageAnswers = data.age_verification;
   delete data.age_verification;
+
+  const birthParts = String(data.birthdate || '').slice(0, 10).split('-').map(Number);
+  const birthYear = birthParts[0], birthMonth = birthParts[1], birthDay = birthParts[2];
+  const birthCheck = new Date(Date.UTC(birthYear, birthMonth - 1, birthDay));
+  const months = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+  const yearAnswer = Number(ageAnswers?.year);
+  const ageAnswer = Number(ageAnswers?.age);
+  const monthAnswer = String(ageAnswers?.month || '').trim().toLowerCase();
+  const expectedMonth = months[birthMonth - 1];
+  const expectedAge = new Date().getUTCFullYear() - birthYear;
+  const ageScore =
+    Number(yearAnswer === birthYear) +
+    Number(ageAnswer === expectedAge || ageAnswer === expectedAge - 1) +
+    Number(monthAnswer === expectedMonth || (monthAnswer.length >= 3 && expectedMonth?.startsWith(monthAnswer)));
+
+  if (birthParts.length !== 3 || !birthParts.every(Number.isFinite) ||
+      birthCheck.getUTCFullYear() !== birthYear || birthCheck.getUTCMonth() !== birthMonth - 1 ||
+      birthCheck.getUTCDate() !== birthDay || ageScore < 2) {
+    return json({ error: 'Complete the three signup verification questions before continuing.' }, 400);
+  }
+
   const pixabayImageId = Number(data.pixabay_image_id);
   delete data.pixabay_image_id;
 
