@@ -129,9 +129,9 @@ body.dark .notification-threshold{background:var(--bgd);color:var(--txtd);}
   width:8px;
   height:8px;
   border-radius:50%;
-  background:#ef4444;
+  background:var(--a);
   border:1.5px solid var(--bg, #fff);
-  box-shadow:0 0 0 1px rgba(0,0,0,.12);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--a) 24%,transparent);
 }
 .user-chip-notif-dot[hidden]{display:none;}
 .user-chip-notif-link:focus-visible{outline:2px solid var(--a);outline-offset:3px;border-radius:50%;}
