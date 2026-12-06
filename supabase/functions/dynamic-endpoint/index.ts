@@ -1075,5 +1075,4 @@ Deno.serve(async (req: Request) => {
       }, 503);
     }
   }
-  }
 });
