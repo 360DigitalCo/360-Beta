@@ -744,32 +744,78 @@ async function translateWithGoogle(text: string, from: string, to: string): Prom
   return translatedChunks.join("");
 }
 
-async function translateWithMyMemory(text: string, from: string, to: string): Promise<string> {
-  if (new TextEncoder().encode(text).byteLength > 500) {
-    throw new Error("MyMemory fallback accepts up to 500 bytes per request.");
-  }
-  const sourceCode = translationLanguageCode(from);
-  const targetCode = translationLanguageCode(to);
-  if (!sourceCode || !targetCode) {
-    throw new Error("MyMemory fallback needs a specific supported source and target language.");
+function splitMyMemoryChunks(text: string, maxBytes = 450): string[] {
+  const chars = [...text];
+  const encoder = new TextEncoder();
+  const chunks: string[] = [];
+  let start = 0;
+
+  while (start < chars.length) {
+    let end = start;
+    let bytes = 0;
+    let lastWhitespace = -1;
+
+    while (end < chars.length) {
+      const charBytes = encoder.encode(chars[end]).byteLength;
+      if (bytes + charBytes > maxBytes) break;
+      bytes += charBytes;
+      if (/\s/u.test(chars[end])) lastWhitespace = end + 1;
+      end++;
+    }
+
+    if (end === start) throw new Error("A character exceeds the translation service request limit.");
+    if (end < chars.length && lastWhitespace > start + Math.floor((end - start) * 0.55)) {
+      end = lastWhitespace;
+    }
+    chunks.push(chars.slice(start, end).join(""));
+    start = end;
   }
 
-  const url = new URL("https://api.mymemory.translated.net/get");
-  url.searchParams.set("q", text);
-  url.searchParams.set("langpair", sourceCode + "|" + targetCode);
-  const response = await fetch(url, {
-    headers: { "Accept": "application/json" },
-    signal: AbortSignal.timeout(8000)
-  });
-  const payload = await response.json().catch(() => null);
-  if (!response.ok || payload?.responseStatus !== 200) {
-    throw new Error("MyMemory fallback could not translate this request.");
+  return chunks;
+}
+
+async function translateWithMyMemory(text: string, from: string, to: string): Promise<string> {
+  const sourceCode = translationLanguageCode(from, true);
+  const targetCode = translationLanguageCode(to);
+  if (!sourceCode || !targetCode) {
+    throw new Error("MyMemory fallback does not support the selected language pair.");
   }
-  const translated = payload?.responseData?.translatedText;
-  if (typeof translated !== "string" || !translated.trim()) {
-    throw new Error("MyMemory fallback returned no translated text.");
+
+  const chunks = splitMyMemoryChunks(text);
+  const translatedChunks: string[] = [];
+
+  for (const chunk of chunks) {
+    const leading = chunk.match(/^\s*/u)?.[0] || "";
+    const trailing = chunk.match(/\s*$/u)?.[0] || "";
+    const content = chunk.slice(leading.length, chunk.length - trailing.length);
+    if (!content) {
+      translatedChunks.push(chunk);
+      continue;
+    }
+
+    const url = new URL("https://api.mymemory.translated.net/get");
+    url.searchParams.set("q", content);
+    url.searchParams.set("langpair", (sourceCode === "auto" ? "autodetect" : sourceCode) + "|" + targetCode);
+    url.searchParams.set("de", "help@360-search.com");
+
+    const response = await fetch(url, {
+      headers: { "Accept": "application/json" },
+      signal: AbortSignal.timeout(10000)
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok || Number(payload?.responseStatus) !== 200) {
+      const details = payload?.responseDetails || payload?.responseData?.translatedText || "request failed";
+      throw new Error("MyMemory fallback returned an error: " + String(details).slice(0, 180));
+    }
+
+    const translated = payload?.responseData?.translatedText;
+    if (typeof translated !== "string" || !translated.trim()) {
+      throw new Error("MyMemory fallback returned no translated text.");
+    }
+    translatedChunks.push(leading + translated + trailing);
   }
-  return translated;
+
+  return translatedChunks.join("");
 }
 
 Deno.serve(async (req: Request) => {
@@ -1009,24 +1055,25 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const translated = await translateWithGoogle(text, from, to);
-    console.log("[translator] Google fallback completed");
-    return reply({ translated, via: "google-translate-fallback" });
-  } catch (googleError) {
-    const googleMessage = googleError instanceof Error ? googleError.message : String(googleError);
-    console.warn("[translator] Google fallback failed: " + googleMessage.slice(0, 220));
+    const translated = await translateWithMyMemory(text, from, to);
+    console.log("[translator] MyMemory fallback completed");
+    return reply({ translated, via: "mymemory-fallback" });
+  } catch (memoryError) {
+    const memoryMessage = memoryError instanceof Error ? memoryError.message : String(memoryError);
+    console.warn("[translator] MyMemory fallback failed: " + memoryMessage.slice(0, 220));
 
     try {
-      const translated = await translateWithMyMemory(text, from, to);
-      console.log("[translator] MyMemory fallback completed");
-      return reply({ translated, via: "mymemory-fallback" });
-    } catch (memoryError) {
-      const memoryMessage = memoryError instanceof Error ? memoryError.message : String(memoryError);
+      const translated = await translateWithGoogle(text, from, to);
+      console.log("[translator] Google fallback completed");
+      return reply({ translated, via: "google-translate-fallback" });
+    } catch (googleError) {
+      const googleMessage = googleError instanceof Error ? googleError.message : String(googleError);
       console.error("[translator] all translation routes unavailable");
       return reply({
         error: "Translation is temporarily unavailable. Please try again shortly.",
-        details: [openRouterError, googleMessage, memoryMessage].filter(Boolean).join(" | ").slice(0, 700),
+        details: [openRouterError, memoryMessage, googleMessage].filter(Boolean).join(" | ").slice(0, 700),
       }, 503);
     }
+  }
   }
 });
