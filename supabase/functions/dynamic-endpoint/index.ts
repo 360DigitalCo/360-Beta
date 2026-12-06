@@ -8,7 +8,7 @@ const CORS = {
 };
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-const MODELS = [
+const DEFINE_MODELS = [
   "openrouter/free",
   "nvidia/nemotron-3-ultra-550b-a55b:free",
 ];
@@ -45,59 +45,249 @@ function reply(body: unknown, status = 200) {
   });
 }
 
-async function translateWithModel(
-  key: string,
-  model: string,
-  text: string,
-  from: string,
-  to: string,
-  timeoutMs = 12000,
-  controller = new AbortController(),
-): Promise<string> {
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+type AvailableModel = {
+  id?: string;
+  architecture?: {
+    input_modalities?: string[];
+    output_modalities?: string[];
+  };
+  supported_parameters?: string[];
+};
+
+type TranslationWinner = {
+  index: number;
+  model: string;
+  reader: ReadableStreamDefaultReader<Uint8Array>;
+  decoder: TextDecoder;
+  buffer: string;
+  firstText: string;
+};
+
+function streamTextFromLine(line: string): string {
+  const trimmed = line.trim();
+  if (!trimmed.startsWith("data:")) return "";
+
+  const raw = trimmed.slice(5).trim();
+  if (!raw || raw === "[DONE]") return "";
 
   try {
-    const response = await fetch(OPENROUTER_URL, {
-      method: "POST",
+    const data = JSON.parse(raw);
+    const content = data?.choices?.[0]?.delta?.content;
+    if (typeof content === "string") return content;
+
+    const messageContent = data?.choices?.[0]?.message?.content;
+    return typeof messageContent === "string" ? messageContent : "";
+  } catch {
+    return "";
+  }
+}
+
+async function getAvailableTranslationModels(key: string): Promise<string[]> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    const url = new URL("https://openrouter.ai/api/v1/models/user");
+    url.searchParams.set("output_modalities", "text");
+    url.searchParams.set("input_modalities", "text");
+    url.searchParams.set("sort", "latency-low-to-high");
+    url.searchParams.set("limit", "1000");
+
+    const response = await fetch(url, {
       headers: {
-        "Content-Type": "application/json",
         "Authorization": "Bearer " + key,
+        "Accept": "application/json",
         "HTTP-Referer": "https://360-search.com",
         "X-Title": "360 Translator",
       },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: "system", content: SYSTEM },
-          {
-            role: "user",
-            content: "Translate the following text from " + from + " to " + to + ":\n\n" + text,
-          },
-        ],
-        max_tokens: Math.min(2048, Math.max(256, Math.ceil(text.length * 1.5))),
-        temperature: 0.1,
-        provider: { sort: "latency" },
-      }),
       signal: controller.signal,
     });
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const message = data?.error?.message || "OpenRouter returned HTTP " + response.status;
-      throw new Error(model + ": " + message);
+      const message = data?.error?.message || data?.message || "OpenRouter model lookup returned HTTP " + response.status;
+      throw new Error(String(message));
     }
 
-    const translated = data?.choices?.[0]?.message?.content;
-    if (typeof translated !== "string" || !translated.trim()) {
-      throw new Error(model + ": no translation returned");
-    }
+    const models: AvailableModel[] = Array.isArray(data?.data) ? data.data : [];
+    const ids = [...new Set(models.filter(model => {
+      const inputs = model.architecture?.input_modalities || [];
+      const outputs = model.architecture?.output_modalities || [];
+      const params = model.supported_parameters || [];
+      return typeof model.id === "string" &&
+        inputs.includes("text") &&
+        outputs.includes("text") &&
+        (!params.length || params.includes("stream"));
+    }).map(model => model.id as string))];
 
-    return translated.trim();
+    if (!ids.length) throw new Error("No text models are available to the Translator OpenRouter key.");
+    return ids.slice(0, 3);
   } finally {
     clearTimeout(timeout);
   }
 }
 
+async function drainTranslationWinner(winner: TranslationWinner): Promise<string> {
+  let translated = winner.firstText;
+  let buffer = winner.buffer;
+
+  const consumeLine = (line: string) => {
+    const delta = streamTextFromLine(line);
+    if (delta) translated += delta;
+  };
+
+  while (true) {
+    const { done, value } = await winner.reader.read();
+    if (done) {
+      buffer += winner.decoder.decode();
+      if (buffer.trim()) consumeLine(buffer);
+      break;
+    }
+
+    buffer += winner.decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() || "";
+    for (const line of lines) consumeLine(line);
+  }
+
+  const result = translated.trim();
+  if (!result) throw new Error(winner.model + " returned an empty translation.");
+  return result;
+}
+
+async function raceTranslationModels(
+  key: string,
+  text: string,
+  from: string,
+  to: string,
+): Promise<{ translated: string; model: string }> {
+  const candidates = await getAvailableTranslationModels(key);
+  const controllers = candidates.map(() => new AbortController());
+  const timers = controllers.map(controller =>
+    setTimeout(() => controller.abort(), 25000)
+  );
+
+  let resolveWinner: ((winner: TranslationWinner) => void) | null = null;
+  let rejectWinner: ((error: Error) => void) | null = null;
+  let raceFinished = false;
+  let active = candidates.length;
+
+  const winnerPromise = new Promise<TranslationWinner>((resolve, reject) => {
+    resolveWinner = resolve;
+    rejectWinner = reject;
+  });
+
+  const messages = [
+    { role: "system", content: SYSTEM },
+    {
+      role: "user",
+      content: "Translate the following text from " + from + " to " + to + ":\n\n" + text,
+    },
+  ];
+
+  const runCandidate = async (model: string, index: number) => {
+    try {
+      const response = await fetch(OPENROUTER_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + key,
+          "HTTP-Referer": "https://360-search.com",
+          "X-Title": "360 Translator",
+        },
+        body: JSON.stringify({
+          model,
+          messages,
+          max_tokens: Math.min(2048, Math.max(256, Math.ceil(text.length * 1.5))),
+          temperature: 0.1,
+          stream: true,
+          provider: { sort: "latency" },
+        }),
+        signal: controllers[index].signal,
+      });
+
+      if (!response.ok || !response.body) {
+        const detail = (await response.text().catch(() => "")).slice(0, 180);
+        throw new Error(model + " HTTP " + response.status + (detail ? ": " + detail : ""));
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let firstText = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+
+        for (let i = 0; i < lines.length; i++) {
+          const delta = streamTextFromLine(lines[i]);
+          if (!delta) continue;
+
+          firstText += delta;
+          if (!raceFinished && firstText.trim()) {
+            const remaining = lines.slice(i + 1).join("\n");
+            const winnerBuffer = (remaining ? remaining + "\n" : "") + buffer;
+            raceFinished = true;
+            resolveWinner?.({
+              index,
+              model,
+              reader,
+              decoder,
+              buffer: winnerBuffer,
+              firstText,
+            });
+            return;
+          }
+        }
+      }
+
+      const finalDelta = streamTextFromLine(buffer);
+      if (finalDelta) firstText += finalDelta;
+      if (!raceFinished && firstText.trim()) {
+        raceFinished = true;
+        resolveWinner?.({ index, model, reader, decoder, buffer: "", firstText });
+        return;
+      }
+
+      throw new Error(model + " returned no translation text.");
+    } catch (error) {
+      if ((error as Error)?.name !== "AbortError") {
+        const message = error instanceof Error ? error.message : String(error);
+        console.warn("[translator] " + model + " failed: " + message.slice(0, 180));
+      }
+    } finally {
+      active--;
+      if (active === 0 && !raceFinished) {
+        raceFinished = true;
+        rejectWinner?.(new Error("All available Translator models failed."));
+      }
+    }
+  };
+
+  try {
+    for (let i = 0; i < candidates.length; i++) {
+      void runCandidate(candidates[i], i);
+    }
+
+    const winner = await winnerPromise;
+    console.log("[translator] winner=" + winner.model + " candidates=" + candidates.length);
+
+    for (let i = 0; i < controllers.length; i++) {
+      if (i !== winner.index) controllers[i].abort();
+    }
+
+    const translated = await drainTranslationWinner(winner);
+    return { translated, model: winner.model };
+  } finally {
+    controllers.forEach(controller => controller.abort());
+    timers.forEach(clearTimeout);
+  }
+}
 
 async function defineWithModel(
   key: string,
@@ -457,7 +647,7 @@ Deno.serve(async (req: Request) => {
     if (!key) return reply({ error: "TRANSLATION_AI_KEY is not configured for 360 Translator." }, 500);
 
     const errors: string[] = [];
-    for (const model of MODELS) {
+    for (const model of DEFINE_MODELS) {
       try {
         const definitions = await defineWithModel(key, model, dictionaryText, language);
         return reply({ definitions, language, via: model });
@@ -494,29 +684,15 @@ Deno.serve(async (req: Request) => {
   const key = Deno.env.get("TRANSLATION_AI_KEY");
   if (!key) return reply({ error: "TRANSLATION_AI_KEY is not configured for 360 Translator." }, 500);
 
-  const errors: string[] = [];
-  const controllers = MODELS.map(() => new AbortController());
-  const attempts = MODELS.map((model, index) =>
-    translateWithModel(key, model, text, from, to, 12000, controllers[index])
-      .then(translated => ({ translated, model, index }))
-      .catch(error => {
-        const message = error instanceof Error ? error.message : String(error);
-        errors.push(message);
-        console.error("[translator] " + model + " failed: " + message.slice(0, 180));
-        throw error;
-      })
-  );
-
   try {
-    const fastest = await Promise.any(attempts);
-    controllers.forEach((controller, index) => {
-      if (index !== fastest.index) controller.abort();
-    });
-    return reply({ translated: fastest.translated, via: fastest.model });
-  } catch {
+    const result = await raceTranslationModels(key, text, from, to);
+    return reply({ translated: result.translated, via: result.model });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("[translator] " + message.slice(0, 300));
     return reply({
       error: "Translation providers are unavailable. Please try again.",
-      details: errors.join(" | ").slice(0, 500),
+      details: message.slice(0, 500),
     }, 502);
   }
 });
