@@ -20,10 +20,15 @@
 
   async function signUp(sb, payload) {
     var key = sb.supabaseKey;
+    var cleanPayload = payload || {};
+    if (cleanPayload.data) {
+      cleanPayload = { ...cleanPayload, data: { ...cleanPayload.data } };
+      delete cleanPayload.data.age_verification;
+    }
     var res = await fetch(URL_BASE, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + key },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(cleanPayload)
     });
     var out = {};
     try { out = await res.json(); } catch (e) {}
