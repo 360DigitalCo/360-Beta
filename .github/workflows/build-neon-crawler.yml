@@ -71,3 +71,4 @@ jobs:
             work/crawler-bundle.zip
             work-ranker/ranker-bundle.zip
           if-no-files-found: error
+
