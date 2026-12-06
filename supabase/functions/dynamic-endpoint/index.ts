@@ -196,28 +196,11 @@ async function raceTranslationModels(
   const candidates = await getAvailableTranslationModels(key);
   const controllers = candidates.map(() => new AbortController());
   const timers = controllers.map(controller =>
-    setTimeout(() => controller.abort(), 25000)
+    setTimeout(() => controller.abort(), 30000)
   );
+  const errors: string[] = [];
 
-  let resolveWinner: ((winner: TranslationWinner) => void) | null = null;
-  let rejectWinner: ((error: Error) => void) | null = null;
-  let raceFinished = false;
-  let active = candidates.length;
-
-  const winnerPromise = new Promise<TranslationWinner>((resolve, reject) => {
-    resolveWinner = resolve;
-    rejectWinner = reject;
-  });
-
-  const messages = [
-    { role: "system", content: SYSTEM },
-    {
-      role: "user",
-      content: "Translate the following text from " + from + " to " + to + ":\n\n" + text,
-    },
-  ];
-
-  const runCandidate = async (model: string, index: number) => {
+  const requests = candidates.map(async (model, index) => {
     try {
       const response = await fetch(OPENROUTER_URL, {
         method: "POST",
@@ -229,92 +212,55 @@ async function raceTranslationModels(
         },
         body: JSON.stringify({
           model,
-          messages,
-          max_tokens: Math.min(2048, Math.max(256, Math.ceil(text.length * 1.5))),
+          messages: [
+            { role: "system", content: SYSTEM },
+            {
+              role: "user",
+              content: "Translate the following text from " + from + " to " + to + ":\n\n" + text,
+            },
+          ],
+          max_tokens: Math.min(4096, Math.max(512, Math.ceil(text.length * 2))),
           temperature: 0.1,
-          stream: true,
+          stream: false,
           provider: { sort: "latency" },
         }),
         signal: controllers[index].signal,
       });
 
-      if (!response.ok || !response.body) {
-        const detail = (await response.text().catch(() => "")).slice(0, 180);
-        throw new Error(model + " HTTP " + response.status + (detail ? ": " + detail : ""));
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        const message = data?.error?.message || data?.message || "OpenRouter returned HTTP " + response.status;
+        throw new Error(model + " HTTP " + response.status + ": " + String(message).slice(0, 220));
       }
 
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      let firstText = "";
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop() || "";
-
-        for (let i = 0; i < lines.length; i++) {
-          const delta = streamTextFromLine(lines[i]);
-          if (!delta) continue;
-
-          firstText += delta;
-          if (!raceFinished && firstText.trim()) {
-            const remaining = lines.slice(i + 1).join("\n");
-            const winnerBuffer = (remaining ? remaining + "\n" : "") + buffer;
-            raceFinished = true;
-            resolveWinner?.({
-              index,
-              model,
-              reader,
-              decoder,
-              buffer: winnerBuffer,
-              firstText,
-            });
-            return;
-          }
-        }
+      const translated = data ? getOpenRouterText(data) : "";
+      if (!translated) {
+        throw new Error(model + " returned no translation text (" +
+          (data ? describeOpenRouterResponse(data) : "response was not valid JSON") + ")");
       }
 
-      const finalDelta = streamTextFromLine(buffer);
-      if (finalDelta) firstText += finalDelta;
-      if (!raceFinished && firstText.trim()) {
-        raceFinished = true;
-        resolveWinner?.({ index, model, reader, decoder, buffer: "", firstText });
-        return;
-      }
-
-      throw new Error(model + " returned no translation text.");
+      return { translated, model, index };
     } catch (error) {
       if ((error as Error)?.name !== "AbortError") {
         const message = error instanceof Error ? error.message : String(error);
-        console.warn("[translator] " + model + " failed: " + message.slice(0, 180));
+        errors.push(message);
+        console.warn("[translator] " + message.slice(0, 280));
       }
-    } finally {
-      active--;
-      if (active === 0 && !raceFinished) {
-        raceFinished = true;
-        rejectWinner?.(new Error("All available Translator models failed."));
-      }
+      throw error;
     }
-  };
+  });
 
   try {
-    for (let i = 0; i < candidates.length; i++) {
-      void runCandidate(candidates[i], i);
-    }
-
-    const winner = await winnerPromise;
+    // Non-streaming responses avoid providers that acknowledge SSE but never
+    // send content deltas. The first complete successful free response wins.
+    const winner = await Promise.any(requests);
     console.log("[translator] winner=" + winner.model + " candidates=" + candidates.length);
-
-    for (let i = 0; i < controllers.length; i++) {
-      if (i !== winner.index) controllers[i].abort();
-    }
-
-    const translated = await drainTranslationWinner(winner);
-    return { translated, model: winner.model };
+    return { translated: winner.translated.trim(), model: winner.model };
+  } catch {
+    throw new Error(
+      "All available Translator models failed." +
+      (errors.length ? " " + errors.join(" | ").slice(0, 700) : "")
+    );
   } finally {
     controllers.forEach(controller => controller.abort());
     timers.forEach(clearTimeout);
