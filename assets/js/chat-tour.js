@@ -15,6 +15,33 @@
   function mark() { try { localStorage.setItem(KEY, '1'); } catch (e) {} }
 
   var layer, card, ring, idx = 0;
+  var ageDeferred = [];
+  var ageWaitQueued = false;
+
+  function ageGateVisible(){
+    var gate = document.getElementById('age-gate');
+    var exception = document.getElementById('age-exception-modal');
+    return !!((gate && !gate.classList.contains('hidden')) ||
+      (exception && !exception.classList.contains('hidden')));
+  }
+
+  function afterAgeCheck(callback){
+    if(window.chatAgeVerificationReady && window.chatAgeVerificationComplete !== true){
+      ageDeferred.push(callback);
+      if(!ageWaitQueued){
+        ageWaitQueued = true;
+        window.chatAgeVerificationReady.then(function(){
+          ageWaitQueued = false;
+          if(ageGateVisible()) { ageDeferred = []; return; }
+          var queued = ageDeferred.splice(0);
+          queued.forEach(function(fn){ fn(); });
+        });
+      }
+      return true;
+    }
+    if(ageGateVisible()) return true;
+    return false;
+  }
 
   function visible(el) {
     if (!el) return false;
@@ -113,6 +140,7 @@
   }
 
   function startServer(sv) {
+    if (afterAgeCheck(function(){ startServer(sv); })) return;
     if (layer || !sv || !sv.id) return;
     var k = '360_srv_tour_' + sv.id;
     try { if (localStorage.getItem(k) === '1') return; } catch (e) {}
@@ -124,6 +152,7 @@
   }
 
   function start(force) {
+    if (afterAgeCheck(function(){ start(force); })) return;
     KEY = BASE;
     steps = MAIN;
     if (layer) return;

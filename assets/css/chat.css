@@ -3119,7 +3119,7 @@ body.dark {
   letter-spacing: .06em;
 }
 
-.age-gate-form input[type="date"],
+.age-gate-form input:not([type="checkbox"]),
 .age-gate-form textarea {
   width: 100%;
   padding: 10px 14px;
@@ -3136,7 +3136,7 @@ body.dark {
     box-shadow var(--dur-base) var(--ease-smooth);
 }
 
-.age-gate-form input:focus,
+.age-gate-form input:not([type="checkbox"]):focus,
 .age-gate-form textarea:focus {
   outline: none;
   border-color: var(--a);

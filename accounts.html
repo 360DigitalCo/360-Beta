@@ -25,6 +25,7 @@
 <link href="/assets/css/gallium.css" rel="stylesheet"/>
 <link href="/assets/css/cursor.css" rel="stylesheet"/>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/js/signup-guard.js"></script>
 <style>
     body {
       min-height: 100vh;
@@ -180,6 +181,24 @@
     body.dark .ac-logout-title { color: var(--txtd); }
     .ac-logout-sub { font-size: 13px; color: var(--mut); }
     body.dark .ac-logout-sub { color: var(--mutd); }
+
+    .signup-pixabay { margin:12px 0 16px; padding:12px; border:1px solid var(--br); border-radius:12px; background:rgba(148,163,184,.06); }
+    body.dark .signup-pixabay { background:rgba(255,255,255,.035); border-color:rgba(255,255,255,.09); }
+    .signup-pixabay-row { display:flex; gap:8px; }
+    .signup-pixabay-row input { flex:1; min-width:0; padding:9px 10px; border-radius:8px; border:1px solid var(--br); background:rgba(255,255,255,.75); color:var(--txt); font:inherit; font-size:13px; }
+    body.dark .signup-pixabay-row input { background:rgba(255,255,255,.06); color:var(--txtd); border-color:rgba(255,255,255,.12); }
+    .signup-pixabay-row button { width:auto; padding:8px 12px; margin:0; font-size:12px; flex-shrink:0; }
+    .signup-pixabay-results { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin-top:10px; }
+    .signup-pixabay-card { min-width:0; padding:6px; border:1px solid var(--br); border-radius:9px; }
+    .signup-pixabay-card.selected { border-color:var(--a); box-shadow:0 0 0 2px color-mix(in srgb,var(--a) 25%,transparent); }
+    .signup-pixabay-card img { width:100%; aspect-ratio:1; display:block; object-fit:cover; border-radius:6px; }
+    .signup-pixabay-card small { display:block; min-height:25px; margin:5px 0; color:var(--mut); font-size:10px; line-height:1.25; }
+    body.dark .signup-pixabay-card small { color:var(--mutd); }
+    .signup-pixabay-card button { width:100%; padding:6px 4px; margin:0; font-size:11px; }
+    .signup-pixabay-source { display:block; margin-top:4px; text-align:center; color:var(--a); font-size:10px; text-decoration:none; }
+    .signup-pixabay-note { margin:8px 0 0; color:var(--mut); font-size:10px; line-height:1.4; }
+    body.dark .signup-pixabay-note { color:var(--mutd); }
+    @media(max-width:380px) { .signup-pixabay-results { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 
     /* ── PASSWORD STRENGTH METER ── */
     .pw-strength-wrap { margin-top: 6px; }
@@ -578,6 +597,7 @@
        SIGN UP
     ════════════════ */
     function renderSignUp() {
+      let selectedPixabayImageId = null;
       content.innerHTML = `
         <div class="ac-tabs">
           <button class="ac-tab"        id="tabSI">Sign In</button>
@@ -591,6 +611,22 @@
           <label>Username</label>
           <input id="suUser" type="text" placeholder="your_username" autocomplete="username" maxlength="32" />
           <span class="ac-hint" id="userHint"></span>
+        </div>
+        <div class="ac-field">
+          <label>Date of Birth</label>
+          <input id="suBirthdate" type="date" autocomplete="bday" />
+          <span class="ac-hint">You must be at least 13 to create a 360ID.</span>
+        </div>
+        <div class="signup-pixabay">
+          <div style="font-size:12px;font-weight:700;margin-bottom:8px;color:var(--txt);">Profile picture</div>
+          <div class="signup-pixabay-row">
+            <input id="suPixabayQuery" type="search" maxlength="100" placeholder="Find a picture on Pixabay" autocomplete="off" />
+            <button type="button" class="ac-btn" id="suPixabaySearch">Search</button>
+          </div>
+          <p class="ac-msg" id="suPixabayMsg" role="status"></p>
+          <div class="signup-pixabay-results" id="suPixabayResults"></div>
+          <button type="button" class="ac-sec-btn" id="suPixabayClear" style="display:none;margin-top:8px;">Use color avatar instead</button>
+          <p class="signup-pixabay-note">Images from Pixabay. Chosen pictures are saved in 360 profile storage.</p>
         </div>
         <div class="ac-field">
           <label>Password</label>
@@ -646,6 +682,69 @@
       document.getElementById("tabSU").onclick = () => { history.replaceState(null,"","/accounts.html?signup"); renderSignUp(); };
 
       initStrengthMeter(document.getElementById("suPass"), "pwStrengthWrap");
+      const birthInput = document.getElementById("suBirthdate");
+      birthInput.max = new Date().toISOString().slice(0,10);
+
+      const pixQuery = document.getElementById("suPixabayQuery");
+      const pixSearch = document.getElementById("suPixabaySearch");
+      const pixResults = document.getElementById("suPixabayResults");
+      const pixMsg = document.getElementById("suPixabayMsg");
+      const pixClear = document.getElementById("suPixabayClear");
+      function clearPixabaySelection(){
+        selectedPixabayImageId = null;
+        pixClear.style.display = "none";
+        pixResults.querySelectorAll(".signup-pixabay-card").forEach(card=>{
+          card.classList.remove("selected");
+          const button=card.querySelector("button");
+          if(button) button.textContent="Use picture";
+        });
+        if(pixMsg.textContent) setMsg(pixMsg,"","");
+      }
+      pixClear.addEventListener("click",clearPixabaySelection);
+      async function searchSignupPixabay(){
+        const query=pixQuery.value.trim();
+        if(query.length<2){ setMsg(pixMsg,"Enter at least two characters.","err"); return; }
+        pixSearch.disabled=true; pixSearch.textContent="Searching…";
+        setMsg(pixMsg,"",""); pixResults.replaceChildren();
+        try{
+          const result=await SignupGuard.pixabaySearch(sb,query);
+          const hits=Array.isArray(result.hits)?result.hits:[];
+          if(!hits.length){ setMsg(pixMsg,"No pictures found. Try another search.",""); return; }
+          hits.forEach(hit=>{
+            const card=document.createElement("div");
+            card.className="signup-pixabay-card";
+            const img=document.createElement("img");
+            img.src=hit.previewURL; img.alt=hit.tags||"Pixabay photo"; img.loading="lazy";
+            const tags=document.createElement("small"); tags.textContent=hit.tags||"Photo";
+            const use=document.createElement("button");
+            use.type="button"; use.className="ac-sec-btn";
+            use.textContent=Number(hit.id)===Number(selectedPixabayImageId)?"Selected":"Use picture";
+            if(Number(hit.id)===Number(selectedPixabayImageId)) card.classList.add("selected");
+            use.addEventListener("click",()=>{
+              selectedPixabayImageId=Number(hit.id);
+              pixResults.querySelectorAll(".signup-pixabay-card").forEach(item=>{
+                item.classList.remove("selected");
+                const button=item.querySelector("button");
+                if(button) button.textContent="Use picture";
+              });
+              card.classList.add("selected"); use.textContent="Selected";
+              pixClear.style.display="block";
+              setMsg(pixMsg,"Picture selected.","ok");
+            });
+            const source=document.createElement("a");
+            source.href=hit.pageURL; source.target="_blank"; source.rel="noopener noreferrer";
+            source.className="signup-pixabay-source"; source.textContent="View on Pixabay";
+            card.append(img,tags,use,source); pixResults.appendChild(card);
+          });
+          setMsg(pixMsg,"Choose a picture, or keep the default color avatar.","");
+        }catch(error){
+          setMsg(pixMsg,error.message||"Could not search Pixabay. Try again.","err");
+        }finally{
+          pixSearch.disabled=false; pixSearch.textContent="Search";
+        }
+      }
+      pixSearch.addEventListener("click",searchSignupPixabay);
+      pixQuery.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchSignupPixabay();}});
 
       let usernameOk = false, usernameTimer = null;
       const suUser      = document.getElementById("suUser"),      userHint    = document.getElementById("userHint");
@@ -679,35 +778,51 @@
       document.getElementById("suEmail").addEventListener("keydown", e => { if(e.key==="Enter") suUser.focus(); });
       suUser.addEventListener("keydown",    e => { if(e.key==="Enter") suPass.focus(); });
       suPass.addEventListener("keydown",    e => { if(e.key==="Enter") suConfirm.focus(); });
-      suConfirm.addEventListener("keydown", e => { if(e.key==="Enter") doSignUp(usernameOk); });
-      document.getElementById("suBtn").onclick    = () => doSignUp(usernameOk);
+      suConfirm.addEventListener("keydown", e => { if(e.key==="Enter") doSignUp(usernameOk,selectedPixabayImageId); });
+      document.getElementById("suBtn").onclick    = () => doSignUp(usernameOk,selectedPixabayImageId);
       document.getElementById("suGithub").onclick = () => oAuth("github");
       document.getElementById("suGoogle").onclick = () => oAuth("google");
       document.getElementById("suMicrosoft").onclick = () => oAuth("azure");
       document.getElementById("suSpotify").onclick = () => oAuth("spotify");
     }
 
-    async function doSignUp(usernameOk) {
+    async function doSignUp(usernameOk, pixabayImageId) {
       const email    = document.getElementById("suEmail").value.trim();
       const username = document.getElementById("suUser").value.trim();
       const password = document.getElementById("suPass").value;
       const confirm  = document.getElementById("suConfirm").value;
+      const birthdate = document.getElementById("suBirthdate").value;
       const btn=document.getElementById("suBtn"), msg=document.getElementById("suMsg");
       if (!email||!username||!password||!confirm) { setMsg(msg,"All fields are required.","err"); return; }
       if (!email.includes("@"))                   { setMsg(msg,"Please enter a valid email address.","err"); return; }
       if (!/^[a-zA-Z0-9_]{3,32}$/.test(username)) { setMsg(msg,"Username must be 3–32 chars, letters/numbers/underscores only.","err"); return; }
       if (password.length<6)                       { setMsg(msg,"Password must be at least 6 characters.","err"); return; }
       if (password!==confirm)                      { setMsg(msg,"Passwords do not match.","err"); return; }
+      if (SignupGuard.locked()) { setMsg(msg,"You must be 13 or older to create an account.","err"); return; }
+      if (!birthdate) { setMsg(msg,"Please enter your date of birth.","err"); return; }
+      const age = SignupGuard.ageOf(birthdate);
+      if (age === null) { setMsg(msg,"Please enter a valid date of birth.","err"); return; }
+      if (age < 13) { SignupGuard.lock(); setMsg(msg,"You must be 13 or older to create an account.","err"); return; }
       const { data: existing } = await sb.from("profiles").select("id").eq("username",username).maybeSingle();
       if (existing) { setMsg(msg,"That username is already taken.","err"); return; }
       btn.disabled=true; btn.textContent="Creating account…"; setMsg(msg,"","");
-      const { data: signUpData, error: signUpErr } = await sb.auth.signUp({
-        email, password, options: { data: { username } }
+      const { data: signUpData, error: signUpErr } = await SignupGuard.signUp(sb, {
+        email,
+        password,
+        data: { username, birthdate, pixabay_image_id: pixabayImageId }
       });
       if (signUpErr) { setMsg(msg,signUpErr.message,"err"); btn.disabled=false; btn.textContent="Create Account"; return; }
       const userId=signUpData?.user?.id;
-      if (userId) await sb.from("profiles").upsert({ id:userId, username, email }, { onConflict:"id" });
-      setMsg(msg,"Account created! Check your email to confirm, then sign in.","ok");
+      if (userId && signUpData?.avatar_url) {
+        const { error: avatarError } = await sb.from("profiles").update({
+          avatar_url: signUpData.avatar_url,
+          avatar_style: "url",
+          avatar_seed: null
+        }).eq("id",userId);
+        if (avatarError) console.warn("Pixabay avatar profile update:",avatarError.message);
+      }
+      const warning = signUpData?.avatar_warning ? " " + signUpData.avatar_warning : "";
+      setMsg(msg,"Account created! Check your email to confirm, then sign in."+warning,"ok");
       btn.textContent="Check your email";
     }
 

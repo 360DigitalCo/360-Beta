@@ -923,9 +923,9 @@ function captchaReset(sel){
        Step 3: Birthdate
        Step 4: Email + Username + Password
     ═══════════════════════════════════════════════ */
-    const SU = { step:1, firstName:'', lastName:'', bg: BG_COLORS[0], letter:'A', birthdate:'', email:'', username:'', password:'' };
+    const SU = { step:1, firstName:'', lastName:'', bg: BG_COLORS[0], letter:'A', birthdate:'', email:'', username:'', password:'', pixabayImageId:null };
 
-    function renderSignUp(){ SU.step=1; renderSUStep(); }
+    function renderSignUp(){ SU.step=1; SU.pixabayImageId=null; renderSUStep(); }
 
     function suProgress(){
       return `
@@ -1019,11 +1019,90 @@ function captchaReset(sel){
         <p class="su-step-title">Choose your avatar</p>
         <p class="su-step-sub">Pick an initial and a background color — you can always change it later.</p>
         ${renderMonogramPicker('s2', avState.letter, avState.bg)}
+        <div class="pixabay-pfp">
+          <div class="av-label">Or find a picture on Pixabay</div>
+          <div class="pixabay-search-row">
+            <input id="s2PixabayQuery" type="search" maxlength="100" placeholder="Search profile pictures" autocomplete="off" />
+            <button type="button" class="ac-btn" id="s2PixabaySearch">Search</button>
+          </div>
+          <p class="ac-msg" id="s2PixabayMsg" role="status"></p>
+          <div class="pixabay-results" id="s2PixabayResults"></div>
+          <button type="button" class="su-back-btn" id="s2PixabayClear" style="display:none;">Use color avatar instead</button>
+          <p class="pixabay-attribution">Images from Pixabay. Selected pictures are copied into your 360 profile storage.</p>
+        </div>
         <p class="ac-msg" id="s2Msg"></p>
         <button class="ac-btn" id="s2Next">Next →</button>
         <button class="su-back-btn" id="s2Back">← Back</button>
       `;
       wireMonogramPicker('s2', avState);
+      const pixQuery = document.getElementById('s2PixabayQuery');
+      const pixSearch = document.getElementById('s2PixabaySearch');
+      const pixResults = document.getElementById('s2PixabayResults');
+      const pixMsg = document.getElementById('s2PixabayMsg');
+      const pixClear = document.getElementById('s2PixabayClear');
+
+      function clearPixabaySelection(){
+        SU.pixabayImageId = null;
+        pixClear.style.display = 'none';
+        pixResults.querySelectorAll('.pixabay-result').forEach(card=>{
+          card.classList.remove('selected');
+          const button=card.querySelector('button');
+          if(button) button.textContent='Use picture';
+        });
+        if(pixMsg.textContent) setMsg(pixMsg,'','');
+      }
+      document.getElementById('s2AvLetter').addEventListener('input',clearPixabaySelection);
+      document.querySelectorAll('#s2AvGrid .av-color').forEach(button=>button.addEventListener('click',clearPixabaySelection));
+      pixClear.addEventListener('click',clearPixabaySelection);
+
+      async function runPixabaySearch(){
+        const query=pixQuery.value.trim();
+        if(query.length<2){ setMsg(pixMsg,'Enter at least two characters.','err'); return; }
+        pixSearch.disabled=true; pixSearch.textContent='Searching…';
+        setMsg(pixMsg,'',''); pixResults.replaceChildren();
+        try{
+          const result=await SignupGuard.pixabaySearch(sb,query);
+          const hits=Array.isArray(result.hits)?result.hits:[];
+          if(!hits.length){ setMsg(pixMsg,'No pictures found. Try another search.',''); return; }
+          hits.forEach(hit=>{
+            const card=document.createElement('div');
+            card.className='pixabay-result';
+            const img=document.createElement('img');
+            img.src=hit.previewURL; img.alt=hit.tags||'Pixabay photo'; img.loading='lazy';
+            const tags=document.createElement('div');
+            tags.className='pixabay-result-tags'; tags.textContent=hit.tags||'Photo';
+            const choose=document.createElement('button');
+            choose.type='button'; choose.className='ac-btn';
+            choose.textContent=Number(hit.id)===Number(SU.pixabayImageId)?'Selected':'Use picture';
+            if(Number(hit.id)===Number(SU.pixabayImageId)) card.classList.add('selected');
+            choose.addEventListener('click',()=>{
+              SU.pixabayImageId=Number(hit.id);
+              pixResults.querySelectorAll('.pixabay-result').forEach(item=>{
+                item.classList.remove('selected');
+                const button=item.querySelector('button');
+                if(button) button.textContent='Use picture';
+              });
+              card.classList.add('selected'); choose.textContent='Selected';
+              pixClear.style.display='block';
+              setMsg(pixMsg,'Pixabay picture selected.','ok');
+            });
+            const source=document.createElement('a');
+            source.href=hit.pageURL; source.target='_blank'; source.rel='noopener noreferrer';
+            source.textContent='View on Pixabay';
+            card.append(img,tags,choose,source);
+            pixResults.appendChild(card);
+          });
+          setMsg(pixMsg,'Choose a picture, or keep your color avatar.','');
+        }catch(error){
+          setMsg(pixMsg,error.message||'Could not search Pixabay. Try again.','err');
+        }finally{
+          pixSearch.disabled=false; pixSearch.textContent='Search';
+        }
+      }
+      pixSearch.addEventListener('click',runPixabaySearch);
+      pixQuery.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();runPixabaySearch();}});
+      if(SU.pixabayImageId) pixClear.style.display='block';
+
       document.getElementById('s2Next').onclick = ()=>{ SU.letter=avState.letter; SU.bg=avState.bg; SU.step=3; renderSUStep(); };
       document.getElementById('s2Back').onclick = ()=>{ SU.step=1; renderSUStep(); };
     }
@@ -1163,7 +1242,7 @@ function captchaReset(sel){
       const { data: signUpData, error: signUpErr } = await SignupGuard.signUp(sb, {
         email, password, captchaToken: signUpCap,
         data:{ username, first_name:SU.firstName, last_name:SU.lastName||null, birthdate:SU.birthdate,
-               avatar_style:'monogram', avatar_seed:SU.letter+'|'+SU.bg }
+               avatar_style:'monogram', avatar_seed:SU.letter+'|'+SU.bg, pixabay_image_id:SU.pixabayImageId }
       });
       if(signUpErr){ captchaReset('#tsSignUp'); setMsg(msg,signUpErr.message,'err'); btn.disabled=false; btn.textContent='Create 360ID'; return; }
       const userId = signUpData?.user?.id;
@@ -1171,7 +1250,9 @@ function captchaReset(sel){
         const { error: upsertErr } = await sb.from('profiles').upsert({
           id:userId, username, email,
           first_name:SU.firstName, last_name:SU.lastName||null, birthdate:SU.birthdate,
-          avatar_url: avatarUrl, avatar_style:'monogram', avatar_seed:SU.letter+'|'+SU.bg,
+          avatar_url: signUpData?.avatar_url || avatarUrl,
+          avatar_style: signUpData?.avatar_url ? 'url' : 'monogram',
+          avatar_seed: signUpData?.avatar_url ? null : SU.letter+'|'+SU.bg,
         },{ onConflict:'id' });
         if(upsertErr) console.warn('Profile upsert failed (non-fatal):', upsertErr.message);
       }
@@ -1179,7 +1260,7 @@ function captchaReset(sel){
       const immediateSession = await authReady;
       if(immediateSession){
         sessionStorage.removeItem('360_auth_redirect');
-        setMsg(msg,'Account created! Redirecting…','ok');
+        setMsg(msg,'Account created!'+(signUpData?.avatar_warning?' '+signUpData.avatar_warning:'')+' Redirecting…','ok');
         setTimeout(()=>location.replace(getBestRedirect()), 800);
       } else {
         // Confirmation email sent — keep the redirect saved in sessionStorage so the
