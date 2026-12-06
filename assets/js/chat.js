@@ -3062,6 +3062,10 @@ function localDateValue(){
 }
 
 (async function initAgeVerification(){
+  // chat.js loads before the age-gate markup. Wait until the page has parsed it.
+  if(document.readyState==='loading'){
+    await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
+  }
   const gate=document.getElementById('age-gate');
   const exModal=document.getElementById('age-exception-modal');
   const dobInput=document.getElementById('age-gate-dob');
