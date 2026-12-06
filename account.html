@@ -322,6 +322,22 @@
     .av-preview-img { width:40px; height:40px; border-radius:50%; }
     .av-preview-name { font-size:14px; font-weight:700; color:var(--txt); }
     body.dark .av-preview-name { color:var(--txtd); }
+    .pixabay-pfp { margin-top:12px; padding:14px; border:1px solid var(--br); border-radius:12px; background:rgba(148,163,184,.06); }
+    body.dark .pixabay-pfp { background:rgba(255,255,255,.035); border-color:rgba(255,255,255,.09); }
+    .pixabay-search-row { display:flex; gap:8px; }
+    .pixabay-search-row input { min-width:0; flex:1; }
+    .pixabay-search-row button { width:auto; flex-shrink:0; padding:0 14px; }
+    .pixabay-attribution { margin:7px 0 0; color:var(--mut); font-size:11px; }
+    body.dark .pixabay-attribution { color:var(--mutd); }
+    .pixabay-attribution a, .pixabay-result a { color:var(--a); text-decoration:none; }
+    .pixabay-results { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:12px; }
+    .pixabay-result { min-width:0; padding:7px; border:1px solid var(--br); border-radius:10px; background:rgba(148,163,184,.05); }
+    .pixabay-result img { display:block; width:100%; aspect-ratio:1; object-fit:cover; border-radius:7px; background:rgba(148,163,184,.1); }
+    .pixabay-result-tags { min-height:30px; margin:6px 0; color:var(--mut); font-size:10px; line-height:1.4; }
+    body.dark .pixabay-result-tags { color:var(--mutd); }
+    .pixabay-result button { width:100%; min-height:32px; padding:6px 8px; font-size:11px; }
+    .pixabay-result a { display:block; margin-top:5px; text-align:center; font-size:10px; }
+    @media(max-width:480px) { .pixabay-results { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 
 
     /* ── Profile header ───────────────────────────────────── */
@@ -1193,6 +1209,16 @@ function captchaReset(sel){
             <button type="button" class="ac-btn" id="cpPfpGo" style="width:auto;padding:0 16px;flex-shrink:0;">Check</button>
           </div>
           <p class="ac-msg" id="cpPfpMsg"></p>
+        </div>
+        <div class='pixabay-pfp'>
+          <div class='av-label'>Find a profile picture</div>
+          <div class='pixabay-search-row'>
+            <input id='cpPixabayQuery' type='search' maxlength='100' placeholder='Search photos on Pixabay' autocomplete='off' />
+            <button type='button' class='ac-btn' id='cpPixabaySearch'>Search</button>
+          </div>
+          <p class='ac-msg' id='cpPixabayMsg' role='status'></p>
+          <div class='pixabay-results' id='cpPixabayResults'></div>
+          <p class='pixabay-attribution'>Images from <a href='https://pixabay.com/' target='_blank' rel='noopener noreferrer'>Pixabay</a>. Selected pictures are saved to 360 before use.</p>
         </div>`:''}
         <div style="display:flex;gap:10px;">
           <div class="ac-field" style="flex:1">
@@ -1215,6 +1241,8 @@ function captchaReset(sel){
       wireMonogramPicker('cp', avState);
       const initLetter = avState.letter, initBg = avState.bg;
       let urlSet = profile.avatar_style==='url';
+      document.getElementById('cpAvLetter')?.addEventListener('input',()=>{ urlSet=false; });
+      document.querySelectorAll('#cpAvGrid .av-color').forEach(btn=>btn.addEventListener('click',()=>{ urlSet=false; }));
       const pfpGo = document.getElementById('cpPfpGo');
       if(pfpGo) pfpGo.onclick = async()=>{
         const link = document.getElementById('cpPfpUrl').value.trim();
@@ -1238,6 +1266,109 @@ function captchaReset(sel){
         }catch(e){ setMsg(pm,'Could not reach the checker. Try again.','err'); }
         pfpGo.disabled=false; pfpGo.textContent='Check';
       };
+      const pixabaySearchBtn = document.getElementById('cpPixabaySearch');
+      const pixabayQuery = document.getElementById('cpPixabayQuery');
+      const pixabayResults = document.getElementById('cpPixabayResults');
+      const pixabayMsg = document.getElementById('cpPixabayMsg');
+
+      function renderPixabayResults(hits){
+        pixabayResults.replaceChildren();
+        if(!Array.isArray(hits) || !hits.length){
+          pixabayMsg.textContent = 'No pictures found. Try another search.';
+          return;
+        }
+        pixabayMsg.textContent = hits.length + ' pictures found.';
+        hits.forEach(hit=>{
+          const card=document.createElement('div');
+          card.className='pixabay-result';
+          const img=document.createElement('img');
+          img.src=hit.previewURL;
+          img.alt=hit.tags || 'Pixabay photo';
+          img.loading='lazy';
+          const tags=document.createElement('div');
+          tags.className='pixabay-result-tags';
+          tags.textContent=hit.tags || 'Photo';
+          const use=document.createElement('button');
+          use.type='button';
+          use.className='ac-btn';
+          use.textContent='Use picture';
+          use.addEventListener('click',()=>choosePixabayPicture(hit,use));
+          const source=document.createElement('a');
+          source.href=hit.pageURL;
+          source.target='_blank';
+          source.rel='noopener noreferrer';
+          source.textContent='View on Pixabay';
+          card.append(img,tags,use,source);
+          pixabayResults.appendChild(card);
+        });
+      }
+
+      async function searchPixabayPictures(){
+        const query=pixabayQuery.value.trim();
+        if(query.length<2){ setMsg(pixabayMsg,'Enter at least two characters.','err'); return; }
+        pixabaySearchBtn.disabled=true;
+        pixabaySearchBtn.textContent='Searching…';
+        setMsg(pixabayMsg,'','');
+        pixabayResults.replaceChildren();
+        const cacheKey='360-pixabay-pfp:'+query.toLowerCase();
+        const cacheTtl=24*60*60*1000;
+        try{
+          let hits=null;
+          try{
+            const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');
+            if(cached && Array.isArray(cached.hits) && Date.now()-cached.savedAt<cacheTtl) hits=cached.hits;
+          }catch{}
+          if(!hits){
+            const { data:{ session } } = await sb.auth.getSession();
+            const res=await fetch('https://wiswfpfsjiowtrdyqpxy.supabase.co/functions/v1/pfp-scan',{
+              method:'POST',
+              headers:{'Content-Type':'application/json',apikey:sb.supabaseKey,Authorization:'Bearer '+(session?.access_token||'')},
+              body:JSON.stringify({action:'pixabay-search',query})
+            });
+            const out=await res.json().catch(()=>({}));
+            if(!res.ok||out.error) throw new Error(out.error||'Pixabay search failed.');
+            hits=Array.isArray(out.hits)?out.hits:[];
+            try{ localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),hits})); }catch{}
+          }
+          renderPixabayResults(hits);
+        }catch(error){
+          setMsg(pixabayMsg,error.message||'Could not search Pixabay. Try again.','err');
+        }finally{
+          pixabaySearchBtn.disabled=false;
+          pixabaySearchBtn.textContent='Search';
+        }
+      }
+
+      async function choosePixabayPicture(hit,button){
+        button.disabled=true;
+        const original=button.textContent;
+        button.textContent='Checking…';
+        setMsg(pixabayMsg,'Checking and saving your picture…','');
+        try{
+          const { data:{ session } } = await sb.auth.getSession();
+          const res=await fetch('https://wiswfpfsjiowtrdyqpxy.supabase.co/functions/v1/pfp-scan',{
+            method:'POST',
+            headers:{'Content-Type':'application/json',apikey:sb.supabaseKey,Authorization:'Bearer '+(session?.access_token||'')},
+            body:JSON.stringify({action:'pixabay-choose',image_id:hit.id})
+          });
+          const out=await res.json().catch(()=>({}));
+          if(!res.ok||out.error) throw new Error(out.error||'Could not use that picture.');
+          urlSet=true;
+          document.getElementById('cpAvImg').src=out.avatar_url;
+          setMsg(pixabayMsg,'Picture saved to your profile.','ok');
+          button.textContent='Selected';
+        }catch(error){
+          setMsg(pixabayMsg,error.message||'Could not save that picture. Try another.','err');
+          button.disabled=false;
+          button.textContent=original;
+        }
+      }
+
+      if(pixabaySearchBtn){
+        pixabaySearchBtn.addEventListener('click',searchPixabayPictures);
+        pixabayQuery.addEventListener('keydown',event=>{ if(event.key==='Enter'){ event.preventDefault(); searchPixabayPictures(); } });
+      }
+
       if(isEdit) document.getElementById('cpCancel').onclick = ()=>showProfile(user);
       document.getElementById('cpSave').onclick = async()=>{
         const firstName = document.getElementById('cpFirst').value.trim();
@@ -1247,7 +1378,7 @@ function captchaReset(sel){
         if(!firstName){ setMsg(msg,'First name is required.','err'); return; }
         if(!birthdate){ setMsg(msg,'Birthdate is required.','err'); return; }
         btn.disabled=true; btn.textContent='Saving…';
-        const keepUrl = urlSet && avState.letter===initLetter && avState.bg===initBg;
+        const keepUrl = urlSet;
         const fields = {
           first_name:firstName, last_name:lastName||null, date_of_birth:birthdate||null, updated_at:new Date().toISOString(),
         };
