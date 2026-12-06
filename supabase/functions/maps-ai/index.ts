@@ -1,5 +1,5 @@
 // 360 Maps — free-model place summaries.
-// Uses OpenRouter's free-model router only. The router selects from free variants.
+// Uses Groq's free-plan GPT-OSS model.
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -13,7 +13,7 @@ function json(body: unknown, status = 200) {
   });
 }
 
-// Best-effort per-instance limiter. OpenRouter also enforces its account-wide free-model limits.
+// Best-effort per-instance limiter. Groq also enforces account-wide free-plan limits.
 const rateMap = new Map<string, { count: number; reset: number }>();
 function checkRate(key: string, limit = 10, windowMs = 60_000) {
   const now = Date.now();
@@ -61,8 +61,8 @@ Deno.serve(async (req: Request) => {
   const wikiExtract = text(body.wikiExtract, 500);
   if (!name) return json({ summary: null, error: "A place name is required." }, 400);
 
-  const apiKey = Deno.env.get("OPENROUTER_API_KEY");
-  if (!apiKey) return json({ summary: null, error: "The free AI service is not configured." }, 503);
+  const apiKey = Deno.env.get("GROQ_API_KEY");
+  if (!apiKey) return json({ summary: null, error: "GROQ_API_KEY is not configured." }, 503);
 
   const prompt = [
     `Write 2–3 concise sentences about "${name}"${typeLabel ? ` (${typeLabel})` : ""}${address ? ` in ${address}` : ""}.`,
@@ -73,17 +73,14 @@ Deno.serve(async (req: Request) => {
   ].filter(Boolean).join(" ");
 
   try {
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": "https://360-search.com/apps/360Maps.html",
-        "X-Title": "360 Maps",
       },
       body: JSON.stringify({
-        // This router only selects models with free inference pricing.
-        model: "openrouter/free",
+        model: "openai/gpt-oss-20b",
         max_tokens: 180,
         temperature: 0.5,
         messages: [
@@ -100,14 +97,14 @@ Deno.serve(async (req: Request) => {
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
       const status = response.status === 429 ? 429 : 502;
-      return json({ summary: null, error: status === 429 ? "The free-model daily or minute limit has been reached." : "The free-model provider is unavailable." }, status);
+      return json({ summary: null, error: status === 429 ? "Groq free-plan rate limit reached. Try again shortly." : "Groq is temporarily unavailable." }, status);
     }
 
     const summary = text(result.choices?.[0]?.message?.content, 700);
-    if (!summary) return json({ summary: null, error: "The free model returned no summary." }, 502);
+    if (!summary) return json({ summary: null, error: "Groq returned no summary." }, 502);
     return json({ summary });
   } catch (error) {
     const timeout = error instanceof Error && error.name === "AbortError";
-    return json({ summary: null, error: timeout ? "The free model took too long to respond." : "Could not reach the free-model provider." }, 502);
+    return json({ summary: null, error: timeout ? "Groq took too long to respond." : "Could not reach Groq." }, 502);
   }
 });
