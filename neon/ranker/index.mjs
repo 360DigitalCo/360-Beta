@@ -61,6 +61,7 @@ async function refreshPageAuthority() {
       JOIN rank_node_keys target ON target.normalized_url = ${linkUrl}
       WHERE source_page.status = 'ok'
         AND source_map.node_id <> target.id
+        AND target.normalized_url <> 'gmpg.org/xfn/11'
     `);
 
     await client.query("CREATE INDEX rank_edges_target_idx ON rank_edges(target_id)");
