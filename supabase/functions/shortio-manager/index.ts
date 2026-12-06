@@ -144,9 +144,6 @@ Deno.serve(async (req: Request) => {
 
     if (action === "update") {
       if (!await ensureManagedLink(linkId, apiKey)) return json({ error: "That link is not on the 360 short domain." }, 404);
-    }
-
-    if (action === "update") {
       const update: Record<string, unknown> = {};
       if (typeof body.title === "string") update.title = cleanText(body.title, 100);
       if (typeof body.path === "string") {
