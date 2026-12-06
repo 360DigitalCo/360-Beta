@@ -9,7 +9,7 @@ on:
       - .github/workflows/build-neon-crawler.yml
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   bundle:
@@ -31,6 +31,17 @@ jobs:
           ./node_modules/.bin/esbuild index.mjs --bundle --platform=node --target=node24 --format=esm --banner:js="import{createRequire as ___cr}from'module';import{fileURLToPath as ___f}from'url';import{dirname as ___d}from'path';const require=___cr(import.meta.url);const __filename=___f(import.meta.url);const __dirname=___d(import.meta.url);" --outfile=dist/index.mjs
           cd dist
           zip -q -j ../crawler-bundle.zip index.mjs
+      - name: Export deployment bundle
+        run: |
+          base64 -w0 work/crawler-bundle.zip > work/crawler-bundle.zip.b64
+          cp work/crawler-bundle.zip.b64 neon/crawler/bundle.zip.b64
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add neon/crawler/bundle.zip.b64
+          if ! git diff --cached --quiet; then
+            git commit -m "Build bundled Neon crawler"
+            git push
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: neon-crawler-bundle
