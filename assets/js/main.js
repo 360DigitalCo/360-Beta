@@ -636,6 +636,14 @@ const supabaseClient = supabase.createClient(
 );
 window.supabaseClient = supabaseClient;
 
+// Shared notification inbox for the whole site.
+(function(){
+  const script = document.createElement("script");
+  script.src = "/assets/js/site-notifications.js?v=1";
+  script.defer = true;
+  document.head.appendChild(script);
+})();
+
 // Load emoji → SVG renderer on all non-chat pages
 (function(){
   var s = document.createElement('script');
@@ -964,6 +972,9 @@ async function buildUserChip(user) {
   chip.innerHTML = `
     ${avatarHTML}
     <span class="user-chip-name">${displayName}</span>
+    <a class="user-chip-notif-link" href="/notifications" title="Notifications" aria-label="Notifications">
+      <span class="user-chip-notif-dot" hidden></span>
+    </a>
     <span class="user-chip-caret">▾</span>
     <div class="user-chip-dropdown">
       <div class="ucd-header">
@@ -987,6 +998,7 @@ async function buildUserChip(user) {
 
   // Toggle dropdown
   chip.addEventListener("click", e => {
+    if (e.target.closest("a")) return;
     e.stopPropagation();
     const isOpen = chip.classList.toggle("open");
     chip.setAttribute("aria-expanded", isOpen);
