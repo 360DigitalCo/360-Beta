@@ -714,17 +714,145 @@
       if(lastTranslatedText) void defineTranslationWords(lastTranslatedText, lastTranslatedLanguage);
     });
 
+    let currentTranslationText = "";
+    let activeTtsAudio = null;
+    let activeTtsObjectUrl = null;
+    let activeTtsController = null;
+
+    function releaseTtsAudio(){
+      if(activeTtsAudio){
+        activeTtsAudio.pause();
+        activeTtsAudio.removeAttribute("src");
+        activeTtsAudio.load();
+        activeTtsAudio = null;
+      }
+      if(activeTtsObjectUrl){
+        URL.revokeObjectURL(activeTtsObjectUrl);
+        activeTtsObjectUrl = null;
+      }
+    }
+
     function stopTranslationSpeech(){
-      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      if(activeTtsController){
+        activeTtsController.abort();
+        activeTtsController = null;
+      }
+      if("speechSynthesis" in window) window.speechSynthesis.cancel();
+      releaseTtsAudio();
       speakButton.textContent = "Listen";
+      speakButton.disabled = !currentTranslationText;
       stopButton.disabled = true;
     }
 
-    speakButton.disabled = !("speechSynthesis" in window);
-    if (!("speechSynthesis" in window)) speakButton.title = "Text-to-speech is not supported in this browser.";
+    function speakWithBrowser(translated){
+      if(!("speechSynthesis" in window)) return false;
+      const utterance = new SpeechSynthesisUtterance(translated);
+      utterance.lang = SPEECH_LOCALES[targetValue] || "en-US";
+      const voices = window.speechSynthesis.getVoices();
+      const languageCode = utterance.lang.toLowerCase().split("-")[0];
+      const voice = voices.find(item => item.lang.toLowerCase().startsWith(languageCode));
+      if(voice) utterance.voice = voice;
+      utterance.onstart = () => {
+        speakButton.textContent = "Speaking…";
+        speakButton.disabled = false;
+        stopButton.disabled = false;
+      };
+      utterance.onend = () => {
+        speakButton.textContent = "Listen";
+        speakButton.disabled = !currentTranslationText;
+        stopButton.disabled = true;
+      };
+      utterance.onerror = () => {
+        speakButton.textContent = "Listen";
+        speakButton.disabled = !currentTranslationText;
+        stopButton.disabled = true;
+      };
+      window.speechSynthesis.speak(utterance);
+      speakButton.textContent = "Speaking…";
+      speakButton.disabled = false;
+      stopButton.disabled = false;
+      return true;
+    }
+
+    async function playTranslationSpeech(){
+      const translated = currentTranslationText;
+      if(!translated) return;
+
+      stopTranslationSpeech();
+      const controller = new AbortController();
+      activeTtsController = controller;
+      speakButton.disabled = true;
+      speakButton.textContent = "Preparing…";
+      speakButton.title = "Generating speech with FreeTTS";
+
+      try{
+        const response = await fetch(SUPABASE_URL + "/functions/v1/dynamic-endpoint", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": SUPABASE_ANON_KEY,
+            "Authorization": "Bearer " + SUPABASE_ANON_KEY
+          },
+          body: JSON.stringify({
+            action: "tts",
+            text: translated,
+            locale: SPEECH_LOCALES[targetValue] || "en-US"
+          }),
+          signal: controller.signal
+        });
+
+        if(!response.ok){
+          const payload = await response.json().catch(() => ({}));
+          throw new Error(payload?.error || payload?.message || "FreeTTS returned HTTP " + response.status);
+        }
+
+        const audioBlob = await response.blob();
+        if(!audioBlob.size || !audioBlob.type.toLowerCase().startsWith("audio/")){
+          throw new Error("FreeTTS did not return playable audio.");
+        }
+        if(controller.signal.aborted) return;
+
+        activeTtsObjectUrl = URL.createObjectURL(audioBlob);
+        const player = new Audio(activeTtsObjectUrl);
+        activeTtsAudio = player;
+        player.addEventListener("ended", () => {
+          if(activeTtsAudio === player) stopTranslationSpeech();
+        }, { once: true });
+        player.addEventListener("error", () => {
+          if(activeTtsAudio === player) stopTranslationSpeech();
+        }, { once: true });
+
+        await player.play();
+        if(activeTtsAudio === player){
+          speakButton.textContent = "Speaking…";
+          speakButton.disabled = false;
+          speakButton.title = "Playing FreeTTS audio";
+          stopButton.disabled = false;
+        }
+      }catch(error){
+        if(controller.signal.aborted) return;
+        console.warn("FreeTTS unavailable, using browser speech:", error);
+        releaseTtsAudio();
+        speakButton.title = "FreeTTS was unavailable. Using browser speech instead.";
+        if(!speakWithBrowser(translated)){
+          speakButton.textContent = "Listen";
+          speakButton.disabled = false;
+          speakButton.title = "FreeTTS and browser speech are unavailable.";
+        }
+      }finally{
+        if(activeTtsController === controller) activeTtsController = null;
+      }
+    }
+
+    speakButton.disabled = true;
+    speakButton.title = "Listen to the translated text";
+
 
     // ── Translate ──
     async function translateText() {
+      stopTranslationSpeech();
+      currentTranslationText = "";
+      speakButton.disabled = true;
       clearDictionary();
       const text = document.getElementById("translateInput").value.trim();
       const out  = document.getElementById("translateResult");
@@ -754,35 +882,22 @@
         if (!data?.translated) { out.textContent = "No translation returned. Please try again."; return; }
 
         out.textContent = data.translated;
-        speakButton.disabled = !('speechSynthesis' in window) || !data.translated.trim();
+        currentTranslationText = data.translated.trim();
+        speakButton.disabled = !currentTranslationText;
+        speakButton.title = "Listen to the translated text";
         stopButton.disabled = true;
         void defineTranslationWords(data.translated, targetValue);
 
       } catch (err) {
         console.error("Translation error:", err);
         out.textContent = "Translation failed: " + err.message;
+        currentTranslationText = "";
         speakButton.disabled = true;
         stopButton.disabled = true;
       }
     }
 
-    speakButton.addEventListener("click", () => {
-      const translated = document.getElementById("translateResult").textContent.trim();
-      if (!translated || !("speechSynthesis" in window)) return;
-      stopTranslationSpeech();
-      const utterance = new SpeechSynthesisUtterance(translated);
-      utterance.lang = SPEECH_LOCALES[targetValue] || "en-US";
-      const voices = window.speechSynthesis.getVoices();
-      const voice = voices.find(v => v.lang.toLowerCase().startsWith(utterance.lang.toLowerCase().split("-")[0]));
-      if (voice) utterance.voice = voice;
-      utterance.onstart = () => {
-        speakButton.textContent = "Speaking…";
-        stopButton.disabled = false;
-      };
-      utterance.onend = stopTranslationSpeech;
-      utterance.onerror = stopTranslationSpeech;
-      window.speechSynthesis.speak(utterance);
-    });
+    speakButton.addEventListener("click", playTranslationSpeech);
     stopButton.addEventListener("click", stopTranslationSpeech);
     document.getElementById("translateBtn").onclick = translateText;
     document.getElementById("translateInput").addEventListener("input", clearDictionary);
