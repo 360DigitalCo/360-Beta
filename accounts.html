@@ -801,7 +801,8 @@
       if (SignupGuard.locked()) { setMsg(msg,"You must be 13 or older to create an account.","err"); return; }
       if (!birthdate) { setMsg(msg,"Please enter your date of birth.","err"); return; }
       const age = SignupGuard.ageOf(birthdate);
-      if (age === null || age < 13) { SignupGuard.lock(); setMsg(msg,"You must be 13 or older to create an account.","err"); return; }
+      if (age === null) { setMsg(msg,"Please enter a valid date of birth.","err"); return; }
+      if (age < 13) { SignupGuard.lock(); setMsg(msg,"You must be 13 or older to create an account.","err"); return; }
       const { data: existing } = await sb.from("profiles").select("id").eq("username",username).maybeSingle();
       if (existing) { setMsg(msg,"That username is already taken.","err"); return; }
       btn.disabled=true; btn.textContent="Creating account…"; setMsg(msg,"","");
