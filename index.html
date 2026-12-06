@@ -83,10 +83,10 @@
     }
     body.dark #bob-canvas-wrap { color: var(--txtd); }
     #bob-canvas-wrap.visible { display: flex; }
-    #bobToggleRow:focus-visible {
+    #bobTrack:focus-visible {
       outline: 2px solid var(--a);
       outline-offset: 4px;
-      border-radius: 8px;
+      border-radius: 999px;
     }
     #bob {
       display: block;
@@ -273,20 +273,22 @@
 
     .bob-toggle-row {
       display: flex; align-items: center;
-      justify-content: space-between;
+      justify-content: space-between; gap: 14px;
       cursor: pointer; user-select: none;
     }
-    .bob-toggle-label { font-size: 13px; font-weight: 600; color: var(--txt); }
+    .bob-toggle-row > div:first-child { min-width: 0; flex: 1; }
+    .bob-toggle-label { display: block; font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--txt); }
     body.dark .bob-toggle-label { color: var(--txtd); }
-    .bob-toggle-sub { font-size: 11px; color: var(--mut); margin-top: 1px; }
+    .bob-toggle-sub { display: block; font-size: 11px; line-height: 1.45; color: var(--mut); margin-top: 3px; }
     body.dark .bob-toggle-sub { color: var(--mutd); }
 
     .bob-track {
-      width: 38px; height: 22px;
+      width: 38px; height: 22px; flex: 0 0 38px;
+      padding: 0;
       background: rgba(148,163,184,.3);
       border-radius: 999px; position: relative;
       cursor: pointer; transition: background .25s;
-      flex-shrink: 0; border: none;
+      border: none;
     }
     .bob-track::before {
       content: "";
@@ -396,12 +398,12 @@
 <!-- ── BOB TOGGLE in Settings ── -->
 <h3 style="margin-top:25px;">Bob</h3>
 <div class="settings-bob-section">
-<div aria-label="Enable Bob" aria-checked="false" class="bob-toggle-row" id="bobToggleRow" role="switch" tabindex="0">
+<div class="bob-toggle-row" id="bobToggleRow">
 <div>
 <div class="bob-toggle-label">Enable Bob</div>
 <div class="bob-toggle-sub">Stick figure reacts as you type in the search bar</div>
 </div>
-<div class="bob-track" id="bobTrack"></div>
+<div aria-label="Enable Bob" aria-checked="false" class="bob-track" id="bobTrack" role="switch" tabindex="0"></div>
 </div>
 </div>
 <h3 style="margin-top:25px;">Legal</h3>
@@ -587,7 +589,7 @@
       bobTrack.classList.toggle("on", bobOn);
       bobWrap.classList.toggle("visible", bobOn);
       bob.classList.toggle("is-enabled", bobOn);
-      bobToggleRow.setAttribute("aria-checked", String(bobOn));
+      bobTrack.setAttribute("aria-checked", String(bobOn));
       if (!bobOn) clearReaction();
     }
 
@@ -598,7 +600,7 @@
     }
 
     bobToggleRow.addEventListener("click", toggleBob);
-    bobToggleRow.addEventListener("keydown", event => {
+    bobTrack.addEventListener("keydown", event => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         toggleBob();
