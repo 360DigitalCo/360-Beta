@@ -120,17 +120,25 @@ async function getAvailableTranslationModels(key: string): Promise<string[]> {
       const outputs = model.architecture?.output_modalities || [];
       const endpoints = model.endpoints || [];
       return typeof model.id === "string" &&
+        model.id.endsWith(":free") &&
         inputs.includes("text") &&
         outputs.includes("text") &&
         (!endpoints.length || endpoints.includes("/api/v1/chat/completions"));
     }).map(model => model.id as string))];
 
-    if (!ids.length) throw new Error("No text models are available to the Translator OpenRouter key.");
+    if (!ids.length) {
+      // The router is itself free and selects an available free chat model.
+      availableTranslationModelCache = {
+        models: ["openrouter/free"],
+        expiresAt: Date.now() + 10 * 60 * 1000,
+      };
+      return availableTranslationModelCache.models;
+    }
 
-    // Match the main AI translator's three-way race, using models available
-    // to this function's own key and ordered by OpenRouter's recent latency.
+    // Only race guaranteed-free model variants. OpenRouter's free router is
+    // included as a fallback candidate, never a paid model.
     availableTranslationModelCache = {
-      models: ids.slice(0, 3),
+      models: [...ids.slice(0, 2), "openrouter/free"],
       expiresAt: Date.now() + 10 * 60 * 1000,
     };
     return availableTranslationModelCache.models;
