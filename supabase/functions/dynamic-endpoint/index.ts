@@ -51,7 +51,7 @@ type AvailableModel = {
     input_modalities?: string[];
     output_modalities?: string[];
   };
-  supported_parameters?: string[];
+  endpoints?: string[];
 };
 
 type TranslationWinner = {
@@ -95,7 +95,6 @@ async function getAvailableTranslationModels(key: string): Promise<string[]> {
   try {
     const url = new URL("https://openrouter.ai/api/v1/models/user");
     url.searchParams.set("output_modalities", "text");
-    url.searchParams.set("input_modalities", "text");
     url.searchParams.set("sort", "latency-low-to-high");
     url.searchParams.set("limit", "1000");
 
@@ -119,11 +118,11 @@ async function getAvailableTranslationModels(key: string): Promise<string[]> {
     const ids = [...new Set(models.filter(model => {
       const inputs = model.architecture?.input_modalities || [];
       const outputs = model.architecture?.output_modalities || [];
-      const params = model.supported_parameters || [];
+      const endpoints = model.endpoints || [];
       return typeof model.id === "string" &&
         inputs.includes("text") &&
         outputs.includes("text") &&
-        (!params.length || params.includes("stream"));
+        (!endpoints.length || endpoints.includes("/api/v1/chat/completions"));
     }).map(model => model.id as string))];
 
     if (!ids.length) throw new Error("No text models are available to the Translator OpenRouter key.");
