@@ -82,7 +82,13 @@ function streamTextFromLine(line: string): string {
   }
 }
 
+let availableTranslationModelCache: { models: string[]; expiresAt: number } | null = null;
+
 async function getAvailableTranslationModels(key: string): Promise<string[]> {
+  if (availableTranslationModelCache && Date.now() < availableTranslationModelCache.expiresAt) {
+    return availableTranslationModelCache.models;
+  }
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
 
@@ -121,7 +127,14 @@ async function getAvailableTranslationModels(key: string): Promise<string[]> {
     }).map(model => model.id as string))];
 
     if (!ids.length) throw new Error("No text models are available to the Translator OpenRouter key.");
-    return ids.slice(0, 3);
+
+    // Match the main AI translator's three-way race, using models available
+    // to this function's own key and ordered by OpenRouter's recent latency.
+    availableTranslationModelCache = {
+      models: ids.slice(0, 3),
+      expiresAt: Date.now() + 10 * 60 * 1000,
+    };
+    return availableTranslationModelCache.models;
   } finally {
     clearTimeout(timeout);
   }
