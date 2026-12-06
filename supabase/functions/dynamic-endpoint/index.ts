@@ -321,6 +321,71 @@ async function raceTranslationModels(
   }
 }
 
+function getOpenRouterText(data: any): string {
+  const choice = data?.choices?.[0];
+  const message = choice?.message;
+  const content = message?.content;
+
+  if (typeof content === "string") return content.trim();
+  if (Array.isArray(content)) {
+    return content.map((part: any) => {
+      if (typeof part === "string") return part;
+      if (typeof part?.text === "string") return part.text;
+      if (typeof part?.text?.value === "string") return part.text.value;
+      if (typeof part?.content === "string") return part.content;
+      return "";
+    }).join("").trim();
+  }
+
+  if (message?.parsed && typeof message.parsed === "object") return JSON.stringify(message.parsed);
+
+  const toolCall = message?.tool_calls?.find((item: any) =>
+    typeof item?.function?.arguments === "string"
+  );
+  if (toolCall) return toolCall.function.arguments;
+  if (typeof choice?.text === "string") return choice.text.trim();
+  if (typeof data?.output_text === "string") return data.output_text.trim();
+
+  const outputMessage = Array.isArray(data?.output)
+    ? data.output.find((item: any) => item?.type === "message")
+    : null;
+  if (Array.isArray(outputMessage?.content)) {
+    return outputMessage.content.map((part: any) =>
+      typeof part?.text === "string" ? part.text : ""
+    ).join("").trim();
+  }
+  return "";
+}
+
+function describeOpenRouterResponse(data: any): string {
+  const choice = data?.choices?.[0] || {};
+  const message = choice?.message || {};
+  const content = message?.content;
+  const contentType = Array.isArray(content) ? "array" : typeof content;
+  const messageFields = Object.keys(message).slice(0, 10).join(",") || "none";
+  const finishReason = typeof choice?.finish_reason === "string" ? choice.finish_reason : "unknown";
+  return ("finish_reason=" + finishReason + ", content_type=" + contentType +
+    ", message_fields=" + messageFields).slice(0, 220);
+}
+
+function parseOpenRouterJson(raw: string, model: string, label: string): any {
+  const cleaned = raw.trim()
+    .replace(/^\x60\x60\x60(?:json)?\s*/i, "")
+    .replace(/\s*\x60\x60\x60$/, "");
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    if (start >= 0 && end > start) {
+      try {
+        return JSON.parse(cleaned.slice(start, end + 1));
+      } catch {}
+    }
+    throw new Error(model + ": " + label + " response was not valid JSON");
+  }
+}
+
 async function pronounceWithModel(
   key: string,
   model: string,
@@ -346,37 +411,45 @@ async function pronounceWithModel(
           { role: "user", content: "Target language: " + language + "\nExact text to break down:\n\n" + text },
         ],
         response_format: { type: "json_object" },
-        max_tokens: Math.min(8000, Math.max(1800, sourceWords.length * 55)),
+        max_tokens: Math.min(8000, Math.max(2400, sourceWords.length * 65)),
         temperature: 0.1,
-        provider: { sort: "latency" },
+        provider: { sort: "latency", require_parameters: true },
       }),
       signal: controller.signal,
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(model + ": " + (data?.error?.message || "OpenRouter returned HTTP " + response.status));
-    const raw = data?.choices?.[0]?.message?.content;
-    if (typeof raw !== "string" || !raw.trim()) throw new Error(model + ": no pronunciation guide returned");
-    const cleaned = raw.trim().replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "");
-    const parsed = JSON.parse(cleaned);
+    if (!response.ok) {
+      throw new Error(model + ": " + (data?.error?.message || "OpenRouter returned HTTP " + response.status));
+    }
+
+    const raw = getOpenRouterText(data);
+    if (!raw) {
+      throw new Error(model + ": no pronunciation guide returned (" + describeOpenRouterResponse(data) + ")");
+    }
+    const parsed = parseOpenRouterJson(raw, model, "Pronunciation");
     if (!parsed || !Array.isArray(parsed.words) || parsed.words.length !== sourceWords.length) {
       throw new Error(model + ": pronunciation guide did not cover every word");
     }
+
     const normalize = (value: string) => value.normalize("NFC").toLocaleLowerCase();
     return parsed.words.map((item: Record<string, unknown>, index: number) => {
       const word = sourceWords[index];
       if (typeof item.word !== "string" || normalize(item.word) !== normalize(word)) {
         throw new Error(model + ": word order or spelling did not match the source text");
       }
+
       const pronunciation = typeof item.pronunciation === "string" ? item.pronunciation.trim().slice(0, 160) : "";
       if (!pronunciation) throw new Error(model + ": missing pronunciation for " + word);
+
       const sounds = Array.isArray(item.sounds) ? item.sounds.map((part: Record<string, unknown>) => ({
         letters: typeof part?.letters === "string" ? part.letters : "",
         sound: typeof part?.sound === "string" ? part.sound.trim().slice(0, 100) : "",
       })) : [];
       const spelling = sounds.map(part => part.letters).join("");
-      if (!sounds.length || normalize(spelling) !== normalize(word) || sounds.some(part => !part.letters || !part.sound)) {
-        throw new Error(model + ": letter-sound breakdown did not cover " + word);
-      }
+      const validSounds = sounds.length > 0 &&
+        normalize(spelling) === normalize(word) &&
+        sounds.every(part => part.letters && part.sound);
+
       return {
         word,
         pronunciation,
@@ -384,7 +457,7 @@ async function pronounceWithModel(
         syllables: Array.isArray(item.syllables)
           ? item.syllables.filter((part: unknown) => typeof part === "string").slice(0, 12).map((part: string) => part.slice(0, 60))
           : [],
-        sounds: sounds.slice(0, 24),
+        sounds: validSounds ? sounds.slice(0, 24) : [],
         tip: typeof item.tip === "string" ? item.tip.trim().slice(0, 200) : "",
       };
     });
@@ -400,7 +473,7 @@ async function defineWithModel(
   language: string,
 ): Promise<Array<Record<string, string>>> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 25000);
+  const timeout = setTimeout(() => controller.abort(), 30000);
 
   try {
     const response = await fetch(OPENROUTER_URL, {
@@ -420,9 +493,10 @@ async function defineWithModel(
             content: "Target language: " + language + "\nTranslated passage:\n\n" + text,
           },
         ],
-        max_tokens: 1800,
-        temperature: 0.2,
-        provider: { sort: "latency" },
+        response_format: { type: "json_object" },
+        max_tokens: 3200,
+        temperature: 0.1,
+        provider: { sort: "latency", require_parameters: true },
       }),
       signal: controller.signal,
     });
@@ -433,15 +507,11 @@ async function defineWithModel(
       throw new Error(model + ": " + message);
     }
 
-    const raw = data?.choices?.[0]?.message?.content;
-    if (typeof raw !== "string" || !raw.trim()) {
-      throw new Error(model + ": no dictionary output returned");
+    const raw = getOpenRouterText(data);
+    if (!raw) {
+      throw new Error(model + ": no dictionary output returned (" + describeOpenRouterResponse(data) + ")");
     }
-
-    const cleaned = raw.trim()
-      .replace(/^```(?:json)?\s*/i, "")
-      .replace(/\s*```$/, "");
-    const parsed = JSON.parse(cleaned);
+    const parsed = parseOpenRouterJson(raw, model, "Dictionary");
     if (!parsed || !Array.isArray(parsed.definitions)) {
       throw new Error(model + ": dictionary output did not contain a definitions array");
     }
@@ -459,7 +529,6 @@ async function defineWithModel(
     clearTimeout(timeout);
   }
 }
-
 
 
 type CartesiaVoice = {
@@ -760,7 +829,7 @@ Deno.serve(async (req: Request) => {
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         errors.push(message);
-        console.warn("[translator-pronunciation] " + model + " failed: " + message.slice(0, 180));
+        console.warn("[translator-pronunciation] " + model + " failed: " + message.slice(0, 260));
       }
     }
     return reply({
@@ -783,14 +852,15 @@ Deno.serve(async (req: Request) => {
     if (!key) return reply({ error: "TRANSLATION_AI_KEY is not configured for 360 Translator." }, 500);
 
     const errors: string[] = [];
-    for (const model of DEFINE_MODELS) {
+    const candidates = await getAvailableTranslationModels(key);
+    for (const model of candidates) {
       try {
         const definitions = await defineWithModel(key, model, dictionaryText, language);
         return reply({ definitions, language, via: model });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         errors.push(message);
-        console.error("[translator-dictionary] " + model + " failed: " + message.slice(0, 180));
+        console.error("[translator-dictionary] " + model + " failed: " + message.slice(0, 260));
       }
     }
 
