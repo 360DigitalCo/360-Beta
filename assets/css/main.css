@@ -451,29 +451,8 @@ body.dark .swatch.active { border-color: #fff; }
 .swatch[data-theme="mono"]     { background: linear-gradient(120deg, #6b7280, #9ca3af); }
 
 /* ============================================================
-   DARK MODE TOGGLE
+   DARK MODE CHECKBOX
    ============================================================ */
-#darkToggle {
-  appearance: none;
-  width: 44px; height: 24px;
-  background: #ccc;
-  border-radius: 999px;
-  position: relative;
-  cursor: pointer;
-  transition: background .3s;
-  flex-shrink: 0;
-}
-#darkToggle::before {
-  content: "";
-  position: absolute;
-  top: 2px; left: 2px;
-  width: 20px; height: 20px;
-  background: white;
-  border-radius: 50%;
-  transition: transform .3s;
-}
-#darkToggle:checked { background: var(--accent); }
-#darkToggle:checked::before { transform: translateX(20px); }
 
 /* ============================================================
    AUTH POPUP
@@ -1790,94 +1769,32 @@ input[type="radio"]:focus-visible {
   outline-offset: 2px;
 }
 
-/* Boolean controls in shared settings and notification panels. */
+/* Standard checkboxes for shared settings and notification preferences. */
 .settings-panel input[type="checkbox"],
 .notification-settings input[type="checkbox"],
 .hub-switch input[type="checkbox"] {
-  appearance: none;
-  -webkit-appearance: none;
-  position: relative;
-  display: inline-block;
-  box-sizing: border-box;
-  width: 42px;
-  min-width: 42px;
-  height: 24px;
+  width: 17px;
+  height: 17px;
+  min-width: 17px;
   margin: 0;
-  padding: 0;
-  flex: 0 0 42px;
-  border: 1px solid rgba(100,116,139,.34);
-  border-radius: 999px;
-  background: rgba(148,163,184,.16);
-  box-shadow: inset 0 1px 2px rgba(15,23,42,.10);
+  flex: 0 0 17px;
+  accent-color: var(--a);
   vertical-align: middle;
   cursor: pointer;
-  transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
-}
-
-.settings-panel input[type="checkbox"]::before,
-.notification-settings input[type="checkbox"]::before,
-.hub-switch input[type="checkbox"]::before {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(15,23,42,.24);
-  transition: transform .16s ease;
-}
-
-.settings-panel input[type="checkbox"]:checked,
-.notification-settings input[type="checkbox"]:checked,
-.hub-switch input[type="checkbox"]:checked {
-  border-color: var(--a);
-  background: var(--a);
-}
-
-.settings-panel input[type="checkbox"]:checked::before,
-.notification-settings input[type="checkbox"]:checked::before,
-.hub-switch input[type="checkbox"]:checked::before {
-  transform: translateX(18px);
 }
 
 .settings-panel input[type="checkbox"]:focus-visible,
 .notification-settings input[type="checkbox"]:focus-visible,
 .hub-switch input[type="checkbox"]:focus-visible {
   outline: 2px solid var(--a);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
 .settings-panel input[type="checkbox"]:disabled,
 .notification-settings input[type="checkbox"]:disabled,
 .hub-switch input[type="checkbox"]:disabled {
   cursor: not-allowed;
-}
-
-body.dark .settings-panel input[type="checkbox"],
-body.dark .notification-settings input[type="checkbox"],
-body.dark .hub-switch input[type="checkbox"] {
-  border-color: rgba(203,213,225,.25);
-  background: rgba(148,163,184,.20);
-}
-
-body.dark .settings-panel input[type="checkbox"]:checked,
-body.dark .notification-settings input[type="checkbox"]:checked,
-body.dark .hub-switch input[type="checkbox"]:checked {
-  border-color: var(--a);
-  background: var(--a);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .settings-panel input[type="checkbox"],
-  .notification-settings input[type="checkbox"],
-  .hub-switch input[type="checkbox"],
-  .settings-panel input[type="checkbox"]::before,
-  .notification-settings input[type="checkbox"]::before,
-  .hub-switch input[type="checkbox"]::before {
-    transition: none;
-  }
+  opacity: .6;
 }
 
 .settings-legal summary {
