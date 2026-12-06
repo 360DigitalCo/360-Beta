@@ -451,29 +451,8 @@ body.dark .swatch.active { border-color: #fff; }
 .swatch[data-theme="mono"]     { background: linear-gradient(120deg, #6b7280, #9ca3af); }
 
 /* ============================================================
-   DARK MODE TOGGLE
+   DARK MODE CHECKBOX
    ============================================================ */
-#darkToggle {
-  appearance: none;
-  width: 44px; height: 24px;
-  background: #ccc;
-  border-radius: 999px;
-  position: relative;
-  cursor: pointer;
-  transition: background .3s;
-  flex-shrink: 0;
-}
-#darkToggle::before {
-  content: "";
-  position: absolute;
-  top: 2px; left: 2px;
-  width: 20px; height: 20px;
-  background: white;
-  border-radius: 50%;
-  transition: transform .3s;
-}
-#darkToggle:checked { background: var(--accent); }
-#darkToggle:checked::before { transform: translateX(20px); }
 
 /* ============================================================
    AUTH POPUP
@@ -1776,6 +1755,46 @@ body.dark .settings-legal {
   border: 1px solid rgba(148,163,184,.18);
   border-radius: 12px;
   background: rgba(148,163,184,.08);
+}
+
+/* Keep native selection controls on the 360 accent. */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--a);
+}
+
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible {
+  outline: 2px solid var(--a);
+  outline-offset: 2px;
+}
+
+/* Standard checkboxes for shared settings and notification preferences. */
+.settings-panel input[type="checkbox"],
+.notification-settings input[type="checkbox"],
+.hub-switch input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  min-width: 17px;
+  margin: 0;
+  flex: 0 0 17px;
+  accent-color: var(--a);
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.settings-panel input[type="checkbox"]:focus-visible,
+.notification-settings input[type="checkbox"]:focus-visible,
+.hub-switch input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--a);
+  outline-offset: 2px;
+}
+
+.settings-panel input[type="checkbox"]:disabled,
+.notification-settings input[type="checkbox"]:disabled,
+.hub-switch input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+  opacity: .6;
 }
 
 .settings-legal summary {

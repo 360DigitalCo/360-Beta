@@ -107,7 +107,6 @@ body.dark .notification-settings h2{color:var(--txtd);}
 .notification-setting-title{font-size:12.5px;font-weight:650;color:var(--txt);}
 body.dark .notification-setting-title{color:var(--txtd);}
 .notification-setting-desc{font-size:11px;color:var(--mut);line-height:1.4;margin-top:3px;}
-.notification-setting input[type="checkbox"]{width:17px;height:17px;accent-color:var(--a);flex:0 0 auto;cursor:pointer;}
 .notification-threshold{width:82px;padding:7px 8px;border:1px solid var(--br);border-radius:8px;background:var(--bg);color:var(--txt);font-family:inherit;font-size:12px;font-weight:600;}
 body.dark .notification-threshold{background:var(--bgd);color:var(--txtd);}
 .notification-disabled{opacity:.5;}
