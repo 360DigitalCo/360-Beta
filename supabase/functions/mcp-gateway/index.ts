@@ -218,7 +218,7 @@ async function chatWithTools(messages: any[], tools: any[]): Promise<any> {
   const groq = Deno.env.get("GROQ_API_KEY");
   const or = Deno.env.get("OPENROUTER_API_KEY");
   const attempts: Array<{ url: string; key: string; model: string; extra?: Record<string, string> }> = [];
-  if (groq) attempts.push({ url: "https://api.groq.com/openai/v1/chat/completions", key: groq, model: "llama-3.3-70b-versatile" });
+  if (groq) attempts.push({ url: "https://api.groq.com/openai/v1/chat/completions", key: groq, model: "openai/gpt-oss-120b" });
   if (or) {
     attempts.push({ url: "https://openrouter.ai/api/v1/chat/completions", key: or, model: "openai/gpt-oss-120b:free", extra: { "HTTP-Referer": "https://360-search.com", "X-Title": "360 AI" } });
     attempts.push({ url: "https://openrouter.ai/api/v1/chat/completions", key: or, model: "meta-llama/llama-3.3-70b-instruct:free", extra: { "HTTP-Referer": "https://360-search.com", "X-Title": "360 AI" } });
