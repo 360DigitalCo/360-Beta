@@ -881,7 +881,7 @@ async function buildUserChip(user) {
   const displayName = "@" + username;
 
   // Populate the chip that's already in the DOM
-  chip.setAttribute("role", "group");
+  chip.setAttribute("role", "button");
   chip.tabIndex = 0;
   chip.setAttribute("aria-haspopup", "true");
   chip.setAttribute("aria-expanded", "false");
