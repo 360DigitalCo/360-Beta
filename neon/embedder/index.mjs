@@ -17,7 +17,7 @@ async function backfillEmbeddings() {
     await client.query("SET LOCAL statement_timeout = '90s'");
 
     const selected = await client.query(`
-      SELECT id, title, description, LEFT(body_text, 3500) AS body_text
+      SELECT id, url, title, description, LEFT(body_text, 3500) AS body_text
       FROM crawled_pages
       WHERE status = 'ok'
         AND (embed_model IS DISTINCT FROM 'jina-v3' OR embedding IS NULL)
@@ -39,7 +39,7 @@ async function backfillEmbeddings() {
     }
 
     const input = pages.map((page) =>
-      [page.title, page.description, page.body_text]
+      [page.title, page.description, page.body_text, page.url]
         .filter(Boolean)
         .join(" ")
         .trim()
