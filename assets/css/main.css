@@ -779,6 +779,16 @@ body.dark .user-chip-dropdown {
   font-weight: 700;
   color: var(--txt);
 }
+.ucd-item svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .ucd-item img {
   height: 1em;
   width: auto;
