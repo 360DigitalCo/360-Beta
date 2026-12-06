@@ -431,7 +431,7 @@ async function sendAIRequest() {
         "Authorization": "Bearer YOUR_GROQ_API_KEY"
       },
       body: JSON.stringify({
-        model: "llama3-8b-8192",
+        model: "openai/gpt-oss-20b",
         messages: [
           { role: "system", content: "You are a helpful assistant." },
           { role: "user", content: prompt }
