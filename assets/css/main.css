@@ -603,6 +603,23 @@ body.dark .user-chip {
   background: rgba(255,255,255,.07);
   color: var(--txtd);
 }
+.user-chip-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.user-chip-trigger:focus-visible {
+  outline: 2px solid var(--a);
+  outline-offset: 4px;
+  border-radius: 999px;
+}
 .user-chip:hover {
   border-color: var(--a);
   background: rgba(255,255,255,.22);
