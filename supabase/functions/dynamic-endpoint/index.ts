@@ -51,9 +51,9 @@ async function translateWithModel(
   text: string,
   from: string,
   to: string,
-  timeoutMs = 9000,
+  timeoutMs = 12000,
+  controller = new AbortController(),
 ): Promise<string> {
-  const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
@@ -495,19 +495,28 @@ Deno.serve(async (req: Request) => {
   if (!key) return reply({ error: "TRANSLATION_AI_KEY is not configured for 360 Translator." }, 500);
 
   const errors: string[] = [];
-  for (const model of MODELS) {
-    try {
-      const translated = await translateWithModel(key, model, text, from, to, model === MODELS[0] ? 9000 : 14000);
-      return reply({ translated, via: model });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      errors.push(message);
-      console.error("[translator] " + model + " failed: " + message.slice(0, 180));
-    }
-  }
+  const controllers = MODELS.map(() => new AbortController());
+  const attempts = MODELS.map((model, index) =>
+    translateWithModel(key, model, text, from, to, 12000, controllers[index])
+      .then(translated => ({ translated, model, index }))
+      .catch(error => {
+        const message = error instanceof Error ? error.message : String(error);
+        errors.push(message);
+        console.error("[translator] " + model + " failed: " + message.slice(0, 180));
+        throw error;
+      })
+  );
 
-  return reply({
-    error: "Translation providers are unavailable. Please try again.",
-    details: errors.join(" | ").slice(0, 500),
-  }, 502);
+  try {
+    const fastest = await Promise.any(attempts);
+    controllers.forEach((controller, index) => {
+      if (index !== fastest.index) controller.abort();
+    });
+    return reply({ translated: fastest.translated, via: fastest.model });
+  } catch {
+    return reply({
+      error: "Translation providers are unavailable. Please try again.",
+      details: errors.join(" | ").slice(0, 500),
+    }, 502);
+  }
 });
