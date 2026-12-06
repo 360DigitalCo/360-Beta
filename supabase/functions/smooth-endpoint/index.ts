@@ -77,12 +77,16 @@ Deno.serve(async (req: Request) => {
   };
   const splitUrl = body.splitURL ? cleanUrl(body.splitURL) : null;
   const splitPercent = Number.isFinite(Number(body.splitPercent)) ? Math.round(Number(body.splitPercent)) : 50;
+  const iphoneUrl = body.iphoneURL ? cleanUrl(body.iphoneURL) : null;
+  const androidUrl = body.androidURL ? cleanUrl(body.androidURL) : null;
 
   if (!destination) return json({ error: "Enter a valid HTTP or HTTPS URL." }, 400);
   if (alias && !/^[a-zA-Z0-9_-]{3,40}$/.test(alias)) {
     return json({ error: "Aliases must be 3–40 characters and use only letters, numbers, hyphens, or underscores." }, 400);
   }
   if (body.splitURL && !splitUrl) return json({ error: "The A/B destination must be a valid HTTP or HTTPS URL." }, 400);
+  if (body.iphoneURL && !iphoneUrl) return json({ error: "The iPhone destination must be a valid HTTP or HTTPS URL." }, 400);
+  if (body.androidURL && !androidUrl) return json({ error: "The Android destination must be a valid HTTP or HTTPS URL." }, 400);
   if (splitUrl && (splitPercent < 1 || splitPercent > 99)) {
     return json({ error: "The A/B split must be between 1% and 99%." }, 400);
   }
@@ -103,6 +107,8 @@ Deno.serve(async (req: Request) => {
       ...(tags.length ? { tags } : {}),
       ...Object.fromEntries(Object.entries(utm).filter(([, value]) => value)),
       ...(splitUrl ? { splitURL: splitUrl, splitPercent } : {}),
+      ...(iphoneUrl ? { iphoneURL: iphoneUrl } : {}),
+      ...(androidUrl ? { androidURL: androidUrl } : {}),
     };
 
     const response = await fetch("https://api.short.io/links", {
