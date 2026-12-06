@@ -11,3 +11,12 @@ verify_jwt = false
 
 [functions.social-find]
 verify_jwt = false
+
+[functions.smooth-endpoint]
+verify_jwt = false
+
+[functions.shortio-manager]
+verify_jwt = true
+
+[functions.maps-ai]
+verify_jwt = false

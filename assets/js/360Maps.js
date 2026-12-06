@@ -6,6 +6,7 @@
   const NOMINATIM = 'https://nominatim.openstreetmap.org';
   const PHOTON = 'https://photon.komoot.io/api/';
   const GEOCODE_FN = SB_URL + '/functions/v1/maps-geocode';
+  const AI_SUMMARY_CACHE = new Map();
   const ROUTERS = {
     driving: 'https://router.project-osrm.org/route/v1/driving/',
     cycling: 'https://routing.openstreetmap.de/routed-bike/route/v1/driving/',
@@ -220,6 +221,15 @@
           <button class="ui-btn" id="dShare">Share</button>
         </div>
         <div id="dWiki"></div>
+        <section class="maps-ai-summary" id="dAi">
+          <div class="maps-ai-summary-head">
+            <strong>360 AI place summary</strong>
+            <span>Free model</span>
+          </div>
+          <p id="dAiText">Get a short overview of this place using 360's free AI model.</p>
+          <button class="ui-btn" id="dAiGenerate" type="button">Generate summary</button>
+          <div class="maps-ai-summary-note">Free-model availability and daily limits are set by the provider.</div>
+        </section>
         <div class="meta">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</div>
       </div>`);
     $('dBack').onclick = closePlace;
@@ -227,7 +237,54 @@
     $('dSave').onclick = openSave;
     $('dTrip').onclick = openTripPicker;
     $('dShare').onclick = sharePlace;
+    $('dAiGenerate').onclick = () => loadAiSummary(p);
     loadWiki(p);
+    const aiKey = aiSummaryKey(p);
+    if (AI_SUMMARY_CACHE.has(aiKey)) {
+      $('dAiText').textContent = AI_SUMMARY_CACHE.get(aiKey);
+      $('dAiGenerate').hidden = true;
+    }
+  }
+
+  function aiSummaryKey(p) {
+    return [shortName(p.label).toLowerCase(), String(p.address || '').toLowerCase()].join('|');
+  }
+
+  async function loadAiSummary(p) {
+    const button = $('dAiGenerate');
+    const output = $('dAiText');
+    if (!button || !output || S.place !== p) return;
+    const key = aiSummaryKey(p);
+    if (AI_SUMMARY_CACHE.has(key)) {
+      output.textContent = AI_SUMMARY_CACHE.get(key);
+      button.hidden = true;
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = 'Generating…';
+    output.textContent = 'Generating a place summary with a free model…';
+    try {
+      const wikiText = $('dWiki .sum')?.textContent || '';
+      const { data, error } = await sb.functions.invoke('maps-ai', {
+        body: {
+          name: shortName(p.label),
+          typeLabel: p.category || p.type || '',
+          address: p.address || '',
+          wikiExtract: wikiText.slice(0, 500),
+        },
+      });
+      if (S.place !== p || !$('dAiText')) return;
+      if (error || !data?.summary) throw new Error(data?.error || error?.message || 'The free model is unavailable right now.');
+      AI_SUMMARY_CACHE.set(key, data.summary);
+      output.textContent = data.summary;
+      button.hidden = true;
+    } catch (error) {
+      if (S.place !== p || !$('dAiText')) return;
+      output.textContent = 'The free AI service is busy or has reached its daily limit. Try again later.';
+      button.disabled = false;
+      button.textContent = 'Try again';
+    }
   }
 
   async function loadWiki(p) {

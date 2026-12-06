@@ -162,3 +162,39 @@ body.dark .leaflet-tile-pane.dim{filter:invert(1) hue-rotate(180deg) brightness(
   .measure{bottom:calc(46vh + 14px)}
   body.navigating .tools{bottom:20px}
 }
+
+
+/* Free-model place summaries */
+.maps-ai-summary{
+  margin:14px 0;
+  padding:13px 14px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--panel);
+}
+.maps-ai-summary-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  font-size:12px;
+}
+.maps-ai-summary-head span{
+  color:var(--muted);
+  font-size:10px;
+  font-weight:700;
+}
+.maps-ai-summary p{
+  margin:9px 0;
+  color:var(--text);
+  font-size:12px;
+  line-height:1.6;
+}
+.maps-ai-summary-note{
+  margin-top:8px;
+  color:var(--muted);
+  font-size:10px;
+}
+.maps-ai-summary button{
+  margin-top:3px;
+}
