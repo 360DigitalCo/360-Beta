@@ -76,6 +76,31 @@ async function searchPixabay(query: string, ipHash: string) {
   return { hits, cached: false };
 }
 
+const AGE_MONTHS = [
+  'january', 'february', 'march', 'april', 'may', 'june',
+  'july', 'august', 'september', 'october', 'november', 'december',
+];
+
+function validAgeVerification(birthdate: string, answers: any): boolean {
+  if (!answers || typeof answers !== 'object') return false;
+  const parts = String(birthdate || '').slice(0, 10).split('-').map(Number);
+  if (parts.length !== 3 || !parts.every(Number.isFinite)) return false;
+  const [year, month, day] = parts;
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return false;
+
+  const expectedAge = new Date().getUTCFullYear() - year;
+  const answerYear = Number(answers.year);
+  const answerAge = Number(answers.age);
+  const answerMonth = String(answers.month || '').trim().toLowerCase();
+  let score = 0;
+  if (answerYear === year) score++;
+  if (answerAge === expectedAge || answerAge === expectedAge - 1) score++;
+  const expectedMonth = AGE_MONTHS[month - 1];
+  if (answerMonth === expectedMonth || (answerMonth.length >= 3 && expectedMonth.startsWith(answerMonth))) score++;
+  return score >= 2;
+}
+
 function sniffImage(bytes: Uint8Array): string | null {
   if (bytes[0] === 0xff && bytes[1] === 0xd8) return 'image/jpeg';
   if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return 'image/png';
@@ -98,7 +123,7 @@ async function storePixabayAvatar(userId: string, imageId: number) {
     headers: {
       'Content-Type': 'application/json',
       apikey: anonKey,
-      Authorization: 'Bearer ' + serviceKey,
+      'x-360-internal-key': serviceKey,
     },
     body: JSON.stringify({
       action: 'pixabay-signup-save',
@@ -140,6 +165,13 @@ Deno.serve(async (req) => {
   const { email, password, captchaToken, data: rawData = {}, emailRedirectTo } = body || {};
   if (!email || !password) return json({ error: 'Email and password are required.' }, 400);
   const data = { ...rawData };
+  const ageVerification = data.age_verification;
+  delete data.age_verification;
+  const birthdate = String(data.birthdate || '');
+  if (!validAgeVerification(birthdate, ageVerification)) {
+    return json({ error: 'Complete the age verification questions before creating your account.' }, 400);
+  }
+
   const pixabayImageId = Number(data.pixabay_image_id);
   delete data.pixabay_image_id;
 
