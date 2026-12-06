@@ -989,6 +989,7 @@ async function buildUserChip(user) {
       </div>
       <div class="ucd-divider"></div>
       <a class="ucd-item" href="/settings"><span><img style="height: 1em; width: auto;" src="/assets/images/accounts.png"></img></span> My Account</a>
+      <a class="ucd-item" href="/notifications"><span aria-hidden="true">🔔</span> Notifications</a>
       <div class="ucd-divider"></div>
       <button class="ucd-item ucd-signout" id="chipSignOut"><span><img style="height: 1em; width: auto;" src="/assets/images/signout.gif"></img></span> Sign Out</button>
     </div>`;
