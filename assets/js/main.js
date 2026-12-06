@@ -9,7 +9,23 @@
    ============================================================ */
 
 //CHANGE THE FOLLOWING TO CHANGE ALL THE PAGE'S VERSION!!
-const version = "4.0.0";
+const version = "3.6.2";
+
+/* 360 Zero-G (experimental): auto-load its CSS + JS on every page.
+   The visual stays OFF unless switched on from /zerog.html. */
+(function load360ZeroG() {
+  if (!document.querySelector('link[href$="360ZeroG.css"]')) {
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = "/assets/css/360ZeroG.css";
+    document.head.appendChild(l);
+  }
+  if (!document.querySelector('script[src$="360ZeroG.js"]')) {
+    const s = document.createElement("script");
+    s.src = "/assets/js/360ZeroG.js";
+    document.head.appendChild(s);
+  }
+})();
 
 
 //EDIT THE FOLLOWING TO CHANGE THE POPUP SETTINGS!
@@ -636,14 +652,6 @@ const supabaseClient = supabase.createClient(
 );
 window.supabaseClient = supabaseClient;
 
-// Shared notification inbox for the whole site.
-(function(){
-  const script = document.createElement("script");
-  script.src = "/assets/js/site-notifications.js?v=1";
-  script.defer = true;
-  document.head.appendChild(script);
-})();
-
 // Load emoji → SVG renderer on all non-chat pages
 (function(){
   var s = document.createElement('script');
@@ -674,12 +682,7 @@ window.settings360Ready = typeof Settings360 !== "undefined"
         if (dt) dt.checked = dark;
       }
       const bg = Settings360.get("customBG");
-      if (bg && !document.body.style.backgroundImage) {
-        document.body.style.backgroundImage      = `url('${bg}')`;
-        document.body.style.backgroundSize       = "cover";
-        document.body.style.backgroundPosition   = "center";
-        document.body.style.backgroundAttachment = "fixed";
-      }
+      if (bg && !document.body.style.backgroundImage && typeof paintBackground === "function") paintBackground(bg);
       const bold = Settings360.get("boldFont");
       if (bold === true) document.body.classList.add("bold-font");
       const wide = Settings360.get("wideMode");
@@ -955,75 +958,55 @@ async function buildUserChip(user) {
   const initials = getInitials(username);
   const displayName = "@" + username;
 
-  // Keep the profile chip as a labelled container. Its inner control opens the dropdown.
-  chip.id = "userProfileChip";
-  chip.setAttribute("role", "group");
-  chip.setAttribute("aria-label", "Account controls");
+  // Populate the chip that's already in the DOM
+  chip.setAttribute("role", "button");
+  chip.setAttribute("aria-haspopup", "true");
+  chip.setAttribute("aria-expanded", "false");
 
   const avatarHTML = avatarUrl
-    ? `<div class="user-chip-avatar-wrap" aria-hidden="true">
-         <img class="user-chip-avatar" src="${escapeHtml(avatarUrl)}" alt=""
+    ? `<div class="user-chip-avatar-wrap">
+         <img class="user-chip-avatar" src="${avatarUrl}" alt="${initials}"
               onerror="this.outerHTML='<div class=\\'user-chip-initials\\'>${initials}</div>'" />
        </div>`
-    : `<div class="user-chip-avatar-wrap" aria-hidden="true">
+    : `<div class="user-chip-avatar-wrap">
          <div class="user-chip-initials">${initials}</div>
        </div>`;
 
   chip.innerHTML = `
-    <button class="user-chip-trigger" id="userProfileChipTrigger" type="button"
-      aria-label="Open account menu for ${escapeHtml(username)}"
-      aria-controls="userChipDropdown" aria-expanded="false">
-      ${avatarHTML}
-      <span class="user-chip-name">${escapeHtml(displayName)}</span>
-      <span class="user-chip-caret" aria-hidden="true">▾</span>
-    </button>
-    <a class="user-chip-notif-link" href="/notifications" title="Notifications" aria-label="Notifications">
-      <span class="user-chip-notif-dot" hidden></span>
-    </a>
-    <div class="user-chip-dropdown" id="userChipDropdown" role="group" aria-label="Account options" aria-hidden="true">
+    ${avatarHTML}
+    <span class="user-chip-name">${displayName}</span>
+    <span class="user-chip-caret">▾</span>
+    <div class="user-chip-dropdown">
       <div class="ucd-header">
         ${avatarUrl
-          ? `<div class="ucd-avatar-wrap" aria-hidden="true"><img class="user-chip-avatar" src="${escapeHtml(avatarUrl)}" alt=""
-               onerror="this.outerHTML='<div class=\\'user-chip-initials\\' aria-hidden=\\'true\\'>${initials}</div>'" /></div>`
-          : `<div class="ucd-avatar-wrap" aria-hidden="true"><div class="user-chip-initials">${initials}</div></div>`}
+          ? `<div class="ucd-avatar-wrap"><img class="user-chip-avatar" src="${avatarUrl}" alt="${initials}"
+               onerror="this.outerHTML='<div class=\\'user-chip-initials\\'>${initials}</div>'" /></div>`
+          : `<div class="ucd-avatar-wrap"><div class="user-chip-initials">${initials}</div></div>`}
         <div>
-          <div class="ucd-username">${escapeHtml(username)}</div>
-          <div class="ucd-email">${escapeHtml(user.email || "")}</div>
+          <div class="ucd-username">${username}</div>
+          <div class="ucd-email">${user.email || ""}</div>
         </div>
       </div>
-      <div class="ucd-divider" aria-hidden="true"></div>
-      <a class="ucd-item" href="/settings"><span aria-hidden="true"><img alt="" style="height: 1em; width: auto;" src="/assets/images/accounts.png"></span> My Account</a>
-      <a class="ucd-item" href="/notifications"><span aria-hidden="true">🔔</span> Notifications</a>
-      <div class="ucd-divider" aria-hidden="true"></div>
-      <button class="ucd-item ucd-signout" id="chipSignOut" type="button"><span aria-hidden="true"><img alt="" style="height: 1em; width: auto;" src="/assets/images/signout.gif"></span> Sign Out</button>
+      <div class="ucd-divider"></div>
+      <a class="ucd-item" href="/settings"><span><img style="height: 1em; width: auto;" src="/assets/images/accounts.png"></img></span> My Account</a>
+      <div class="ucd-divider"></div>
+      <button class="ucd-item ucd-signout" id="chipSignOut"><span><img style="height: 1em; width: auto;" src="/assets/images/signout.gif"></img></span> Sign Out</button>
     </div>`;
 
   // Chip is already in the DOM — just make it visible now
   chip.style.display = "";
 
-  // Only the trigger opens the dropdown. The surrounding chip remains a container.
-  const chipTrigger = chip.querySelector("#userProfileChipTrigger");
-  const chipDropdown = chip.querySelector("#userChipDropdown");
-  const setChipOpen = open => {
-    chip.classList.toggle("open", open);
-    chipTrigger.setAttribute("aria-expanded", String(open));
-    chipDropdown.setAttribute("aria-hidden", String(!open));
-  };
-
-  chipTrigger.addEventListener("click", e => {
+  // Toggle dropdown
+  chip.addEventListener("click", e => {
     e.stopPropagation();
-    setChipOpen(!chip.classList.contains("open"));
+    const isOpen = chip.classList.toggle("open");
+    chip.setAttribute("aria-expanded", isOpen);
   });
 
-  // Close on outside click, when focus leaves the chip, or on Escape.
-  document.addEventListener("click", () => setChipOpen(false));
-  chip.addEventListener("focusout", e => {
-    if (!chip.contains(e.relatedTarget)) setChipOpen(false);
-  });
-  chip.addEventListener("keydown", e => {
-    if (e.key !== "Escape" || !chip.classList.contains("open")) return;
-    setChipOpen(false);
-    chipTrigger.focus();
+  // Close on outside click
+  document.addEventListener("click", () => {
+    chip.classList.remove("open");
+    chip.setAttribute("aria-expanded", "false");
   });
 
   // Sign out
@@ -1488,23 +1471,49 @@ if (darkToggle) {
 /* ============================================================
    BACKGROUND ENGINE
    ============================================================ */
+function bgToCss(v) {
+  v = String(v == null ? "" : v).trim();
+  if (!v || v === "null" || v === "undefined") return "";
+  if (/^url\(/i.test(v)) return v;            /* already a css url() (legacy "bg" key) */
+  return `url("${v.replace(/["\\\n\r]/g, c => encodeURIComponent(c))}")`;
+}
+
+function paintBackground(v) {
+  const css = bgToCss(v);
+  if (!css) {
+    body.style.backgroundImage = "";
+    body.style.backgroundSize = "";
+    body.style.backgroundPosition = "";
+    body.style.backgroundAttachment = "";
+    body.style.backgroundRepeat = "";
+    body.classList.remove("has-custom-bg");
+    return false;
+  }
+  body.style.backgroundImage      = css;
+  body.style.backgroundSize       = "cover";
+  body.style.backgroundPosition   = "center";
+  body.style.backgroundRepeat     = "no-repeat";
+  body.style.backgroundAttachment = "fixed";
+  body.classList.add("has-custom-bg");
+  return true;
+}
+
 function applyBackground(url) {
-  body.style.backgroundImage     = `url('${url}')`;
-  body.style.backgroundSize      = "cover";
-  body.style.backgroundPosition  = "center";
-  body.style.backgroundAttachment= "fixed";
-  localStorage.setItem("customBG", url);
+  if (!paintBackground(url)) return;
+  try { localStorage.setItem("customBG", url); }
+  catch (e) { console.warn("Background applied but too large to save:", e); }
 }
 
 (function loadBackground() {
-  const saved = localStorage.getItem("customBG");
-  if (saved) applyBackground(saved);
+  let saved = null;
+  try { saved = localStorage.getItem("customBG"); } catch (e) {}
+  if (saved) paintBackground(saved);
 })();
 
 const bgUpload = $("#bgUpload");
 if (bgUpload) {
   bgUpload.addEventListener("change", e => {
-    const file = e.target.files[0];
+    const file = e.target.files && e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => applyBackground(reader.result);
@@ -1523,8 +1532,8 @@ if (bgUrlBtn) {
 const bgResetBtn = $("#bgResetBtn");
 if (bgResetBtn) {
   bgResetBtn.onclick = () => {
-    localStorage.removeItem("customBG");
-    body.style.backgroundImage = "";
+    try { localStorage.removeItem("customBG"); localStorage.removeItem("bg"); } catch (e) {}
+    paintBackground("");
   };
 }
 
