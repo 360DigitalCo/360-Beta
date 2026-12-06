@@ -486,7 +486,11 @@
         provider,
         options: { redirectTo: window.location.origin + _redirectTo }
       });
-      if (error) const em=document.querySelector(".error,.auth-error,.msg-err,[id*=err],[id*=Err]");if(em)em.textContent="OAuth error: "+error.message;else console.error("OAuth error:",error.message);
+      if (error) {
+        const em=document.querySelector(".error,.auth-error,.msg-err,[id*=err],[id*=Err]");
+        if(em) em.textContent="OAuth error: "+error.message;
+        else console.error("OAuth error:",error.message);
+      }
     }
 
     async function doSignUp() {
