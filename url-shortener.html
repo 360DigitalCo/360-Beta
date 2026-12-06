@@ -2,15 +2,6 @@
 
 <html lang="en">
 <head>
-<!-- Google tag (gtag.js) -->
-<script async="" src="https://www.googletagmanager.com/gtag/js?id=G-89NN1P6CEV"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'G-89NN1P6CEV');
-</script>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>360 — URL Shortener</title>
@@ -90,11 +81,34 @@
 .short-link-meta{margin-top:7px;color:var(--mut);font-size:10px}
 .short-link-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}
 .short-link-actions button{border:1px solid var(--br);border-radius:7px;padding:6px 9px;background:transparent;color:var(--txt);font:inherit;font-size:11px;cursor:pointer}
-.short-link-stats{margin-top:10px;padding:10px;border-radius:8px;background:rgba(148,163,184,.1);font-size:11px;color:var(--txt)}
 .short-manager-status{color:var(--mut);font-size:12px;margin-top:10px}
 .short-manager-status.error{color:#dc2626}
 @media(max-width:760px){.shortener-page{padding:70px 14px 42px}.qr-layout{grid-template-columns:1fr}.qr-preview-card{position:static}.short-panel{padding:15px}}
 @media(max-width:540px){.short-form-grid,.short-advanced-grid,.qr-options-grid{grid-template-columns:1fr}.shortener-page{padding-left:12px;padding-right:12px}.short-tabs{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}.short-tab{padding:9px 5px;font-size:11px}.qr-preview-canvas{min-height:250px}}
+
+/* URL shortener dark mode */
+body.dark .shortener-page{color:var(--txtd)}
+body.dark .short-tabs{background:rgba(255,255,255,.035);border-color:rgba(148,163,184,.22)}
+body.dark .short-tab{color:var(--mutd)}
+body.dark .short-tab.active{background:#171d29;color:var(--txtd);box-shadow:0 1px 5px rgba(0,0,0,.3)}
+body.dark .short-panel{background:#0e131d;border-color:rgba(148,163,184,.22);color:var(--txtd);box-shadow:0 8px 28px rgba(0,0,0,.22)}
+body.dark .short-panel-head h3,body.dark .short-field label,body.dark .short-advanced summary,body.dark .qr-editor-section h4{color:var(--txtd)}
+body.dark .short-panel-head p,body.dark .short-field small,body.dark .short-free-note,body.dark .short-manager-status{color:var(--mutd)}
+body.dark .short-field input,body.dark .short-field select,body.dark .qr-preset-row select,body.dark .qr-preset-row input{
+  background:#171e2a;border-color:rgba(148,163,184,.28);color:var(--txtd);color-scheme:dark
+}
+body.dark .short-advanced,body.dark .qr-editor-section{background:#121925;border-color:rgba(148,163,184,.22)}
+body.dark .short-result{background:#131b28;border-color:rgba(148,163,184,.25)}
+body.dark .short-result-label,body.dark .short-result-meta{color:var(--mutd)}
+body.dark .short-result-link{color:var(--a)}
+body.dark .short-secondary,body.dark .short-link-actions button{background:#182130;border-color:rgba(148,163,184,.28);color:var(--txtd)}
+body.dark .short-secondary:hover,body.dark .short-link-actions button:hover{background:#222f42;border-color:var(--a)}
+body.dark .qr-preview-card{background:#111827;border-color:rgba(148,163,184,.24)}
+body.dark .short-link-card{background:rgba(255,255,255,.025);border-color:rgba(148,163,184,.22)}
+body.dark .short-link-name{color:var(--txtd)}
+body.dark .short-link-dest,body.dark .short-link-meta{color:var(--mutd)}
+body.dark .short-manager-status.error,body.dark .short-error{color:#f87171}
+
 </style>
 
 </head>
@@ -164,7 +178,7 @@
 </div>
 <div class="shortener-page" id="shortenerApp">
   <h2 class="page-title"><span class="title-icon" data-octicon="link" data-octicon-label="URL Shortener" data-octicon-size="22"></span> URL Shortener</h2>
-  <p class="shortener-intro">Create branded short links, build campaign URLs and design print-ready QR codes. QR styling runs locally in your browser.</p>
+  <p class="shortener-intro">Create a clean short link or design a custom QR code. QR styling runs locally in your browser.</p>
 
   <nav class="short-tabs" aria-label="URL Shortener tools" role="tablist">
     <button class="short-tab active" type="button" role="tab" aria-selected="true" data-short-tab="create">Shorten link</button>
@@ -175,7 +189,7 @@
   <section class="short-panel" id="shortCreatePanel" data-short-panel="create" role="tabpanel">
     <div class="short-panel-head">
       <h3>Create a short link</h3>
-      <p>Use url.360-search.com with an optional custom slug, campaign tags or a free-plan A/B destination.</p>
+      <p>Shorten a destination with url.360-search.com. No campaign parameters or tracking options are added.</p>
     </div>
     <form id="shortForm">
       <div class="short-form-grid">
@@ -186,41 +200,19 @@
         <div class="short-field">
           <label for="aliasInput">Custom alias <span class="short-link-meta">(optional)</span></label>
           <input id="aliasInput" name="alias" type="text" maxlength="40" placeholder="summer-launch" autocomplete="off"/>
+          <small>Use 3–40 letters, numbers, hyphens or underscores.</small>
         </div>
         <div class="short-field">
           <label for="shortTitle">Link title <span class="short-link-meta">(optional)</span></label>
           <input id="shortTitle" name="title" type="text" maxlength="100" placeholder="Summer launch"/>
         </div>
-        <div class="short-field">
-          <label for="shortTags">Tags <span class="short-link-meta">(optional)</span></label>
-          <input id="shortTags" name="tags" type="text" maxlength="320" placeholder="marketing, summer, campaign"/>
-          <small>Separate tags with commas. Up to 10 tags.</small>
-        </div>
-      </div>
-
-      <details class="short-advanced">
-        <summary>Campaign and A/B options</summary>
-        <div class="short-advanced-grid">
-          <div class="short-advanced-title">UTM tracking</div>
-          <div class="short-field"><label for="utmSource">Source</label><input id="utmSource" maxlength="100" placeholder="newsletter"/></div>
-          <div class="short-field"><label for="utmMedium">Medium</label><input id="utmMedium" maxlength="100" placeholder="email"/></div>
-          <div class="short-field"><label for="utmCampaign">Campaign</label><input id="utmCampaign" maxlength="100" placeholder="winter-launch"/></div>
-          <div class="short-field"><label for="utmTerm">Term</label><input id="utmTerm" maxlength="100" placeholder="optional"/></div>
-          <div class="short-field"><label for="utmContent">Content</label><input id="utmContent" maxlength="100" placeholder="hero-button"/></div>
-          <div class="short-advanced-title">Mobile targeting (included in Free)</div>
-          <div class="short-field"><label for="iphoneUrl">iPhone / iOS destination</label><input id="iphoneUrl" type="url" placeholder="https://apps.apple.com/..."/></div>
-          <div class="short-field"><label for="androidUrl">Android destination</label><input id="androidUrl" type="url" placeholder="https://play.google.com/..."/></div>
-          <div class="short-advanced-title">A/B destination test</div>
-          <div class="short-field"><label for="splitUrl">Alternative destination</label><input id="splitUrl" type="url" placeholder="https://example.com/variant-b"/></div>
-          <div class="short-field"><label for="splitPercent">Traffic to alternative</label><select id="splitPercent"><option value="50">50%</option><option value="25">25%</option><option value="10">10%</option><option value="75">75%</option><option value="90">90%</option></select></div>
-        </div>
-      </details>
+      </div>tails>
 
       <div class="short-form-actions">
         <button class="short-primary" id="shortBtn" type="submit">Shorten URL</button>
         <span class="short-manager-status" id="shortStatus" aria-live="polite"></span>
       </div>
-      <p class="short-free-note">Short.io Free includes API access, tags, UTM tracking, A/B links and QR codes. The plan allows 1,000 branded links total, up to 1,000 links created through API/import tools, and detailed analytics for the first 50,000 tracked clicks per month. This editor only exposes Free-plan features. Paid-tier options such as link expiration, password protection, country/region targeting, referrer hiding, cloaking and click-limit expiration are not enabled.</p>
+      <p class="short-free-note">No UTM parameters, campaign tags or A/B routing are added to your destination.</p>
     </form>
     <div class="short-error" id="shortError" role="alert"></div>
     <div class="short-result" id="shortResult" hidden aria-live="polite">
@@ -229,6 +221,7 @@
       <div class="short-result-meta" id="shortResultMeta"></div>
       <div class="short-result-actions">
         <button class="short-secondary" type="button" id="copyShortBtn">Copy link</button>
+        <button class="short-secondary" type="button" id="openShortBtn">Open link</button>
         <button class="short-secondary" type="button" id="openQrStudioBtn">Customize QR code</button>
       </div>
     </div>
@@ -379,9 +372,10 @@
     event.preventDefault();
     setShortError("");
     $("shortResult").hidden = true;
+    $("shortStatus").textContent = "";
+
     const url = $("shortInput").value.trim();
     const alias = $("aliasInput").value.trim();
-    const splitURL = $("splitUrl").value.trim();
     if(!validUrl(url)){
       setShortError("Enter a valid HTTP or HTTPS destination.");
       return;
@@ -390,27 +384,8 @@
       setShortError("Aliases must be 3–40 letters, numbers, hyphens or underscores.");
       return;
     }
-    if(splitURL && !validUrl(splitURL)){
-      setShortError("The A/B destination must be a valid HTTP or HTTPS URL.");
-      return;
-    }
 
-    const payload = {
-      url,
-      alias,
-      title:$("shortTitle").value.trim(),
-      tags:$("shortTags").value.split(",").map(x=>x.trim()).filter(Boolean),
-      utmSource:$("utmSource").value.trim(),
-      utmMedium:$("utmMedium").value.trim(),
-      utmCampaign:$("utmCampaign").value.trim(),
-      utmTerm:$("utmTerm").value.trim(),
-      utmContent:$("utmContent").value.trim(),
-      splitURL,
-      splitPercent:Number($("splitPercent").value || 50),
-      iphoneURL:$("iphoneUrl").value.trim(),
-      androidURL:$("androidUrl").value.trim()
-    };
-
+    const payload = {url,alias,title:$("shortTitle").value.trim()};
     const button = $("shortBtn");
     button.disabled = true;
     button.textContent = "Creating link...";
@@ -421,18 +396,31 @@
         headers:{"Content-Type":"application/json"},
         body:JSON.stringify(payload)
       });
-      const data = await response.json().catch(()=>({}));
+      const raw = await response.text();
+      let data = {};
+      try{
+        data = raw ? JSON.parse(raw) : {};
+      }catch{
+        throw new Error("The short-link service returned an unreadable response.");
+      }
       if(!response.ok) throw new Error(data.error || "The short-link service returned HTTP " + response.status + ".");
-      if(!data.shortUrl) throw new Error("The short-link service did not return a short URL.");
 
-      state.shortUrl = data.shortUrl;
-      $("shortUrlText").href = data.shortUrl;
-      $("shortUrlText").textContent = data.shortUrl;
-      $("shortResultMeta").textContent = data.alias ? "Custom alias: " + data.alias : "Destination: " + (data.originalUrl || url);
+      const result = data.data && typeof data.data === "object" ? {...data,...data.data} : data;
+      const returnedUrl = result.shortUrl || result.shortURL || result.secureShortURL || result.url ||
+        (result.path ? "https://url.360-search.com/" + encodeURIComponent(result.path) : "");
+      if(!returnedUrl || !validUrl(returnedUrl)){
+        throw new Error(result.error || "The service did not return a usable short link. Check My Links before retrying.");
+      }
+
+      state.shortUrl = returnedUrl;
+      $("shortUrlText").href = returnedUrl;
+      $("shortUrlText").textContent = returnedUrl;
+      $("shortResultMeta").textContent = "Your short link is ready.";
       $("shortResult").hidden = false;
-      $("qrData").value = data.shortUrl;
+      $("qrData").value = returnedUrl;
       $("shortStatus").textContent = "Link created";
       state.loaded = false;
+      $("shortResult").scrollIntoView({behavior:"smooth",block:"nearest"});
     }catch(error){
       setShortError(error.message || "Could not shorten this URL.");
       $("shortStatus").textContent = "";
@@ -442,6 +430,11 @@
     }
   }
   $("shortForm").addEventListener("submit",createShortLink);
+
+  $("openShortBtn").addEventListener("click",() => {
+    if(!state.shortUrl) return;
+    window.open(state.shortUrl,"_blank","noopener,noreferrer");
+  });
 
   $("copyShortBtn").addEventListener("click",async () => {
     if(!state.shortUrl) return;
@@ -724,12 +717,10 @@
         '<div class="short-link-meta">'+esc(link.createdAt?new Date(link.createdAt).toLocaleDateString():"")+
         (link.tags&&link.tags.length?" · "+esc(link.tags.join(", ")):"")+'</div>'+
         (link.iphoneURL || link.androidURL ? '<div class="short-link-meta">Mobile destinations: '+(link.iphoneURL?'iOS ':'')+(link.androidURL?'Android':'')+'</div>' : '')+
-        '<div class="short-link-actions"><button type="button" data-link-action="qr">QR code</button><button type="button" data-link-action="stats">Statistics</button>'+
+        '<div class="short-link-actions"><button type="button" data-link-action="qr">QR code</button>'+
         '<button type="button" data-link-action="edit">Edit</button>'+
-        '<button type="button" data-link-action="archive">'+(link.archived?"Restore":"Archive")+'</button></div>'+
-        '<div class="short-link-stats" hidden></div>';
+        '<button type="button" data-link-action="archive">'+(link.archived?"Restore":"Archive")+'</button></div>';
       card.querySelector('[data-link-action="qr"]').addEventListener("click",()=>{ $("qrData").value=link.url; setTab("qr"); });
-      card.querySelector('[data-link-action="stats"]').addEventListener("click",()=>loadStats(link,card));
       card.querySelector('[data-link-action="edit"]').addEventListener("click",()=>editLink(link));
       card.querySelector('[data-link-action="archive"]').addEventListener("click",()=>archiveLink(link));
       list.appendChild(card);
@@ -755,29 +746,19 @@
       $("refreshLinks").disabled=false;
     }
   }
-  async function loadStats(link,card){
-    const box=card.querySelector(".short-link-stats");
-    box.hidden=false;box.textContent="Loading statistics…";
-    try{
-      const data=await managerRequest({action:"stats",linkId:link.id});
-      const delta=data.totalClicksChange===null?"":(" · "+esc(data.totalClicksChange)+"% vs previous period");
-      box.innerHTML="<strong>"+Number(data.totalClicks||0).toLocaleString()+" clicks</strong> in the last 30 days · "+
-        Number(data.humanClicks||0).toLocaleString()+" human clicks"+delta;
-    }catch(error){box.textContent=error.message||"Statistics unavailable.";}
-  }
   async function editLink(link){
     const title=prompt("Link title",link.title||"");
     if(title===null)return;
     const path=prompt("Short slug",link.path||"");
     if(path===null)return;
-    const tags=prompt("Tags, separated by commas",(link.tags||[]).join(", "));
-    if(tags===null)return;
-    const iphoneURL=prompt("iPhone / iOS destination (leave blank to clear)",link.iphoneURL||"");
-    if(iphoneURL===null)return;
-    const androidURL=prompt("Android destination (leave blank to clear)",link.androidURL||"");
-    if(androidURL===null)return;
+    const destination=prompt("Destination URL",link.destination||"");
+    if(destination===null)return;
+    if(!validUrl(destination)){
+      setManagerStatus("Destination must be a valid HTTP or HTTPS URL.",true);
+      return;
+    }
     try{
-      await managerRequest({action:"update",linkId:link.id,title:title,path:path,tags:tags.split(",").map(x=>x.trim()).filter(Boolean),iphoneURL,androidURL});
+      await managerRequest({action:"update",linkId:link.id,title:title,path:path,destination});
       setManagerStatus("Link updated.");
       await loadLinks(false);
     }catch(error){setManagerStatus(error.message||"Could not update link.",true);}
