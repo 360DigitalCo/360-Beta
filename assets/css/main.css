@@ -451,8 +451,76 @@ body.dark .swatch.active { border-color: #fff; }
 .swatch[data-theme="mono"]     { background: linear-gradient(120deg, #6b7280, #9ca3af); }
 
 /* ============================================================
-   DARK MODE CHECKBOX
+   DARK MODE SWITCH
    ============================================================ */
+#darkToggle {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  min-width: 44px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  flex: 0 0 44px;
+  border: 1px solid rgba(100,116,139,.34);
+  border-radius: 999px;
+  background: rgba(148,163,184,.22);
+  box-shadow: inset 0 1px 2px rgba(15,23,42,.12);
+  cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+
+#darkToggle::before {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15,23,42,.24);
+  transition: transform .16s ease;
+}
+
+#darkToggle:checked {
+  border-color: var(--a);
+  background: var(--a);
+}
+
+#darkToggle:checked::before {
+  transform: translateX(20px);
+}
+
+#darkToggle:focus-visible {
+  outline: 2px solid var(--a);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px color-mix(in srgb,var(--a) 18%,transparent);
+}
+
+#darkToggle:disabled {
+  cursor: not-allowed;
+  opacity: .6;
+}
+
+body.dark #darkToggle {
+  border-color: rgba(203,213,225,.25);
+  background: rgba(148,163,184,.20);
+}
+
+body.dark #darkToggle:checked {
+  border-color: var(--a);
+  background: var(--a);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #darkToggle,
+  #darkToggle::before {
+    transition: none;
+  }
+}
 
 /* ============================================================
    AUTH POPUP
@@ -1769,32 +1837,100 @@ input[type="radio"]:focus-visible {
   outline-offset: 2px;
 }
 
-/* Standard checkboxes for shared settings and notification preferences. */
-.settings-panel input[type="checkbox"],
+/* Square, theme-aware checkboxes for shared settings and notifications. */
+.settings-panel input[type="checkbox"]:not(#darkToggle),
 .notification-settings input[type="checkbox"],
 .hub-switch input[type="checkbox"] {
-  width: 17px;
-  height: 17px;
-  min-width: 17px;
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 18px;
+  min-width: 18px;
+  height: 18px;
   margin: 0;
-  flex: 0 0 17px;
-  accent-color: var(--a);
+  padding: 0;
+  flex: 0 0 18px;
+  border: 1.5px solid rgba(100,116,139,.58);
+  border-radius: 4px;
+  background: rgba(148,163,184,.06);
   vertical-align: middle;
   cursor: pointer;
+  transition: background-color .14s ease, border-color .14s ease, box-shadow .14s ease;
 }
 
-.settings-panel input[type="checkbox"]:focus-visible,
+.settings-panel input[type="checkbox"]:not(#darkToggle)::after,
+.notification-settings input[type="checkbox"]::after,
+.hub-switch input[type="checkbox"]::after {
+  content: "";
+  width: 5px;
+  height: 9px;
+  margin-top: -2px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) scale(0);
+  transition: transform .12s ease;
+}
+
+.settings-panel input[type="checkbox"]:not(#darkToggle):checked,
+.notification-settings input[type="checkbox"]:checked,
+.hub-switch input[type="checkbox"]:checked {
+  border-color: var(--a);
+  background: var(--a);
+}
+
+.settings-panel input[type="checkbox"]:not(#darkToggle):checked::after,
+.notification-settings input[type="checkbox"]:checked::after,
+.hub-switch input[type="checkbox"]:checked::after {
+  transform: rotate(45deg) scale(1);
+}
+
+.settings-panel input[type="checkbox"]:not(#darkToggle):hover,
+.notification-settings input[type="checkbox"]:hover,
+.hub-switch input[type="checkbox"]:hover {
+  border-color: var(--a);
+}
+
+.settings-panel input[type="checkbox"]:not(#darkToggle):focus-visible,
 .notification-settings input[type="checkbox"]:focus-visible,
 .hub-switch input[type="checkbox"]:focus-visible {
   outline: 2px solid var(--a);
   outline-offset: 2px;
+  box-shadow: 0 0 0 3px color-mix(in srgb,var(--a) 18%,transparent);
 }
 
-.settings-panel input[type="checkbox"]:disabled,
+.settings-panel input[type="checkbox"]:not(#darkToggle):disabled,
 .notification-settings input[type="checkbox"]:disabled,
 .hub-switch input[type="checkbox"]:disabled {
   cursor: not-allowed;
-  opacity: .6;
+  opacity: .55;
+}
+
+body.dark .settings-panel input[type="checkbox"]:not(#darkToggle),
+body.dark .notification-settings input[type="checkbox"],
+body.dark .hub-switch input[type="checkbox"] {
+  border-color: rgba(203,213,225,.42);
+  background: rgba(148,163,184,.08);
+}
+
+body.dark .settings-panel input[type="checkbox"]:not(#darkToggle):checked,
+body.dark .notification-settings input[type="checkbox"]:checked,
+body.dark .hub-switch input[type="checkbox"]:checked {
+  border-color: var(--a);
+  background: var(--a);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-panel input[type="checkbox"]:not(#darkToggle),
+  .notification-settings input[type="checkbox"],
+  .hub-switch input[type="checkbox"],
+  .settings-panel input[type="checkbox"]:not(#darkToggle)::after,
+  .notification-settings input[type="checkbox"]::after,
+  .hub-switch input[type="checkbox"]::after {
+    transition: none;
+  }
 }
 
 .settings-legal summary {
