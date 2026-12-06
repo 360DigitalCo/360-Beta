@@ -16,7 +16,7 @@ async function backfillEmbeddings() {
     await client.query("BEGIN");
     await client.query("SET LOCAL statement_timeout = '90s'");
 
-    const selected = await client.query(\`
+    const selected = await client.query(`
       SELECT id, title, description, LEFT(body_text, 3500) AS body_text
       FROM crawled_pages
       WHERE status = 'ok'
@@ -24,17 +24,17 @@ async function backfillEmbeddings() {
       ORDER BY id
       LIMIT 32
       FOR UPDATE SKIP LOCKED
-    \`);
+    `);
 
     const pages = selected.rows;
     if (!pages.length) {
       await client.query("COMMIT");
-      const remaining = await client.query(\`
+      const remaining = await client.query(`
         SELECT COUNT(*)::integer AS count
         FROM crawled_pages
         WHERE status = 'ok'
           AND (embed_model IS DISTINCT FROM 'jina-v3' OR embedding IS NULL)
-      \`);
+      `);
       return { processed: 0, remaining: Number(remaining.rows[0]?.count || 0) };
     }
 
@@ -49,7 +49,7 @@ async function backfillEmbeddings() {
     const response = await fetch("https://api.jina.ai/v1/embeddings", {
       method: "POST",
       headers: {
-        Authorization: \`Bearer \${JINA_KEY}\`,
+        Authorization: `Bearer ${JINA_KEY}`,
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
@@ -63,13 +63,13 @@ async function backfillEmbeddings() {
 
     if (!response.ok) {
       const detail = await response.text();
-      throw new Error(\`Jina embeddings returned \${response.status}: \${detail.slice(0, 300)}\`);
+      throw new Error(`Jina embeddings returned ${response.status}: ${detail.slice(0, 300)}`);
     }
 
     const payload = await response.json();
     const vectors = (payload.data || []).slice().sort((a, b) => a.index - b.index);
     if (vectors.length !== pages.length) {
-      throw new Error(\`Jina returned \${vectors.length} vectors for \${pages.length} pages\`);
+      throw new Error(`Jina returned ${vectors.length} vectors for ${pages.length} pages`);
     }
 
     const ids = [];
@@ -77,28 +77,28 @@ async function backfillEmbeddings() {
     for (let i = 0; i < pages.length; i++) {
       const vector = vectors[i]?.embedding;
       if (!Array.isArray(vector) || vector.length !== 512 || !vector.every(Number.isFinite)) {
-        throw new Error(\`Invalid 512-dimensional embedding at batch index \${i}\`);
+        throw new Error(`Invalid 512-dimensional embedding at batch index ${i}`);
       }
       ids.push(pages[i].id);
       values.push(JSON.stringify(vector));
     }
 
-    const updated = await client.query(\`
+    const updated = await client.query(`
       UPDATE crawled_pages AS page
       SET embedding = item.embedding::vector,
           embed_model = 'jina-v3'
       FROM unnest($1::bigint[], $2::text[]) AS item(id, embedding)
       WHERE page.id = item.id
-    \`, [ids, values]);
+    `, [ids, values]);
 
     await client.query("COMMIT");
 
-    const remaining = await client.query(\`
+    const remaining = await client.query(`
       SELECT COUNT(*)::integer AS count
       FROM crawled_pages
       WHERE status = 'ok'
         AND (embed_model IS DISTINCT FROM 'jina-v3' OR embedding IS NULL)
-    \`);
+    `);
 
     return {
       processed: updated.rowCount || 0,
