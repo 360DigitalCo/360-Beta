@@ -593,7 +593,7 @@ body.dark .auth-btn { color: var(--txtd); background: rgba(255,255,255,.08); bor
   border: 1px solid var(--br);
   background: rgba(255,255,255,.15);
   backdrop-filter: blur(10px);
-  cursor: pointer;
+  cursor: default;
   transition: border-color .18s, background .18s;
   user-select: none;
   font-size: 13px;
