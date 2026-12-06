@@ -46,8 +46,8 @@ function safeLink(link: Record<string, any>) {
   };
 }
 
-async function shortIo(path: string, apiKey: string, method = "GET", body?: unknown) {
-  const response = await fetch("https://api.short.io" + path, {
+async function shortIo(path: string, apiKey: string, method = "GET", body?: unknown, base = "https://api.short.io") {
+  const response = await fetch(base + path, {
     method,
     headers: {
       Authorization: apiKey,
@@ -145,6 +145,9 @@ Deno.serve(async (req: Request) => {
       const result = await shortIo(
         "/statistics/link/" + encodeURIComponent(linkId) + "?period=last30&skipTops=true&clicksChartInterval=day",
         apiKey,
+        "GET",
+        undefined,
+        "https://statistics.short.io",
       );
       return json({
         totalClicks: Number(result.totalClicks || 0),
