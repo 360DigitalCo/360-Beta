@@ -717,7 +717,7 @@ async function translateWithGoogle(text: string, from: string, to: string): Prom
       continue;
     }
 
-    const url = new URL("https://translate.googleapis.com/translate_a/single");
+    const url = new URL("https://translate.google.com/translate_a/single");
     url.searchParams.set("client", "gtx");
     url.searchParams.set("sl", sourceCode || "auto");
     url.searchParams.set("tl", targetCode);
