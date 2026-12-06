@@ -23,7 +23,7 @@
     var res = await fetch(URL_BASE, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + key },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload || {})
     });
     var out = {};
     try { out = await res.json(); } catch (e) {}

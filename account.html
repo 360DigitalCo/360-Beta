@@ -923,7 +923,7 @@ function captchaReset(sel){
        Step 3: Birthdate
        Step 4: Email + Username + Password
     ═══════════════════════════════════════════════ */
-    const SU = { step:1, firstName:'', lastName:'', bg: BG_COLORS[0], letter:'A', birthdate:'', email:'', username:'', password:'', pixabayImageId:null };
+    const SU = { step:1, firstName:'', lastName:'', bg: BG_COLORS[0], letter:'A', birthdate:'', email:'', username:'', password:'', pixabayImageId:null, ageVerification:null };
 
     function renderSignUp(){ SU.step=1; SU.pixabayImageId=null; renderSUStep(); }
 
@@ -1123,18 +1123,73 @@ function captchaReset(sel){
           <input id="s3Birth" type="date" value="${esc(SU.birthdate)}" />
         </div>
         <p class="ac-msg" id="s3Msg"></p>
-        <button class="ac-btn" id="s3Next">Next →</button>
+        <button class="ac-btn" id="s3Next">Continue →</button>
         <button class="su-back-btn" id="s3Back">← Back</button>
       `;
+      const birth = document.getElementById('s3Birth');
+      birth.max = new Date().toISOString().slice(0,10);
+      birth.addEventListener('input',()=>{ SU.ageVerification=null; });
       document.getElementById('s3Next').onclick = ()=>{
-        const v = document.getElementById('s3Birth').value;
+        const v = birth.value;
         if(!v){ setMsg(document.getElementById('s3Msg'),'Please enter your birthdate.','err'); return; }
-        const age = (Date.now()-new Date(v).getTime())/(1000*60*60*24*365.25);
+        const age = SignupGuard.ageOf(v);
+        if(age===null || age>120){ setMsg(document.getElementById('s3Msg'),'Please enter a valid birthdate.','err'); return; }
         if(age<13){ SignupGuard.lock(); setMsg(document.getElementById('s3Msg'),'You must be 13 or older to create a 360ID.','err'); return; }
-        SU.birthdate=v; SU.step=4; renderSUStep();
+        SU.birthdate=v;
+        SU.ageVerification=null;
+        renderSignupAgeQuiz(v);
       };
       document.getElementById('s3Back').onclick = ()=>{ SU.step=2; renderSUStep(); };
-      document.getElementById('s3Birth').addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('s3Next').click(); });
+      birth.addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('s3Next').click(); });
+    }
+
+    function renderSignupAgeQuiz(birthdate){
+      const dob = new Date(birthdate+'T00:00:00');
+      const birthYear = dob.getFullYear();
+      const birthMonth = dob.toLocaleString('en-US',{month:'long'});
+      const currentYear = new Date().getFullYear();
+      content.innerHTML = `
+        ${suTabBar()}
+        ${suProgress()}
+        <p class="su-step-title">Quick Verification</p>
+        <p class="su-step-sub">Answer these questions to confirm the birthdate you entered.</p>
+        <div class="signup-age-quiz">
+          <div class="ac-field">
+            <label>What year were you born?</label>
+            <input id="s3AgeYear" type="number" inputmode="numeric" min="1900" max="${currentYear}" placeholder="e.g. ${birthYear}" />
+          </div>
+          <div class="ac-field">
+            <label>How old will you turn this calendar year?</label>
+            <input id="s3AgeThisYear" type="number" inputmode="numeric" min="0" max="120" />
+          </div>
+          <div class="ac-field">
+            <label>What month were you born in?</label>
+            <input id="s3AgeMonth" type="text" autocomplete="off" placeholder="e.g. January" />
+          </div>
+        </div>
+        <p class="ac-msg" id="s3AgeMsg"></p>
+        <button class="ac-btn" id="s3AgeVerify">Verify & Continue</button>
+        <button class="su-back-btn" id="s3AgeBack">← Change birthdate</button>
+      `;
+      document.getElementById('s3AgeVerify').onclick=()=>{
+        const answerYear=parseInt(document.getElementById('s3AgeYear').value,10);
+        const answerAge=parseInt(document.getElementById('s3AgeThisYear').value,10);
+        const answerMonth=document.getElementById('s3AgeMonth').value.trim().toLowerCase();
+        const month=birthMonth.toLowerCase();
+        let score=0;
+        if(answerYear===birthYear) score++;
+        if(answerAge===currentYear-birthYear || answerAge===currentYear-birthYear-1) score++;
+        if(answerMonth===month || (month.startsWith(answerMonth) && answerMonth.length>=3)) score++;
+        if(score<2){
+          setMsg(document.getElementById('s3AgeMsg'),'Those answers do not match your birthdate. Please try again.','err');
+          return;
+        }
+        SU.ageVerification={year:answerYear,age:answerAge,month:answerMonth};
+        SU.step=4;
+        renderSUStep();
+      };
+      document.getElementById('s3AgeBack').onclick=()=>{ SU.ageVerification=null; SU.step=3; renderSUStep(); };
+      document.getElementById('s3AgeYear').focus();
     }
 
     /* Step 4 — Credentials */
@@ -1242,7 +1297,7 @@ function captchaReset(sel){
       const { data: signUpData, error: signUpErr } = await SignupGuard.signUp(sb, {
         email, password, captchaToken: signUpCap,
         data:{ username, first_name:SU.firstName, last_name:SU.lastName||null, birthdate:SU.birthdate,
-               avatar_style:'monogram', avatar_seed:SU.letter+'|'+SU.bg, pixabay_image_id:SU.pixabayImageId }
+               avatar_style:'monogram', avatar_seed:SU.letter+'|'+SU.bg, pixabay_image_id:SU.pixabayImageId, age_verification:SU.ageVerification }
       });
       if(signUpErr){ captchaReset('#tsSignUp'); setMsg(msg,signUpErr.message,'err'); btn.disabled=false; btn.textContent='Create 360ID'; return; }
       const userId = signUpData?.user?.id;

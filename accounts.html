@@ -199,6 +199,13 @@
     .signup-pixabay-note { margin:8px 0 0; color:var(--mut); font-size:10px; line-height:1.4; }
     body.dark .signup-pixabay-note { color:var(--mutd); }
     @media(max-width:380px) { .signup-pixabay-results { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    .signup-age-quiz { margin:12px 0 16px; padding:14px; border:1px solid var(--br); border-radius:12px; background:rgba(148,163,184,.06); }
+    body.dark .signup-age-quiz { background:rgba(255,255,255,.035); border-color:rgba(255,255,255,.09); }
+    .signup-age-quiz[hidden] { display:none !important; }
+    .signup-age-quiz-title { margin:0 0 6px; color:var(--txt); font-size:14px; font-weight:700; }
+    body.dark .signup-age-quiz-title { color:var(--txtd); }
+    .signup-age-quiz-sub { margin:0 0 12px; color:var(--mut); font-size:12px; line-height:1.45; }
+    body.dark .signup-age-quiz-sub { color:var(--mutd); }
 
     /* ── PASSWORD STRENGTH METER ── */
     .pw-strength-wrap { margin-top: 6px; }
@@ -598,6 +605,8 @@
     ════════════════ */
     function renderSignUp() {
       let selectedPixabayImageId = null;
+      let ageVerification = null;
+      let verifiedBirthdate = "";
       content.innerHTML = `
         <div class="ac-tabs">
           <button class="ac-tab"        id="tabSI">Sign In</button>
@@ -617,6 +626,7 @@
           <input id="suBirthdate" type="date" autocomplete="bday" />
           <span class="ac-hint">You must be at least 13 to create a 360ID.</span>
         </div>
+        <div class="signup-age-quiz" id="suAgeQuiz" hidden></div>
         <div class="signup-pixabay">
           <div style="font-size:12px;font-weight:700;margin-bottom:8px;color:var(--txt);">Profile picture</div>
           <div class="signup-pixabay-row">
@@ -683,7 +693,64 @@
 
       initStrengthMeter(document.getElementById("suPass"), "pwStrengthWrap");
       const birthInput = document.getElementById("suBirthdate");
+      const ageQuizPanel = document.getElementById("suAgeQuiz");
+      const signupButton = document.getElementById("suBtn");
       birthInput.max = new Date().toISOString().slice(0,10);
+      birthInput.addEventListener("input",()=>{
+        ageVerification = null;
+        verifiedBirthdate = "";
+        ageQuizPanel.hidden = true;
+        ageQuizPanel.replaceChildren();
+        if(signupButton.textContent==="Verify age") signupButton.textContent="Create Account";
+      });
+
+      function showSignupAgeQuiz(birthdate){
+        const dob = new Date(birthdate+"T00:00:00");
+        const birthYear = dob.getFullYear();
+        const birthMonth = dob.toLocaleString("en-US",{month:"long"});
+        const currentYear = new Date().getFullYear();
+        ageQuizPanel.innerHTML = `
+          <p class="signup-age-quiz-title">Quick Verification</p>
+          <p class="signup-age-quiz-sub">Answer these questions to confirm the birthdate you entered.</p>
+          <div class="ac-field">
+            <label>What year were you born?</label>
+            <input id="suAgeYear" type="number" inputmode="numeric" min="1900" max="${currentYear}" placeholder="e.g. ${birthYear}" />
+          </div>
+          <div class="ac-field">
+            <label>How old will you turn this calendar year?</label>
+            <input id="suAgeThisYear" type="number" inputmode="numeric" min="0" max="120" />
+          </div>
+          <div class="ac-field">
+            <label>What month were you born in?</label>
+            <input id="suAgeMonth" type="text" autocomplete="off" placeholder="e.g. January" />
+          </div>
+          <p class="ac-msg" id="suAgeMsg" role="status"></p>
+          <button type="button" class="ac-btn" id="suAgeVerify">Verify age</button>
+        `;
+        ageQuizPanel.hidden = false;
+        signupButton.textContent = "Verify age";
+        document.getElementById("suAgeVerify").addEventListener("click",()=>{
+          const answerYear=parseInt(document.getElementById("suAgeYear").value,10);
+          const answerAge=parseInt(document.getElementById("suAgeThisYear").value,10);
+          const answerMonth=document.getElementById("suAgeMonth").value.trim().toLowerCase();
+          const month=birthMonth.toLowerCase();
+          let score=0;
+          if(answerYear===birthYear) score++;
+          if(answerAge===currentYear-birthYear || answerAge===currentYear-birthYear-1) score++;
+          if(answerMonth===month || (month.startsWith(answerMonth) && answerMonth.length>=3)) score++;
+          if(score<2){
+            setMsg(document.getElementById("suAgeMsg"),"Those answers do not match your birthdate. Please try again.","err");
+            return;
+          }
+          ageVerification={year:answerYear,age:answerAge,month:answerMonth};
+          verifiedBirthdate=birthdate;
+          ageQuizPanel.hidden=true;
+          setMsg(document.getElementById("suMsg"),"Age verified. Finishing account creation…","ok");
+          signupButton.textContent="Create Account";
+          doSignUp(usernameOk,selectedPixabayImageId);
+        });
+        document.getElementById("suAgeYear").focus();
+      }
 
       const pixQuery = document.getElementById("suPixabayQuery");
       const pixSearch = document.getElementById("suPixabaySearch");
@@ -802,14 +869,16 @@
       if (!birthdate) { setMsg(msg,"Please enter your date of birth.","err"); return; }
       const age = SignupGuard.ageOf(birthdate);
       if (age === null) { setMsg(msg,"Please enter a valid date of birth.","err"); return; }
+      if (age > 120) { setMsg(msg,"Please enter a valid date of birth.","err"); return; }
       if (age < 13) { SignupGuard.lock(); setMsg(msg,"You must be 13 or older to create an account.","err"); return; }
+      if (verifiedBirthdate !== birthdate || !ageVerification) { showSignupAgeQuiz(birthdate); return; }
       const { data: existing } = await sb.from("profiles").select("id").eq("username",username).maybeSingle();
       if (existing) { setMsg(msg,"That username is already taken.","err"); return; }
       btn.disabled=true; btn.textContent="Creating account…"; setMsg(msg,"","");
       const { data: signUpData, error: signUpErr } = await SignupGuard.signUp(sb, {
         email,
         password,
-        data: { username, birthdate, pixabay_image_id: pixabayImageId }
+        data: { username, birthdate, age_verification: ageVerification, pixabay_image_id: pixabayImageId }
       });
       if (signUpErr) { setMsg(msg,signUpErr.message,"err"); btn.disabled=false; btn.textContent="Create Account"; return; }
       const userId=signUpData?.user?.id;

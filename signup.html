@@ -148,6 +148,13 @@
     .ac-btn:active:not(:disabled) { transform: translateY(0); }
     .ac-btn:disabled { opacity: .45; cursor: not-allowed; }
 
+    .signup-age-quiz { margin:12px 0 16px; padding:14px; border:1px solid var(--br); border-radius:12px; background:rgba(148,163,184,.06); }
+    .signup-age-quiz[hidden] { display:none !important; }
+    body.dark .signup-age-quiz { background:rgba(255,255,255,.035); border-color:rgba(255,255,255,.09); }
+    .signup-age-quiz-title { margin:0 0 6px; color:var(--txt); font-size:14px; font-weight:700; }
+    body.dark .signup-age-quiz-title { color:var(--txtd); }
+    .signup-age-quiz-sub { margin:0 0 12px; color:var(--mut); font-size:12px; line-height:1.45; }
+    body.dark .signup-age-quiz-sub { color:var(--mutd); }
     .ac-msg { font-size: 13px; text-align: center; min-height: 18px; margin-top: 10px; }
     .ac-msg.err { color: #ef4444; }
     .ac-msg.ok  { color: #10b981; }
@@ -280,6 +287,7 @@
 <input id="suDob" type="date" max="" autocomplete="bday"/>
 <span class="ac-hint" id="dobHint"></span>
 </div>
+<div class="signup-age-quiz" id="suAgeQuiz" hidden></div>
 <div class="ac-field">
 <label>Username</label>
 <input autocomplete="username" id="suUser" maxlength="32" placeholder="your_username" type="text"/>
@@ -370,6 +378,65 @@
     const confirmHint = document.getElementById("confirmHint");
 
     let usernameOk = false, usernameTimer = null;
+    let ageVerification = null, verifiedBirthdate = "";
+
+    const suDob = document.getElementById("suDob");
+    const suAgeQuiz = document.getElementById("suAgeQuiz");
+    suDob.addEventListener("input",()=>{
+      ageVerification = null;
+      verifiedBirthdate = "";
+      suAgeQuiz.hidden = true;
+      suAgeQuiz.replaceChildren();
+      if(suBtn.textContent==="Verify age") suBtn.textContent="Create Account";
+    });
+
+    function showSignupAgeQuiz(birthdate){
+      const dob = new Date(birthdate+"T00:00:00");
+      const birthYear = dob.getFullYear();
+      const birthMonth = dob.toLocaleString("en-US",{month:"long"});
+      const currentYear = new Date().getFullYear();
+      suAgeQuiz.innerHTML = `
+        <p class="signup-age-quiz-title">Quick Verification</p>
+        <p class="signup-age-quiz-sub">Answer these questions to confirm the birthdate you entered.</p>
+        <div class="ac-field">
+          <label>What year were you born?</label>
+          <input id="suAgeYear" type="number" inputmode="numeric" min="1900" max="${currentYear}" placeholder="e.g. ${birthYear}" />
+        </div>
+        <div class="ac-field">
+          <label>How old will you turn this calendar year?</label>
+          <input id="suAgeThisYear" type="number" inputmode="numeric" min="0" max="120" />
+        </div>
+        <div class="ac-field">
+          <label>What month were you born in?</label>
+          <input id="suAgeMonth" type="text" autocomplete="off" placeholder="e.g. January" />
+        </div>
+        <p class="ac-msg" id="suAgeMsg" role="status"></p>
+        <button type="button" class="ac-btn" id="suAgeVerify">Verify age</button>
+      `;
+      suAgeQuiz.hidden = false;
+      suBtn.textContent = "Verify age";
+      document.getElementById("suAgeVerify").addEventListener("click",()=>{
+        const answerYear=parseInt(document.getElementById("suAgeYear").value,10);
+        const answerAge=parseInt(document.getElementById("suAgeThisYear").value,10);
+        const answerMonth=document.getElementById("suAgeMonth").value.trim().toLowerCase();
+        const month=birthMonth.toLowerCase();
+        let score=0;
+        if(answerYear===birthYear) score++;
+        if(answerAge===currentYear-birthYear || answerAge===currentYear-birthYear-1) score++;
+        if(answerMonth===month || (month.startsWith(answerMonth) && answerMonth.length>=3)) score++;
+        if(score<2){
+          setMsg(document.getElementById("suAgeMsg"),"Those answers do not match your birthdate. Please try again.","err");
+          return;
+        }
+        ageVerification={year:answerYear,age:answerAge,month:answerMonth};
+        verifiedBirthdate=birthdate;
+        suAgeQuiz.hidden=true;
+        setMsg(suMsg,"Age verified. Finishing account creation…","ok");
+        suBtn.textContent="Create Account";
+        doSignUp();
+      });
+      document.getElementById("suAgeYear").focus();
+    }
 
     suUser.addEventListener("input", () => {
       const v = suUser.value.trim();
@@ -419,7 +486,11 @@
         provider,
         options: { redirectTo: window.location.origin + _redirectTo }
       });
-      if (error) const em=document.querySelector(".error,.auth-error,.msg-err,[id*=err],[id*=Err]");if(em)em.textContent="OAuth error: "+error.message;else console.error("OAuth error:",error.message);
+      if (error) {
+        const em=document.querySelector(".error,.auth-error,.msg-err,[id*=err],[id*=Err]");
+        if(em) em.textContent="OAuth error: "+error.message;
+        else console.error("OAuth error:",error.message);
+      }
     }
 
     async function doSignUp() {
@@ -431,15 +502,11 @@
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setMsg(suMsg, "Please enter a valid email address.", "err"); return; }
       const dobVal = document.getElementById("suDob")?.value || null;
       if (!dobVal) { setMsg(suMsg, "Date of birth is required.", "err"); return; }
-      const dobAge = (() => {
-        const d = new Date(dobVal), now = new Date();
-        let a = now.getFullYear() - d.getFullYear();
-        const m = now.getMonth() - d.getMonth();
-        if (m < 0 || (m === 0 && now.getDate() < d.getDate())) a--;
-        return a;
-      })();
+      const dobAge = SignupGuard.ageOf(dobVal);
       if (SignupGuard.locked()) { setMsg(suMsg, "You must be at least 13 years old to create an account.", "err"); return; }
+      if (dobAge === null || dobAge > 120) { setMsg(suMsg, "Please enter a valid date of birth.", "err"); return; }
       if (dobAge < 13) { SignupGuard.lock(); setMsg(suMsg, "You must be at least 13 years old to create an account.", "err"); return; }
+      if (verifiedBirthdate !== dobVal || !ageVerification) { showSignupAgeQuiz(dobVal); return; }
       if (!/^[a-zA-Z0-9_]{3,32}$/.test(username)) { setMsg(suMsg, "Username must be 3–32 chars, letters/numbers/underscores only.", "err"); return; }
       if (password.length < 6) { setMsg(suMsg, "Password must be at least 6 characters.", "err"); return; }
       if (password !== confirm) { setMsg(suMsg, "Passwords do not match.", "err"); return; }
@@ -451,7 +518,7 @@
 
       const { data: signUpData, error: signUpErr } = await SignupGuard.signUp(sb, {
         email, password,
-        data: { username, birthdate: dobVal, first_name: document.getElementById("suFirst")?.value?.trim() || "", last_name: document.getElementById("suLast")?.value?.trim() || null }
+        data: { username, birthdate: dobVal, age_verification: ageVerification, first_name: document.getElementById("suFirst")?.value?.trim() || "", last_name: document.getElementById("suLast")?.value?.trim() || null }
       });
       if (signUpErr) { setMsg(suMsg, signUpErr.message, "err"); suBtn.disabled = false; suBtn.textContent = "Create Account"; return; }
 
