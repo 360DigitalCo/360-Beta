@@ -2038,7 +2038,7 @@ async function sendMessage(){
 
 /* ══════════════════════════════════════════════════════
    GRAMMAR CORRECTION
-   Uses Claude claude-sonnet-4-6 via Anthropic API.
+   Uses Groq GPT-OSS through the grammar-correct Edge Function.
    Toggled per-user via localStorage.
 ══════════════════════════════════════════════════════ */
 function grammarEnabled() {
