@@ -206,7 +206,7 @@ body.dark .short-manager-status.error,body.dark .short-error{color:#f87171}
           <label for="shortTitle">Link title <span class="short-link-meta">(optional)</span></label>
           <input id="shortTitle" name="title" type="text" maxlength="100" placeholder="Summer launch"/>
         </div>
-      </div>tails>
+      </div>
 
       <div class="short-form-actions">
         <button class="short-primary" id="shortBtn" type="submit">Shorten URL</button>
@@ -714,9 +714,7 @@ body.dark .short-manager-status.error,body.dark .short-error{color:#f87171}
         '<a class="short-link-url" href="'+esc(link.url)+'" target="_blank" rel="noopener noreferrer">'+esc(link.url)+'</a></div>'+
         '<span class="short-link-meta">'+(link.archived?"Archived":"Active")+'</span></div>'+
         '<div class="short-link-dest">'+esc(link.destination)+'</div>'+
-        '<div class="short-link-meta">'+esc(link.createdAt?new Date(link.createdAt).toLocaleDateString():"")+
-        (link.tags&&link.tags.length?" · "+esc(link.tags.join(", ")):"")+'</div>'+
-        (link.iphoneURL || link.androidURL ? '<div class="short-link-meta">Mobile destinations: '+(link.iphoneURL?'iOS ':'')+(link.androidURL?'Android':'')+'</div>' : '')+
+        '<div class="short-link-meta">'+esc(link.createdAt?new Date(link.createdAt).toLocaleDateString():"")+'</div>'+
         '<div class="short-link-actions"><button type="button" data-link-action="qr">QR code</button>'+
         '<button type="button" data-link-action="edit">Edit</button>'+
         '<button type="button" data-link-action="archive">'+(link.archived?"Restore":"Archive")+'</button></div>';
