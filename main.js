@@ -881,7 +881,8 @@ async function buildUserChip(user) {
   const displayName = "@" + username;
 
   // Populate the chip that's already in the DOM
-  chip.setAttribute("role", "button");
+  chip.setAttribute("role", "group");
+  chip.tabIndex = 0;
   chip.setAttribute("aria-haspopup", "true");
   chip.setAttribute("aria-expanded", "false");
 
@@ -913,7 +914,7 @@ async function buildUserChip(user) {
       <a class="ucd-item" href="/settings"><span><img style="height: 1em; width: auto;" src="/assets/images/accounts.png"></img></span> My Account</a>
       <a class="ucd-item ucd-notifications" href="/notifications">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
-        <span>Notifications</span>
+        Notifications
         <span class="user-chip-notif-dot" hidden></span>
       </a>
       <div class="ucd-divider"></div>
@@ -925,9 +926,21 @@ async function buildUserChip(user) {
 
   // Toggle dropdown
   chip.addEventListener("click", e => {
+    if (e.target.closest(".user-chip-dropdown")) return;
     e.stopPropagation();
     const isOpen = chip.classList.toggle("open");
     chip.setAttribute("aria-expanded", isOpen);
+  });
+  chip.addEventListener("keydown", e => {
+    if (e.target !== chip) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      const isOpen = chip.classList.toggle("open");
+      chip.setAttribute("aria-expanded", isOpen);
+    } else if (e.key === "Escape") {
+      chip.classList.remove("open");
+      chip.setAttribute("aria-expanded", "false");
+    }
   });
 
   // Close on outside click
