@@ -214,9 +214,18 @@ async function getCartesiaVoice(locale: string, key: string): Promise<string> {
       voice.visibility === "all"
     );
     const exact = usable.find(voice =>
+      (voice.accents || []).some(accent =>
+        String(accent.locale || "").toLowerCase() === wanted && accent.is_native === true
+      )
+    ) || usable.find(voice =>
       (voice.accents || []).some(accent => String(accent.locale || "").toLowerCase() === wanted)
     );
     const voice = exact || usable.find(item =>
+      (item.accents || []).some(accent =>
+        String(accent.locale || "").toLowerCase().split("-")[0] === wanted.split("-")[0] &&
+        accent.is_native === true
+      )
+    ) || usable.find(item =>
       (item.accents || []).some(accent =>
         String(accent.locale || "").toLowerCase().split("-")[0] === wanted.split("-")[0]
       )
@@ -247,8 +256,8 @@ async function generateCartesiaSpeech(text: string, locale: string, key: string)
       body: JSON.stringify({
         model_id: "sonic-3.6",
         transcript: text,
-        voice: { id: voice },
-        language: locale,
+        voice,
+        locale,
         output_format: {
           container: "mp3",
           sample_rate: 44100,
