@@ -173,12 +173,46 @@ body.dark .s-symbol { color: var(--txtd); }
 .s-price-block { text-align: right; }
 
 .s-price {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
   font-size: 28px;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
   color: var(--txt);
 }
 
 body.dark .s-price { color: var(--txtd); }
+
+.s-price-roll-digit {
+  display: inline-block;
+  width: .56em;
+  height: 1em;
+  overflow: hidden;
+  line-height: 1em;
+  vertical-align: baseline;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.s-price-roll-strip {
+  display: flex;
+  flex-direction: column;
+  line-height: 1em;
+  will-change: transform;
+  transition: transform .32s cubic-bezier(.22,.61,.36,1);
+}
+
+.s-price-roll-number {
+  display: block;
+  flex: 0 0 1em;
+  height: 1em;
+  line-height: 1em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s-price-roll-strip { transition: none !important; }
+}
 
 .s-change { font-size: 14px; font-weight: 700; margin-top: 2px; }
 .s-change.up { color: #16a34a; }

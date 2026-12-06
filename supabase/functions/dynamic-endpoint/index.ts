@@ -8,9 +8,9 @@ const CORS = {
 };
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-const MODELS = [
-  "nvidia/nemotron-3-ultra-550b-a55b:free",
+const DEFINE_MODELS = [
   "openrouter/free",
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
 ];
 const SYSTEM = [
   "You are a professional translator.",
@@ -45,58 +45,261 @@ function reply(body: unknown, status = 200) {
   });
 }
 
-async function translateWithModel(
-  key: string,
-  model: string,
-  text: string,
-  from: string,
-  to: string,
-): Promise<string> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 25000);
+type AvailableModel = {
+  id?: string;
+  architecture?: {
+    input_modalities?: string[];
+    output_modalities?: string[];
+  };
+  endpoints?: string[];
+};
+
+type TranslationWinner = {
+  index: number;
+  model: string;
+  reader: ReadableStreamDefaultReader<Uint8Array>;
+  decoder: TextDecoder;
+  buffer: string;
+  firstText: string;
+};
+
+function streamTextFromLine(line: string): string {
+  const trimmed = line.trim();
+  if (!trimmed.startsWith("data:")) return "";
+
+  const raw = trimmed.slice(5).trim();
+  if (!raw || raw === "[DONE]") return "";
 
   try {
-    const response = await fetch(OPENROUTER_URL, {
-      method: "POST",
+    const data = JSON.parse(raw);
+    const content = data?.choices?.[0]?.delta?.content;
+    if (typeof content === "string") return content;
+
+    const messageContent = data?.choices?.[0]?.message?.content;
+    return typeof messageContent === "string" ? messageContent : "";
+  } catch {
+    return "";
+  }
+}
+
+let availableTranslationModelCache: { models: string[]; expiresAt: number } | null = null;
+
+async function getAvailableTranslationModels(key: string): Promise<string[]> {
+  if (availableTranslationModelCache && Date.now() < availableTranslationModelCache.expiresAt) {
+    return availableTranslationModelCache.models;
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    const url = new URL("https://openrouter.ai/api/v1/models/user");
+    url.searchParams.set("output_modalities", "text");
+    url.searchParams.set("sort", "latency-low-to-high");
+    url.searchParams.set("limit", "1000");
+
+    const response = await fetch(url, {
       headers: {
-        "Content-Type": "application/json",
         "Authorization": "Bearer " + key,
+        "Accept": "application/json",
         "HTTP-Referer": "https://360-search.com",
         "X-Title": "360 Translator",
       },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: "system", content: SYSTEM },
-          {
-            role: "user",
-            content: "Translate the following text from " + from + " to " + to + ":\n\n" + text,
-          },
-        ],
-        max_tokens: 2048,
-        temperature: 0.2,
-        provider: { sort: "latency" },
-      }),
       signal: controller.signal,
     });
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const message = data?.error?.message || "OpenRouter returned HTTP " + response.status;
-      throw new Error(model + ": " + message);
+      const message = data?.error?.message || data?.message || "OpenRouter model lookup returned HTTP " + response.status;
+      throw new Error(String(message));
     }
 
-    const translated = data?.choices?.[0]?.message?.content;
-    if (typeof translated !== "string" || !translated.trim()) {
-      throw new Error(model + ": no translation returned");
-    }
+    const models: AvailableModel[] = Array.isArray(data?.data) ? data.data : [];
+    const ids = [...new Set(models.filter(model => {
+      const inputs = model.architecture?.input_modalities || [];
+      const outputs = model.architecture?.output_modalities || [];
+      const endpoints = model.endpoints || [];
+      return typeof model.id === "string" &&
+        inputs.includes("text") &&
+        outputs.includes("text") &&
+        (!endpoints.length || endpoints.includes("/api/v1/chat/completions"));
+    }).map(model => model.id as string))];
 
-    return translated.trim();
+    if (!ids.length) throw new Error("No text models are available to the Translator OpenRouter key.");
+
+    // Match the main AI translator's three-way race, using models available
+    // to this function's own key and ordered by OpenRouter's recent latency.
+    availableTranslationModelCache = {
+      models: ids.slice(0, 3),
+      expiresAt: Date.now() + 10 * 60 * 1000,
+    };
+    return availableTranslationModelCache.models;
   } finally {
     clearTimeout(timeout);
   }
 }
 
+async function drainTranslationWinner(winner: TranslationWinner): Promise<string> {
+  let translated = winner.firstText;
+  let buffer = winner.buffer;
+
+  const consumeLine = (line: string) => {
+    const delta = streamTextFromLine(line);
+    if (delta) translated += delta;
+  };
+
+  while (true) {
+    const { done, value } = await winner.reader.read();
+    if (done) {
+      buffer += winner.decoder.decode();
+      if (buffer.trim()) consumeLine(buffer);
+      break;
+    }
+
+    buffer += winner.decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() || "";
+    for (const line of lines) consumeLine(line);
+  }
+
+  const result = translated.trim();
+  if (!result) throw new Error(winner.model + " returned an empty translation.");
+  return result;
+}
+
+async function raceTranslationModels(
+  key: string,
+  text: string,
+  from: string,
+  to: string,
+): Promise<{ translated: string; model: string }> {
+  const candidates = await getAvailableTranslationModels(key);
+  const controllers = candidates.map(() => new AbortController());
+  const timers = controllers.map(controller =>
+    setTimeout(() => controller.abort(), 25000)
+  );
+
+  let resolveWinner: ((winner: TranslationWinner) => void) | null = null;
+  let rejectWinner: ((error: Error) => void) | null = null;
+  let raceFinished = false;
+  let active = candidates.length;
+
+  const winnerPromise = new Promise<TranslationWinner>((resolve, reject) => {
+    resolveWinner = resolve;
+    rejectWinner = reject;
+  });
+
+  const messages = [
+    { role: "system", content: SYSTEM },
+    {
+      role: "user",
+      content: "Translate the following text from " + from + " to " + to + ":\n\n" + text,
+    },
+  ];
+
+  const runCandidate = async (model: string, index: number) => {
+    try {
+      const response = await fetch(OPENROUTER_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + key,
+          "HTTP-Referer": "https://360-search.com",
+          "X-Title": "360 Translator",
+        },
+        body: JSON.stringify({
+          model,
+          messages,
+          max_tokens: Math.min(2048, Math.max(256, Math.ceil(text.length * 1.5))),
+          temperature: 0.1,
+          stream: true,
+          provider: { sort: "latency" },
+        }),
+        signal: controllers[index].signal,
+      });
+
+      if (!response.ok || !response.body) {
+        const detail = (await response.text().catch(() => "")).slice(0, 180);
+        throw new Error(model + " HTTP " + response.status + (detail ? ": " + detail : ""));
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let firstText = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+
+        for (let i = 0; i < lines.length; i++) {
+          const delta = streamTextFromLine(lines[i]);
+          if (!delta) continue;
+
+          firstText += delta;
+          if (!raceFinished && firstText.trim()) {
+            const remaining = lines.slice(i + 1).join("\n");
+            const winnerBuffer = (remaining ? remaining + "\n" : "") + buffer;
+            raceFinished = true;
+            resolveWinner?.({
+              index,
+              model,
+              reader,
+              decoder,
+              buffer: winnerBuffer,
+              firstText,
+            });
+            return;
+          }
+        }
+      }
+
+      const finalDelta = streamTextFromLine(buffer);
+      if (finalDelta) firstText += finalDelta;
+      if (!raceFinished && firstText.trim()) {
+        raceFinished = true;
+        resolveWinner?.({ index, model, reader, decoder, buffer: "", firstText });
+        return;
+      }
+
+      throw new Error(model + " returned no translation text.");
+    } catch (error) {
+      if ((error as Error)?.name !== "AbortError") {
+        const message = error instanceof Error ? error.message : String(error);
+        console.warn("[translator] " + model + " failed: " + message.slice(0, 180));
+      }
+    } finally {
+      active--;
+      if (active === 0 && !raceFinished) {
+        raceFinished = true;
+        rejectWinner?.(new Error("All available Translator models failed."));
+      }
+    }
+  };
+
+  try {
+    for (let i = 0; i < candidates.length; i++) {
+      void runCandidate(candidates[i], i);
+    }
+
+    const winner = await winnerPromise;
+    console.log("[translator] winner=" + winner.model + " candidates=" + candidates.length);
+
+    for (let i = 0; i < controllers.length; i++) {
+      if (i !== winner.index) controllers[i].abort();
+    }
+
+    const translated = await drainTranslationWinner(winner);
+    return { translated, model: winner.model };
+  } finally {
+    controllers.forEach(controller => controller.abort());
+    timers.forEach(clearTimeout);
+  }
+}
 
 async function defineWithModel(
   key: string,
@@ -166,6 +369,129 @@ async function defineWithModel(
 }
 
 
+
+type CartesiaVoice = {
+  id?: string;
+  status?: string;
+  access?: string;
+  visibility?: string;
+  language?: string;
+  accents?: Array<{ locale?: string; is_native?: boolean }>;
+};
+
+const CARTESIA_VERSION = "2026-08-14";
+const cartesiaVoiceCache = new Map<string, { id: string; expiresAt: number }>();
+
+async function getCartesiaVoice(locale: string, key: string): Promise<string> {
+  const wanted = locale.trim().replace(/_/g, "-").toLowerCase();
+  const cached = cartesiaVoiceCache.get(wanted);
+  if (cached && Date.now() < cached.expiresAt) return cached.id;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 9000);
+  try {
+    const url = new URL("https://api.cartesia.ai/voices");
+    url.searchParams.set("language", locale);
+    url.searchParams.set("limit", "100");
+
+    const response = await fetch(url, {
+      headers: {
+        "Authorization": "Bearer " + key,
+        "Cartesia-Version": CARTESIA_VERSION,
+        "Accept": "application/json",
+      },
+      signal: controller.signal,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const message = data?.message || data?.error || "Cartesia voice lookup returned HTTP " + response.status;
+      throw new Error(String(message));
+    }
+
+    const voices: CartesiaVoice[] = Array.isArray(data?.data) ? data.data : [];
+    const usable = voices.filter(voice =>
+      typeof voice.id === "string" &&
+      voice.status === "active" &&
+      voice.access === "public" &&
+      voice.visibility === "all"
+    );
+    const exact = usable.find(voice =>
+      (voice.accents || []).some(accent =>
+        String(accent.locale || "").toLowerCase() === wanted && accent.is_native === true
+      )
+    ) || usable.find(voice =>
+      (voice.accents || []).some(accent => String(accent.locale || "").toLowerCase() === wanted)
+    );
+    const voice = exact || usable.find(item =>
+      (item.accents || []).some(accent =>
+        String(accent.locale || "").toLowerCase().split("-")[0] === wanted.split("-")[0] &&
+        accent.is_native === true
+      )
+    ) || usable.find(item =>
+      (item.accents || []).some(accent =>
+        String(accent.locale || "").toLowerCase().split("-")[0] === wanted.split("-")[0]
+      )
+    ) || usable[0];
+
+    if (!voice?.id) throw new Error("Cartesia has no public voice for " + locale + ".");
+    cartesiaVoiceCache.set(wanted, { id: voice.id, expiresAt: Date.now() + 30 * 60 * 1000 });
+    return voice.id;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function generateCartesiaSpeech(text: string, locale: string, key: string): Promise<Response> {
+  const voice = await getCartesiaVoice(locale, key);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 35000);
+
+  try {
+    const response = await fetch("https://api.cartesia.ai/tts/bytes", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + key,
+        "Cartesia-Version": CARTESIA_VERSION,
+        "Content-Type": "application/json",
+        "Accept": "audio/mpeg",
+      },
+      body: JSON.stringify({
+        model_id: "sonic-3.6",
+        transcript: text,
+        voice,
+        locale,
+        output_format: {
+          container: "mp3",
+          sample_rate: 44100,
+          bit_rate: 128000,
+        },
+      }),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      const message = (await response.text().catch(() => "")).slice(0, 260);
+      throw new Error(message || "Cartesia returned HTTP " + response.status);
+    }
+
+    const contentType = response.headers.get("content-type") || "audio/mpeg";
+    if (!contentType.toLowerCase().startsWith("audio/") || !response.body) {
+      throw new Error("Cartesia did not return playable audio.");
+    }
+
+    return new Response(response.body, {
+      headers: {
+        ...CORS,
+        "Content-Type": contentType,
+        "Content-Disposition": "inline; filename=translation.mp3",
+        "Cache-Control": "no-store",
+      },
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 type FreeTtsVoice = { ShortName?: string; Locale?: string; short_name?: string; locale?: string };
 let freeTtsVoiceCache: { voices: FreeTtsVoice[]; expiresAt: number } | null = null;
 
@@ -220,11 +546,28 @@ Deno.serve(async (req: Request) => {
     const locale = typeof body.locale === "string" && body.locale.trim() ? body.locale.trim() : "en-US";
     if (!speechText) return reply({ error: "Missing required field: text." }, 400);
     if (speechText.length > 5000) {
-      return reply({ error: "FreeTTS free requests are limited to 5,000 characters." }, 413);
+      return reply({ error: "Speech requests are limited to 5,000 characters." }, 413);
+    }
+
+    const cartesiaKey = Deno.env.get("CARTESIA_TTS_KEY");
+    let cartesiaError = "";
+    if (cartesiaKey) {
+      try {
+        return await generateCartesiaSpeech(speechText, locale, cartesiaKey);
+      } catch (error) {
+        cartesiaError = error instanceof Error ? error.message : String(error);
+        console.warn("[translator-tts] Cartesia unavailable; trying FreeTTS: " + cartesiaError.slice(0, 180));
+      }
     }
 
     const key = Deno.env.get("TRANSLATOR_TTS_KEY");
-    if (!key) return reply({ error: "TRANSLATOR_TTS_KEY is not configured for 360 Translator." }, 503);
+    if (!key) {
+      return reply({
+        error: cartesiaError
+          ? "Cartesia could not generate speech and FreeTTS is not configured."
+          : "CARTESIA_TTS_KEY and TRANSLATOR_TTS_KEY are not configured for 360 Translator.",
+      }, 503);
+    }
 
     try {
       const voice = await getFreeTtsVoice(locale, key);
@@ -297,8 +640,8 @@ Deno.serve(async (req: Request) => {
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      console.error("[translator-tts] " + message.slice(0, 180));
-      return reply({ error: "FreeTTS could not generate speech. " + message.slice(0, 220) }, 502);
+      console.error("[translator-tts] FreeTTS " + message.slice(0, 180));
+      return reply({ error: "Speech generation failed. " + message.slice(0, 220) }, 502);
     }
   }
 
@@ -316,7 +659,7 @@ Deno.serve(async (req: Request) => {
     if (!key) return reply({ error: "TRANSLATION_AI_KEY is not configured for 360 Translator." }, 500);
 
     const errors: string[] = [];
-    for (const model of MODELS) {
+    for (const model of DEFINE_MODELS) {
       try {
         const definitions = await defineWithModel(key, model, dictionaryText, language);
         return reply({ definitions, language, via: model });
@@ -353,20 +696,15 @@ Deno.serve(async (req: Request) => {
   const key = Deno.env.get("TRANSLATION_AI_KEY");
   if (!key) return reply({ error: "TRANSLATION_AI_KEY is not configured for 360 Translator." }, 500);
 
-  const errors: string[] = [];
-  for (const model of MODELS) {
-    try {
-      const translated = await translateWithModel(key, model, text, from, to);
-      return reply({ translated, via: model });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      errors.push(message);
-      console.error("[translator] " + model + " failed: " + message.slice(0, 180));
-    }
+  try {
+    const result = await raceTranslationModels(key, text, from, to);
+    return reply({ translated: result.translated, via: result.model });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("[translator] " + message.slice(0, 300));
+    return reply({
+      error: "Translation providers are unavailable. Please try again.",
+      details: message.slice(0, 500),
+    }, 502);
   }
-
-  return reply({
-    error: "Translation providers are unavailable. Please try again.",
-    details: errors.join(" | ").slice(0, 500),
-  }, 502);
 });
