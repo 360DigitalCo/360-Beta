@@ -37,10 +37,9 @@
     style.id = '360-site-notif-styles';
     style.textContent = `
       .user-chip{position:relative;}
-      .user-chip-notif-link{position:absolute;top:-2px;right:-2px;width:13px;height:13px;display:flex;align-items:center;justify-content:center;text-decoration:none;z-index:3;}
-      .user-chip-notif-dot{display:block;width:8px;height:8px;border-radius:50%;background:#ef4444;border:1.5px solid var(--bg,#fff);box-shadow:0 0 0 1px rgba(0,0,0,.12);}
+      .ucd-notifications{display:flex;align-items:center;width:100%;}
+      .user-chip-notif-dot{display:block;width:8px;height:8px;flex:none;margin-left:auto;border-radius:50%;background:var(--a);border:1.5px solid var(--bg,#fff);box-shadow:none;}
       .user-chip-notif-dot[hidden]{display:none;}
-      .user-chip-notif-link:focus-visible{outline:2px solid var(--a);outline-offset:3px;border-radius:50%;}
     `;
     document.head.appendChild(style);
   }

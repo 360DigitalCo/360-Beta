@@ -624,6 +624,15 @@ const supabaseClient = supabase.createClient(
   "https://wiswfpfsjiowtrdyqpxy.supabase.co",
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Indpc3dmcGZzamlvd3RyZHlxcHh5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjgzMzg4OTcsImV4cCI6MjA4MzkxNDg5N30.z_4FtM2c8UwgrRlafPYjolQuod4IoHQats95XHio1zM"
 );
+window.supabaseClient = supabaseClient;
+ 
+// Load the shared notification inbox and its account-chip unread indicator.
+(function loadSiteNotifications(){
+  if(document.querySelector('script[src$="/assets/js/site-notifications.js"]')) return;
+  const script = document.createElement("script");
+  script.src = "/assets/js/site-notifications.js";
+  document.head.appendChild(script);
+})();
 
 // Load emoji → SVG renderer on all non-chat pages
 (function(){
@@ -872,7 +881,8 @@ async function buildUserChip(user) {
   const displayName = "@" + username;
 
   // Populate the chip that's already in the DOM
-  chip.setAttribute("role", "button");
+  chip.setAttribute("role", "group");
+  chip.tabIndex = 0;
   chip.setAttribute("aria-haspopup", "true");
   chip.setAttribute("aria-expanded", "false");
 
@@ -902,6 +912,11 @@ async function buildUserChip(user) {
       </div>
       <div class="ucd-divider"></div>
       <a class="ucd-item" href="/settings"><span><img style="height: 1em; width: auto;" src="/assets/images/accounts.png"></img></span> My Account</a>
+      <a class="ucd-item ucd-notifications" href="/notifications">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+        Notifications
+        <span class="user-chip-notif-dot" hidden></span>
+      </a>
       <div class="ucd-divider"></div>
       <button class="ucd-item ucd-signout" id="chipSignOut"><span><img style="height: 1em; width: auto;" src="/assets/images/signout.gif"></img></span> Sign Out</button>
     </div>`;
@@ -911,9 +926,21 @@ async function buildUserChip(user) {
 
   // Toggle dropdown
   chip.addEventListener("click", e => {
+    if (e.target.closest(".user-chip-dropdown")) return;
     e.stopPropagation();
     const isOpen = chip.classList.toggle("open");
     chip.setAttribute("aria-expanded", isOpen);
+  });
+  chip.addEventListener("keydown", e => {
+    if (e.target !== chip) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      const isOpen = chip.classList.toggle("open");
+      chip.setAttribute("aria-expanded", isOpen);
+    } else if (e.key === "Escape") {
+      chip.classList.remove("open");
+      chip.setAttribute("aria-expanded", "false");
+    }
   });
 
   // Close on outside click

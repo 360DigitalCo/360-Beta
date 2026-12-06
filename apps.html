@@ -116,12 +116,21 @@
     }
   </style>
 <meta content="Explore 360 apps for productivity, communication, creativity, music, maps, notes, mail and more." name="description"/><meta content="index, follow" name="robots"/><meta content="website" property="og:type"/><meta content="360 Apps — Productivity, Communication &amp; More" property="og:title"/><meta content="Explore 360 apps for productivity, communication, creativity, music, maps, notes, mail and more." property="og:description"/><meta content="https://360-search.com/apps.html" property="og:url"/><meta content="360" property="og:site_name"/><meta content="summary" name="twitter:card"/><meta content="360 Apps — Productivity, Communication &amp; More" name="twitter:title"/><meta content="Explore 360 apps for productivity, communication, creativity, music, maps, notes, mail and more." name="twitter:description"/><link href="https://360-search.com/apps.html" rel="canonical"/><link rel="stylesheet" href="/assets/css/mobile-nav.css">
+  <link rel="stylesheet" href="/assets/css/signature.css"/>
 </head>
-<body>
+<body data-style="signature">
 <div class="cursor-dot"></div>
 <div class="cursor-trail"></div>
 <div class="cursor-crosshair"></div>
 <div class="cursor-blob"></div>
+<header class="signature-appbar">
+  <div class="signature-appbar-inner">
+    <a class="signature-brand" href="/" aria-label="360 home"><span>360</span><i></i><small>Apps</small></a>
+    <nav class="signature-nav" aria-label="Main navigation">
+      <a href="/">Search</a><a href="/apps" aria-current="page">Apps</a><a href="/news">News</a><a href="/ai">AI</a>
+    </nav>
+  </div>
+</header>
 <div class="auth-top-right">
 <button class="auth-btn" id="signInBtn">Sign In</button>
 <button class="auth-btn" id="signUpBtn">Sign Up</button>
@@ -194,58 +203,77 @@
 </div>
 </div>
 <!-- ══ APPS PAGE ══ -->
-<div class="apps-page">
-<h2>📦 Apps</h2>
-<p class="apps-subtitle">360-integrated tools and services.</p>
-<div class="apps-section-label">360 Suite</div>
-<div class="apps-grid">
-<a class="app-card" href="apps/360vids">
+<main class="apps-page">
+  <div class="apps-heading">
+    <p class="apps-eyebrow">360 space</p>
+    <h1>Everything you need, in one place.</h1>
+    <p class="apps-subtitle">Explore the tools in 360. Pick up where you left off or find something new to work with.</p>
+  </div>
+  <section class="apps-discovery" aria-label="Find apps">
+    <label class="apps-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4"/></svg>
+      <input id="appsSearch" type="search" placeholder="Find an active app..." autocomplete="off" aria-label="Find an app"/>
+      <kbd>/</kbd>
+    </label>
+    <div class="apps-filters" role="group" aria-label="Filter apps by category">
+      <button class="apps-filter active" type="button" data-filter="all" aria-pressed="true">All</button>
+      <button class="apps-filter" type="button" data-filter="productivity" aria-pressed="false">Productivity</button>
+      <button class="apps-filter" type="button" data-filter="communication" aria-pressed="false">Communication</button>
+      <button class="apps-filter" type="button" data-filter="creative" aria-pressed="false">Creative</button>
+      <button class="apps-filter" type="button" data-filter="media" aria-pressed="false">Media</button>
+      <button class="apps-filter" type="button" data-filter="tools" aria-pressed="false">Tools</button>
+    </div>
+  </section>
+  <div class="apps-results" id="appsResults" aria-live="polite">16 apps</div>
+  <div class="apps-section-label">360 suite</div>
+  <div class="apps-grid" id="appsGrid">
+<a class="app-card" data-app-card data-category="media" href="apps/360vids">
 <span class="app-badge">New!</span>
-<div class="app-icon" data-raw-emoji>🎬</div>
+<div class="app-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3zM3 9h3m-3 6h3m12-6h3m-3 6h3"/></svg></div>
 <div class="app-title">360Vids</div>
 <div class="app-desc">Watch and upload content!</div>
 </a>
 <!-- Music — links to 360Music -->
-<a class="app-card" href="apps/360Music">
+<a class="app-card" data-app-card data-category="media" href="apps/360Music">
 <span class="app-badge">Popular!</span>
-<div class="app-icon" data-raw-emoji>🎶</div>
+<div class="app-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
 <div class="app-title">360Music</div>
 <div class="app-desc">Listen and upload music!</div>
 </a>
 <!-- Zone — links to 360zone -->
-<a class="app-card" href="apps/360zone">
+<a class="app-card" data-app-card data-category="productivity" href="apps/360zone">
 <span class="app-badge">Tools</span>
-<div class="app-icon" data-raw-emoji>🏫</div>
+<div class="app-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-5 9 5M5 10v9m4-9v9m6-9v9m4-9v9M3 20h18"/></svg></div>
 <div class="app-title">Zone</div>
 <div class="app-desc">Work faster and smarter in the Zone.</div>
 </a>
-<a class="app-card" href="apps/360Notes">
+<a class="app-card" data-app-card data-category="productivity" href="apps/360Notes">
 <span class="app-badge">New!</span>
-<div class="app-icon" data-raw-emoji>📖</div>
+<div class="app-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 5.5v14A2.5 2.5 0 0 1 6.5 17H20"/></svg></div>
 <div class="app-title">360Notes</div>
 <div class="app-desc">Smarter notekeeping.</div>
 </a>
-<a class="app-card" href="apps/360Draw">
+<a class="app-card" data-app-card data-category="creative" href="apps/360Draw">
 <span class="app-badge">New!</span>
-<div class="app-icon" data-raw-emoji>🎨</div>
+<div class="app-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.5-3.3 1.8 1.8 0 0 1 1.4-3h.9A4 4 0 0 0 21 10.8 8 8 0 0 0 12 3Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="16" cy="8.5" r="1"/></svg></div>
 <div class="app-title">360Draw</div>
 <div class="app-desc">Draw and share.</div>
 </a>
-<a class="app-card" href="apps/360Docs">
+<a class="app-card" data-app-card data-category="productivity" href="apps/360Docs">
 <span class="app-badge">New!</span>
-<div class="app-icon" data-raw-emoji>📃</div>
+<div class="app-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 12h6m-6 4h6"/></svg></div>
 <div class="app-title">360Docs</div>
 <div class="app-desc">Write your heart out... or write in HTML....</div>
 </a>
-<a class="app-card" href="apps/360Do">
+<a class="app-card" data-app-card data-category="productivity" href="apps/360Do">
 <span class="app-badge">New!</span>
-<div class="app-icon" data-raw-emoji>💡</div>
+<div class="app-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6m-5 3h4m-2-19a7 7 0 0 0-4 12.7c.7.5 1 1 1 1.8h6c0-.8.3-1.3 1-1.8A7 7 0 0 0 12 2Z"/></svg></div>
 <div class="app-title">360Do</div>
 <div class="app-desc">If your memory is bad... try 360 memory!</div>
 </a>
-<a class="app-card" href="apps/360mail-claim">
+<a class="app-card" data-app-card data-category="communication" href="apps/360mail-claim">
 <span class="app-badge">New!</span>
-<div class="app-icon" data-raw-emoji>✉️</div>
+<div class="app-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></div>
 <div class="app-title">360Mail</div>
 <div class="app-desc">Your private, 360-powered email inbox.</div>
 </a>
@@ -255,57 +283,57 @@
 
      
     
-<a class="app-card" href="apps/360Studio">
+<a class="app-card" data-app-card data-category="creative" href="apps/360Studio">
 <span class="app-badge">New!</span>
-<div class="app-icon" data-raw-emoji>🎛️</div>
+<div class="app-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></div>
 <div class="app-title">360Studio</div>
 <div class="app-desc">Manage all your content in one place.</div>
 </a>
-<a class="app-card" href="apps/360MySite">
+<a class="app-card" data-app-card data-category="creative" href="apps/360MySite">
 <span class="app-badge">New!</span>
-<div class="app-icon" data-raw-emoji>🌐</div>
+<div class="app-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div>
 <div class="app-title">360MySite</div>
 <div class="app-desc">Get your webpages and content on 360 with proper insights.</div>
 </a>
 
-<a class="app-card" href="apps/360Meet">
+<a class="app-card" data-app-card data-category="communication" href="apps/360Meet">
 <span class="app-badge">New!</span>
-<div class="app-icon" data-raw-emoji>👥</div>
+<div class="app-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1z"/><path d="M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1h-3"/></svg></div>
 <div class="app-title">360Meet</div>
 <div class="app-desc">Talk and see groups or single users.</div>
 </a>
-<a class="app-card" href="apps/360Maps">
+<a class="app-card" data-app-card data-category="tools" href="apps/360Maps">
 <span class="app-badge">New!</span>
-<div class="app-icon" data-raw-emoji>🗺️</div>
+<div class="app-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg></div>
 <div class="app-title">360Maps</div>
 <div class="app-desc">Get efficient directions with 360Maps.</div>
 </a>
-<a class="app-card" href="vpn/360vpn">
+<a class="app-card" data-app-card data-category="tools" href="vpn/360vpn">
 <span class="app-badge">Re-released!</span>
-<div class="app-icon" data-raw-emoji>🛜</div>
+<div class="app-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a14 14 0 0 1 18 0M6 12a9 9 0 0 1 12 0m-9 3a4 4 0 0 1 6 0m-3 4h.01"/></svg></div>
 <div class="app-title">360VPN</div>
 <div class="app-desc">Simple VPN client and proxy dedicated to not sharing data.</div>
 </a>
-<a class="app-card" href="apps/Pomodoro">
+<a class="app-card" data-app-card data-category="productivity" href="apps/Pomodoro">
 <span class="app-badge">New!</span>
-<div class="app-icon" data-raw-emoji>🕥</div>
+<div class="app-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
 <div class="app-title">Pomodoro</div>
 <div class="app-desc">Focus timer (soon to integrate with Notes and Stack!)</div>
 </a>
 
     
-<a class="app-card" href="apps/WebCell">
+<a class="app-card" data-app-card data-category="communication" href="apps/WebCell">
 <span class="app-badge">New!</span>
-<div class="app-icon" data-raw-emoji>📞</div>
+<div class="app-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a15 15 0 0 0 5 5l2-3 5 2v4c0 1.1-.9 2-2 2A16 16 0 0 1 4 5c0-1.1.9-2 2-2Z"/></svg></div>
 <div class="app-title">WebCell</div>
 <div class="app-desc">Browser-to-browser calls. No phone number needed.</div>
 </a>
 
    
     
-<a class="app-card" href="apps/Stack">
+<a class="app-card" data-app-card data-category="productivity" href="apps/Stack">
 <span class="app-badge">New!</span>
-<div class="app-icon" data-raw-emoji>✅</div>
+<div class="app-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4m8-4v4M3 9h18M14 16l2 2 4-5"/></svg></div>
 <div class="app-title">Stack</div>
 <div class="app-desc">Lists and tasks, synced across devices.</div>
 </a>
@@ -314,37 +342,96 @@
 <div class="apps-grid">
 
 <div class="app-card" style="opacity:.5;pointer-events:none;">
-<div class="app-icon" data-raw-emoji>📅</div>
+<div class="app-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h3m3 0h3"/></svg></div>
 <div class="app-title">360Calendar</div>
 <div class="app-desc">Smart scheduling inside 360.</div>
 </div>
 
    <div class="app-card" style="opacity:.5;pointer-events:none;">
-<div class="app-icon" data-raw-emoji>📶</div>
+<div class="app-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19v-3m5 3v-6m5 6V8m5 11V4"/></svg></div>
 <div class="app-title">360Proxy</div>
 <div class="app-desc">Alternative and simpler way to proxy network traffic through Cloudflare!</div>
 </div> 
     
 <div class="app-card" style="opacity:.5;pointer-events:none;">
-<div class="app-icon" data-raw-emoji>📁</div>
+<div class="app-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v11H3z"/></svg></div>
 <div class="app-title">360Drive</div>
 <div class="app-desc">Secure cloud storage for your files.</div>
 </div>
 <!--
         <div class="app-card" style="opacity:.5;pointer-events:none;">
-        <div class="app-icon" data-raw-emoji>🕥</div> Did you know I (Zaki) used the 10:30 emoji because 360 was made Jan 5 at exactly 10:30 sharp??
+        <div class="app-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div> Did you know I (Zaki) used the 10:30 emoji because 360 was made Jan 5 at exactly 10:30 sharp??
         <div class="app-title">Pomodoro</div>
         <div class="app-desc">Focus timer (soon to integrate with Notes and Stack!)</div>
       </div>
 -->
 
 <div class="app-card" style="opacity:.5;pointer-events:none;">
-<div class="app-icon" data-raw-emoji>💬</div>
+<div class="app-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8 8 0 0 1-3-.6L4 20l1.5-4A7 7 0 1 1 20 11.5Z"/><path d="M8 11h8m-8 3h5"/></svg></div>
 <div class="app-title">Current</div>
 <div class="app-desc">Create group chats, chats and call contacts with WebCell.</div>
 </div>
 </div>
 </div>
+  <div class="apps-empty" id="appsEmpty" hidden>
+    <strong>No active apps found</strong>
+    <span>Try another name or category.</span>
+    <button type="button" id="appsClear">Clear filters</button>
+  </div>
+</main>
+<script>
+    (() => {
+      const search = document.getElementById("appsSearch");
+      const filterButtons = [...document.querySelectorAll(".apps-filter")];
+      const cards = [...document.querySelectorAll("[data-app-card]")];
+      const result = document.getElementById("appsResults");
+      const empty = document.getElementById("appsEmpty");
+      const clear = document.getElementById("appsClear");
+      let activeFilter = "all";
+
+      function applyFilters(){
+        const query = search.value.trim().toLowerCase();
+        let visible = 0;
+        cards.forEach(card => {
+          const matchesText = card.textContent.toLowerCase().includes(query);
+          const matchesCategory = activeFilter === "all" || card.dataset.category === activeFilter;
+          const show = matchesText && matchesCategory;
+          card.hidden = !show;
+          if(show) visible++;
+        });
+        result.textContent = visible + (visible === 1 ? " app" : " apps");
+        empty.hidden = visible !== 0;
+      }
+      filterButtons.forEach(button => button.addEventListener("click",() => {
+        activeFilter = button.dataset.filter;
+        filterButtons.forEach(item => {
+          const active = item === button;
+          item.classList.toggle("active",active);
+          item.setAttribute("aria-pressed",String(active));
+        });
+        applyFilters();
+      }));
+      search.addEventListener("input",applyFilters);
+      clear.addEventListener("click",() => {
+        search.value = "";
+        activeFilter = "all";
+        filterButtons.forEach(item => {
+          const active = item.dataset.filter === "all";
+          item.classList.toggle("active",active);
+          item.setAttribute("aria-pressed",String(active));
+        });
+        applyFilters();
+        search.focus();
+      });
+      document.addEventListener("keydown",event => {
+        if(event.key === "/" && !/input|textarea|select/i.test(document.activeElement.tagName)){
+          event.preventDefault();
+          search.focus();
+        }
+      });
+      applyFilters();
+    })();
+  </script>
 <script>
     (function () {
       const cards = document.querySelectorAll('.app-card');
@@ -355,6 +442,8 @@
 
           const rect = card.getBoundingClientRect();
           const size = Math.max(rect.width, rect.height);
+          const duration = Math.min(2600, 1200 + Math.max(0, size - 48) / 100 * 250);
+          ripple.style.animationDuration = duration + 'ms';
           ripple.style.width = ripple.style.height = `${size}px`;
           ripple.style.left = `${event.clientX - rect.left - size / 2}px`;
           ripple.style.top = `${event.clientY - rect.top - size / 2}px`;

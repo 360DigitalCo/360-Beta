@@ -640,7 +640,7 @@ body.dark .auth-btn { color: var(--txtd); background: rgba(255,255,255,.08); bor
   border: 1px solid var(--br);
   background: rgba(255,255,255,.15);
   backdrop-filter: blur(10px);
-  cursor: default;
+  cursor: pointer;
   transition: border-color .18s, background .18s;
   user-select: none;
   font-size: 13px;
@@ -667,6 +667,7 @@ body.dark .user-chip {
   outline-offset: 4px;
   border-radius: 999px;
 }
+.user-chip:focus-visible { outline:2px solid var(--a); outline-offset:3px; border-radius:999px; }
 .user-chip:hover {
   border-color: var(--a);
   background: rgba(255,255,255,.22);
@@ -777,6 +778,16 @@ body.dark .user-chip-dropdown {
   font-size: 14px;
   font-weight: 700;
   color: var(--txt);
+}
+.ucd-item svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .ucd-item img {
   height: 1em;
@@ -2292,7 +2303,7 @@ body.dark [role="menu"] {
   accent-color: var(--a);
 }
 
-[role="button"]:not(button) {
+[role="button"]:not(button):not(.user-chip) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
