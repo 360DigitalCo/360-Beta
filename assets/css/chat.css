@@ -1616,6 +1616,7 @@ body.dark {
 
 #msgInput {
   width: 100%;
+  min-height: 0;
   padding: 10px 14px;
   border: none;
   background: transparent;
