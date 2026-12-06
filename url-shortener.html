@@ -109,6 +109,10 @@ body.dark .short-link-name{color:var(--txtd)}
 body.dark .short-link-dest,body.dark .short-link-meta{color:var(--mutd)}
 body.dark .short-manager-status.error,body.dark .short-error{color:#f87171}
 
+
+.short-inline-url{flex-basis:100%;margin-top:3px;font-size:13px}
+.short-inline-url[hidden]{display:none!important}
+
 </style>
 
 </head>
@@ -211,6 +215,7 @@ body.dark .short-manager-status.error,body.dark .short-error{color:#f87171}
       <div class="short-form-actions">
         <button class="short-primary" id="shortBtn" type="submit">Shorten URL</button>
         <span class="short-manager-status" id="shortStatus" aria-live="polite"></span>
+        <a class="short-result-link short-inline-url" id="shortInlineUrl" target="_blank" rel="noopener noreferrer" hidden></a>
       </div>
       <p class="short-free-note">No UTM parameters, campaign tags or A/B routing are added to your destination.</p>
     </form>
@@ -372,6 +377,7 @@ body.dark .short-manager-status.error,body.dark .short-error{color:#f87171}
     event.preventDefault();
     setShortError("");
     $("shortResult").hidden = true;
+    $("shortInlineUrl").hidden = true;
     $("shortStatus").textContent = "";
 
     const url = $("shortInput").value.trim();
@@ -405,16 +411,36 @@ body.dark .short-manager-status.error,body.dark .short-error{color:#f87171}
       }
       if(!response.ok) throw new Error(data.error || "The short-link service returned HTTP " + response.status + ".");
 
-      const result = data.data && typeof data.data === "object" ? {...data,...data.data} : data;
-      const returnedUrl = result.shortUrl || result.shortURL || result.secureShortURL || result.url ||
-        (result.path ? "https://url.360-search.com/" + encodeURIComponent(result.path) : "");
+      const result = data.data && typeof data.data === "object" ? {...data,...data.data} :
+        data.result && typeof data.result === "object" ? {...data,...data.result} : data;
+      const candidates = [result.secureShortURL,result.shortURL,result.shortUrl,result.url];
+      let returnedUrl = "";
+      for(const candidate of candidates){
+        if(typeof candidate !== "string" || !candidate.trim()) continue;
+        try{
+          const parsed = new URL(candidate.trim());
+          if((parsed.protocol === "https:" || parsed.protocol === "http:") &&
+            parsed.hostname.toLowerCase() === "url.360-search.com"){
+            returnedUrl = parsed.toString();
+            break;
+          }
+        }catch{}
+      }
+      let path = typeof result.path === "string" && result.path.trim() ? result.path.trim() :
+        (typeof result.alias === "string" ? result.alias.trim() : "");
+      while(path.startsWith("/")) path = path.slice(1);
+      while(path.endsWith("/")) path = path.slice(0,-1);
+      if(!returnedUrl && path) returnedUrl = "https://url.360-search.com/" + encodeURIComponent(path);
       if(!returnedUrl || !validUrl(returnedUrl)){
-        throw new Error(result.error || "The service did not return a usable short link. Check My Links before retrying.");
+        throw new Error(result.error || "Short.io created the request but did not return a branded URL. Check My Links before retrying.");
       }
 
       state.shortUrl = returnedUrl;
       $("shortUrlText").href = returnedUrl;
       $("shortUrlText").textContent = returnedUrl;
+      $("shortInlineUrl").href = returnedUrl;
+      $("shortInlineUrl").textContent = returnedUrl;
+      $("shortInlineUrl").hidden = false;
       $("shortResultMeta").textContent = "Your short link is ready.";
       $("shortResult").hidden = false;
       $("qrData").value = returnedUrl;
@@ -694,8 +720,25 @@ body.dark .short-manager-status.error,body.dark .short-error{color:#f87171}
 
   async function managerRequest(payload){
     if(typeof supabaseClient === "undefined" || !supabaseClient) throw new Error("360 account service is unavailable.");
-    const response=await supabaseClient.functions.invoke("shortio-manager",{body:payload});
-    if(response.error) throw new Error(response.error.message || "Could not reach the link manager. The Short.io manager function may need deployment.");
+    const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+    if(sessionError) throw new Error("Could not read the current 360 session. Sign in again and retry.");
+    const accessToken=sessionData?.session?.access_token;
+    if(!accessToken) throw new Error("Sign in with an active 360 administrator account to manage links.");
+    const response=await supabaseClient.functions.invoke("shortio-manager",{
+      body:payload,
+      headers:{Authorization:"Bearer "+accessToken}
+    });
+    if(response.error){
+      let message=response.error.message || "Could not reach the link manager.";
+      try{
+        const context=response.error.context;
+        if(context && typeof context.clone === "function"){
+          const details=await context.clone().json();
+          if(details?.error) message=details.error;
+        }
+      }catch{}
+      throw new Error(message);
+    }
     if(response.data && response.data.error) throw new Error(response.data.error);
     return response.data || {};
   }
