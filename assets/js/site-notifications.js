@@ -419,7 +419,7 @@
 
   async function init(){
     injectStyles();
-    const chipHost = document.querySelector('.auth-top-right');
+    const chipHost = document.querySelector('.auth-top-right') || document.body;
     if(chipHost){
       const observer = new MutationObserver(() => updateDot());
       observer.observe(chipHost, { childList:true, subtree:true });
