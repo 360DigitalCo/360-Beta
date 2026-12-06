@@ -746,7 +746,7 @@ Deno.serve(async (req: Request) => {
     const language = typeof body.language === "string" ? body.language.trim() : "";
     if (!pronunciationText.trim() || !language) return reply({ error: "Missing required fields: text and language." }, 400);
     if (pronunciationText.length > 8000) return reply({ error: "The pronunciation guide is limited to 8,000 characters." }, 413);
-    const sourceWords = pronunciationText.match(/[\\p{L}\\p{M}\\p{N}]+(?:['’][\\p{L}\\p{M}\\p{N}]+|[-‐‑][\\p{L}\\p{M}\\p{N}]+)*/gu) || [];
+    const sourceWords = pronunciationText.match(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+|[-‐‑][\p{L}\p{M}\p{N}]+)*/gu) || [];
     if (!sourceWords.length) return reply({ error: "There are no words to pronounce." }, 400);
     if (sourceWords.length > 120) return reply({ error: "The pronunciation guide is limited to 120 words at a time." }, 413);
     const key = Deno.env.get("TRANSLATION_AI_KEY");
