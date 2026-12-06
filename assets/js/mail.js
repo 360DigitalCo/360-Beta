@@ -132,7 +132,7 @@
     return e;
   }
 
-  function is360Address(addr) { return (addr||"").toLowerCase().endsWith("@360-search.com"); }
+  function is360Address(addr) { const value = (addr||"").toLowerCase(); return value.endsWith("@360-search.com") || value.endsWith("@mail.360-search.com"); }
 
   // ── DOM helpers ────────────────────────────────────────────
   const $ = id => document.getElementById(id);
@@ -200,7 +200,7 @@
       .select("mail_address,username").eq("id", currentUser.id).maybeSingle();
     mailAddress =
       p?.mail_address ||
-      (p?.username ? p.username.toLowerCase().replace(/\s+/g,"") + "@360-search.com" : null) ||
+      (p?.username ? p.username.toLowerCase().replace(/[^a-z0-9._+-]/g,"") + "@mail.360-search.com" : null) ||
       currentUser.email;
     $("myAddressPill").textContent = mailAddress || "No address";
   }
