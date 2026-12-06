@@ -783,7 +783,7 @@
       activeTtsController = controller;
       speakButton.disabled = true;
       speakButton.textContent = "Preparing…";
-      speakButton.title = "Generating speech with FreeTTS";
+      speakButton.title = "Generating speech with Cartesia";
 
       try{
         const response = await fetch(SUPABASE_URL + "/functions/v1/dynamic-endpoint", {
@@ -803,12 +803,12 @@
 
         if(!response.ok){
           const payload = await response.json().catch(() => ({}));
-          throw new Error(payload?.error || payload?.message || "FreeTTS returned HTTP " + response.status);
+          throw new Error(payload?.error || payload?.message || "Speech service returned HTTP " + response.status);
         }
 
         const audioBlob = await response.blob();
         if(!audioBlob.size || !audioBlob.type.toLowerCase().startsWith("audio/")){
-          throw new Error("FreeTTS did not return playable audio.");
+          throw new Error("Speech service did not return playable audio.");
         }
         if(controller.signal.aborted) return;
 
@@ -826,18 +826,18 @@
         if(activeTtsAudio === player){
           speakButton.textContent = "Speaking…";
           speakButton.disabled = false;
-          speakButton.title = "Playing FreeTTS audio";
+          speakButton.title = "Playing generated audio";
           stopButton.disabled = false;
         }
       }catch(error){
         if(controller.signal.aborted) return;
-        console.warn("FreeTTS unavailable, using browser speech:", error);
+        console.warn("Cartesia and FreeTTS unavailable, using browser speech:", error);
         releaseTtsAudio();
-        speakButton.title = "FreeTTS was unavailable. Using browser speech instead.";
+        speakButton.title = "Cartesia and FreeTTS were unavailable. Using browser speech instead.";
         if(!speakWithBrowser(translated)){
           speakButton.textContent = "Listen";
           speakButton.disabled = false;
-          speakButton.title = "FreeTTS and browser speech are unavailable.";
+          speakButton.title = "Cartesia, FreeTTS, and browser speech are unavailable.";
         }
       }finally{
         if(activeTtsController === controller) activeTtsController = null;
