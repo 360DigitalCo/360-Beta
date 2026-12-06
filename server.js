@@ -23,6 +23,11 @@ appRedirects.forEach((name) => {
 // Enable CORS
 app.use(cors());
 
+// Keep the public notifications URL independent of the page filename.
+app.get("/notifications", (req, res) => {
+  res.sendFile(path.join(__dirname, "notifications.html"));
+});
+
 // Serve EVERYTHING in the root folder.
 // `extensions: ["html"]` makes a request for e.g. /ai or /games/spaceGlider
 // resolve to ai.html / games/spaceGlider.html -- without this, every
