@@ -649,6 +649,129 @@ async function getFreeTtsVoice(locale: string, key: string): Promise<string> {
   return shortName;
 }
 
+
+const GOOGLE_TRANSLATE_LANGUAGE_CODES: Record<string, string> = {
+  "english": "en", "spanish": "es", "mandarin chinese": "zh-CN", "french": "fr",
+  "arabic": "ar", "hindi": "hi", "portuguese": "pt", "russian": "ru", "german": "de",
+  "japanese": "ja", "italian": "it", "dutch": "nl", "polish": "pl", "swedish": "sv",
+  "norwegian": "no", "danish": "da", "finnish": "fi", "greek": "el", "czech": "cs",
+  "romanian": "ro", "hungarian": "hu", "slovak": "sk", "bulgarian": "bg", "croatian": "hr",
+  "serbian": "sr", "ukrainian": "uk", "catalan": "ca", "lithuanian": "lt", "latvian": "lv",
+  "estonian": "et", "slovenian": "sl", "albanian": "sq", "macedonian": "mk", "maltese": "mt",
+  "welsh": "cy", "irish": "ga", "korean": "ko", "vietnamese": "vi", "thai": "th",
+  "indonesian": "id", "malay": "ms", "filipino": "tl", "bengali": "bn", "urdu": "ur",
+  "punjabi": "pa", "tamil": "ta", "telugu": "te", "marathi": "mr", "gujarati": "gu",
+  "kannada": "kn", "malayalam": "ml", "sinhala": "si", "nepali": "ne", "burmese": "my",
+  "khmer": "km", "lao": "lo", "mongolian": "mn", "tibetan": "bo", "turkish": "tr",
+  "persian": "fa", "hebrew": "he", "kurdish": "ku", "swahili": "sw", "amharic": "am",
+  "hausa": "ha", "yoruba": "yo", "igbo": "ig", "zulu": "zu", "afrikaans": "af",
+  "somali": "so", "azerbaijani": "az", "kazakh": "kk", "uzbek": "uz", "georgian": "ka",
+  "armenian": "hy", "latin": "la", "esperanto": "eo"
+};
+
+function translationLanguageCode(value: string, allowAuto = false): string {
+  const normalized = value.trim().toLowerCase().replace(/\s+/g, " ");
+  if (allowAuto && (!normalized || normalized === "auto-detect" || normalized === "the detected source language")) {
+    return "auto";
+  }
+  return GOOGLE_TRANSLATE_LANGUAGE_CODES[normalized] || "";
+}
+
+function splitTranslationChunks(value: string, maxChars = 3200): string[] {
+  const chunks: string[] = [];
+  let start = 0;
+  const boundaries = ["\n\n", "\n", "。", "！", "？", ". ", "! ", "? ", "; ", ", ", " "];
+
+  while (start < value.length) {
+    let end = Math.min(start + maxChars, value.length);
+    if (end < value.length) {
+      let best = -1;
+      for (const boundary of boundaries) {
+        const position = value.lastIndexOf(boundary, end);
+        if (position >= start + Math.floor(maxChars * 0.55)) {
+          const candidate = position + boundary.length;
+          if (candidate > best && candidate <= end) best = candidate;
+        }
+      }
+      if (best > start) end = best;
+    }
+    if (end <= start) end = Math.min(start + maxChars, value.length);
+    chunks.push(value.slice(start, end));
+    start = end;
+  }
+  return chunks;
+}
+
+async function translateWithGoogle(text: string, from: string, to: string): Promise<string> {
+  const sourceCode = translationLanguageCode(from, true);
+  const targetCode = translationLanguageCode(to);
+  if (!targetCode) throw new Error("The selected target language is not supported by the translation fallback.");
+
+  const translatedChunks: string[] = [];
+  for (const chunk of splitTranslationChunks(text)) {
+    const leading = chunk.match(/^\s*/u)?.[0] || "";
+    const trailing = chunk.match(/\s*$/u)?.[0] || "";
+    const content = chunk.slice(leading.length, chunk.length - trailing.length);
+    if (!content) {
+      translatedChunks.push(chunk);
+      continue;
+    }
+
+    const url = new URL("https://translate.googleapis.com/translate_a/single");
+    url.searchParams.set("client", "gtx");
+    url.searchParams.set("sl", sourceCode || "auto");
+    url.searchParams.set("tl", targetCode);
+    url.searchParams.set("dt", "t");
+    url.searchParams.set("q", content);
+
+    const response = await fetch(url, {
+      headers: { "Accept": "application/json" },
+      signal: AbortSignal.timeout(12000)
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new Error("Google translation fallback returned HTTP " + response.status + ".");
+    }
+
+    const segments = Array.isArray(payload?.[0]) ? payload[0] : [];
+    const translated = segments
+      .map((segment: unknown) => Array.isArray(segment) && typeof segment[0] === "string" ? segment[0] : "")
+      .join("");
+    if (!translated) throw new Error("Google translation fallback returned no translated text.");
+    translatedChunks.push(leading + translated + trailing);
+  }
+
+  return translatedChunks.join("");
+}
+
+async function translateWithMyMemory(text: string, from: string, to: string): Promise<string> {
+  if (new TextEncoder().encode(text).byteLength > 500) {
+    throw new Error("MyMemory fallback accepts up to 500 bytes per request.");
+  }
+  const sourceCode = translationLanguageCode(from);
+  const targetCode = translationLanguageCode(to);
+  if (!sourceCode || !targetCode) {
+    throw new Error("MyMemory fallback needs a specific supported source and target language.");
+  }
+
+  const url = new URL("https://api.mymemory.translated.net/get");
+  url.searchParams.set("q", text);
+  url.searchParams.set("langpair", sourceCode + "|" + targetCode);
+  const response = await fetch(url, {
+    headers: { "Accept": "application/json" },
+    signal: AbortSignal.timeout(8000)
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || payload?.responseStatus !== 200) {
+    throw new Error("MyMemory fallback could not translate this request.");
+  }
+  const translated = payload?.responseData?.translatedText;
+  if (typeof translated !== "string" || !translated.trim()) {
+    throw new Error("MyMemory fallback returned no translated text.");
+  }
+  return translated;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return reply({ error: "Use POST with { text, from, to }." }, 405);
@@ -871,17 +994,39 @@ Deno.serve(async (req: Request) => {
   }
 
   const key = Deno.env.get("TRANSLATION_AI_KEY");
-  if (!key) return reply({ error: "TRANSLATION_AI_KEY is not configured for 360 Translator." }, 500);
+  let openRouterError = "";
+
+  if (key) {
+    try {
+      const result = await raceTranslationModels(key, text, from, to);
+      return reply({ translated: result.translated, via: result.model });
+    } catch (error) {
+      openRouterError = error instanceof Error ? error.message : String(error);
+      console.warn("[translator] OpenRouter unavailable; trying translation fallback: " + openRouterError.slice(0, 300));
+    }
+  } else {
+    openRouterError = "TRANSLATION_AI_KEY is not configured.";
+  }
 
   try {
-    const result = await raceTranslationModels(key, text, from, to);
-    return reply({ translated: result.translated, via: result.model });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error("[translator] " + message.slice(0, 300));
-    return reply({
-      error: "Translation providers are unavailable. Please try again.",
-      details: message.slice(0, 500),
-    }, 502);
+    const translated = await translateWithGoogle(text, from, to);
+    console.log("[translator] Google fallback completed");
+    return reply({ translated, via: "google-translate-fallback" });
+  } catch (googleError) {
+    const googleMessage = googleError instanceof Error ? googleError.message : String(googleError);
+    console.warn("[translator] Google fallback failed: " + googleMessage.slice(0, 220));
+
+    try {
+      const translated = await translateWithMyMemory(text, from, to);
+      console.log("[translator] MyMemory fallback completed");
+      return reply({ translated, via: "mymemory-fallback" });
+    } catch (memoryError) {
+      const memoryMessage = memoryError instanceof Error ? memoryError.message : String(memoryError);
+      console.error("[translator] all translation routes unavailable");
+      return reply({
+        error: "Translation is temporarily unavailable. Please try again shortly.",
+        details: [openRouterError, googleMessage, memoryMessage].filter(Boolean).join(" | ").slice(0, 700),
+      }, 503);
+    }
   }
 });
