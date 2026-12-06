@@ -193,6 +193,45 @@
     .translation-actions button:disabled{opacity:.45;cursor:not-allowed}
     .translation-actions button.primary{background:linear-gradient(120deg,var(--a),var(--a2));border-color:transparent;color:#fff}
 
+
+    .translation-dictionary{
+      margin-top:18px;padding:16px;border:1px solid var(--br);
+      border-radius:12px;background:rgba(148,163,184,.045);color:var(--txt);
+    }
+    body.dark .translation-dictionary{color:var(--txtd);background:rgba(15,23,42,.42)}
+    .translation-dictionary[hidden]{display:none}
+    .dictionary-header{display:flex;align-items:center;justify-content:space-between;gap:14px}
+    .dictionary-header h3{margin:0;font-size:15px;font-weight:700}
+    .dictionary-header p{margin:3px 0 0;color:var(--mut);font-size:12px}
+    body.dark .dictionary-header p{color:var(--mutd)}
+    .dictionary-header button{
+      min-height:34px;padding:6px 11px;border:1px solid var(--br);border-radius:8px;
+      background:var(--bg);color:var(--txt);font:inherit;font-size:12px;cursor:pointer;flex:none;
+    }
+    body.dark .dictionary-header button{background:rgba(255,255,255,.06);color:var(--txtd)}
+    .dictionary-header button:disabled{opacity:.5;cursor:not-allowed}
+    .dictionary-header button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+    .dictionary-status{margin:12px 0 0;color:var(--mut);font-size:12px}
+    body.dark .dictionary-status{color:var(--mutd)}
+    .dictionary-entries{margin-top:12px}
+    .dictionary-entry{padding:12px 0;border-top:1px solid var(--br)}
+    .dictionary-entry:first-child{padding-top:0;border-top:0}
+    .dictionary-termline{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+    .dictionary-term{font-size:15px;font-weight:700;color:var(--txt)}
+    body.dark .dictionary-term{color:var(--txtd)}
+    .dictionary-pronunciation,.dictionary-part-of-speech{font-size:11px;color:var(--mut)}
+    body.dark .dictionary-pronunciation,body.dark .dictionary-part-of-speech{color:var(--mutd)}
+    .dictionary-definition{margin:6px 0 2px;font-size:13px;line-height:1.55}
+    .dictionary-definition-translation{margin:0;color:var(--mut);font-size:12px;line-height:1.5}
+    body.dark .dictionary-definition-translation{color:var(--mutd)}
+    .dictionary-example{
+      margin:7px 0 0;padding-left:10px;border-left:2px solid color-mix(in srgb,var(--a) 45%,transparent);
+      font-size:12px;line-height:1.5;
+    }
+    .dictionary-example-translation{margin:2px 0 0 10px;color:var(--mut);font-size:11px;line-height:1.5}
+    body.dark .dictionary-example-translation{color:var(--mutd)}
+    @media(max-width:520px){.dictionary-header{align-items:flex-start;flex-direction:column}.dictionary-header button{align-self:flex-start}}
+
   </style>
 <script src="assets/js/octicons.js"></script>
 <meta content="Translate text with 360 Translator, a simple web-based translation tool." name="description"/><meta content="index, follow" name="robots"/><meta content="website" property="og:type"/><meta content="360 Translator — Translate Text" property="og:title"/><meta content="Translate text with 360 Translator, a simple web-based translation tool." property="og:description"/><meta content="https://360-search.com/translator.html" property="og:url"/><meta content="360" property="og:site_name"/><meta content="summary" name="twitter:card"/><meta content="360 Translator — Translate Text" name="twitter:title"/><meta content="Translate text with 360 Translator, a simple web-based translation tool." name="twitter:description"/><link href="https://360-search.com/translator.html" rel="canonical"/><link rel="stylesheet" href="/assets/css/mobile-nav.css">
@@ -293,6 +332,17 @@
 </div>
 <div id="translateResult">Translation will appear here.</div>
 <div class="translation-actions"><button class="primary" id="speakTranslationBtn" type="button" disabled>Listen</button><button id="stopTranslationBtn" type="button" disabled>Stop</button></div>
+<div class="translation-dictionary" id="translationDictionary" hidden aria-live="polite">
+  <div class="dictionary-header">
+    <div>
+      <h3>Dictionary</h3>
+      <p>Key words in <span id="dictionaryLanguage">Spanish</span></p>
+    </div>
+    <button id="refreshDefinitionsBtn" type="button" disabled>Refresh definitions</button>
+  </div>
+  <p class="dictionary-status" id="dictionaryStatus" role="status"></p>
+  <div class="dictionary-entries" id="dictionaryEntries"></div>
+</div>
 </div>
 </div>
 <audio id="clickSound" preload="auto" src="../click-sound.mp3"></audio>
@@ -400,6 +450,25 @@
     let sourceValue = "Auto-Detect";
     let targetValue = "Spanish";
 
+    const dictionaryPanel = document.getElementById("translationDictionary");
+    const dictionaryLanguage = document.getElementById("dictionaryLanguage");
+    const dictionaryStatus = document.getElementById("dictionaryStatus");
+    const dictionaryEntries = document.getElementById("dictionaryEntries");
+    const refreshDefinitionsButton = document.getElementById("refreshDefinitionsBtn");
+    let dictionaryRequest = 0;
+    let lastTranslatedText = "";
+    let lastTranslatedLanguage = "";
+
+    function clearDictionary(){
+      dictionaryRequest++;
+      lastTranslatedText = "";
+      lastTranslatedLanguage = "";
+      dictionaryPanel.hidden = true;
+      dictionaryStatus.textContent = "";
+      dictionaryEntries.replaceChildren();
+      refreshDefinitionsButton.disabled = true;
+    }
+
     // ── Separate lists: source includes Auto-Detect, target does not ──
     const SOURCE_LANGUAGES = LANGUAGES;
     const TARGET_LANGUAGES = LANGUAGES.filter(item => item.value !== "Auto-Detect");
@@ -448,11 +517,13 @@
     }
 
     function setSource(item) {
+      clearDictionary();
       sourceValue = item.value;
       document.getElementById("sourceLabel").innerHTML = `${window.Octicons.icon(item.flag)} ${item.label}`;
     }
 
     function setTarget(item) {
+      clearDictionary();
       targetValue = item.value;
       document.getElementById("targetLabel").innerHTML = `${window.Octicons.icon(item.flag)} ${item.label}`;
     }
@@ -511,6 +582,7 @@
       }
       const result = document.getElementById("translateResult");
       const input  = document.getElementById("translateInput");
+      clearDictionary();
       if (result.textContent && result.textContent !== "Translation will appear here.") {
         const tmp = input.value;
         input.value = result.textContent;
@@ -533,6 +605,115 @@
       Malay:"ms-MY", Filipino:"fil-PH", Bengali:"bn-BD", Urdu:"ur-PK", Punjabi:"pa-IN"
     };
 
+
+    function renderDictionaryEntries(definitions){
+      dictionaryEntries.replaceChildren();
+      definitions.forEach(item => {
+        if(!item || typeof item.term !== "string" || !item.term.trim()) return;
+        const entry = document.createElement("article");
+        entry.className = "dictionary-entry";
+
+        const termLine = document.createElement("div");
+        termLine.className = "dictionary-termline";
+        const term = document.createElement("strong");
+        term.className = "dictionary-term";
+        term.textContent = item.term;
+        termLine.appendChild(term);
+
+        if(item.pronunciation){
+          const pronunciation = document.createElement("span");
+          pronunciation.className = "dictionary-pronunciation";
+          pronunciation.textContent = item.pronunciation;
+          termLine.appendChild(pronunciation);
+        }
+        if(item.part_of_speech){
+          const part = document.createElement("span");
+          part.className = "dictionary-part-of-speech";
+          part.textContent = item.part_of_speech;
+          termLine.appendChild(part);
+        }
+        entry.appendChild(termLine);
+
+        if(item.definition){
+          const definition = document.createElement("p");
+          definition.className = "dictionary-definition";
+          definition.textContent = item.definition;
+          entry.appendChild(definition);
+        }
+        if(item.definition_translation){
+          const gloss = document.createElement("p");
+          gloss.className = "dictionary-definition-translation";
+          gloss.textContent = item.definition_translation;
+          entry.appendChild(gloss);
+        }
+        if(item.example){
+          const example = document.createElement("p");
+          example.className = "dictionary-example";
+          example.textContent = item.example;
+          entry.appendChild(example);
+        }
+        if(item.example_translation){
+          const exampleGloss = document.createElement("p");
+          exampleGloss.className = "dictionary-example-translation";
+          exampleGloss.textContent = item.example_translation;
+          entry.appendChild(exampleGloss);
+        }
+        dictionaryEntries.appendChild(entry);
+      });
+    }
+
+    async function defineTranslationWords(translated, language){
+      const requestId = ++dictionaryRequest;
+      lastTranslatedText = translated;
+      lastTranslatedLanguage = language;
+      dictionaryPanel.hidden = false;
+      dictionaryLanguage.textContent = language;
+      dictionaryStatus.textContent = "Finding key words in " + language + "…";
+      dictionaryEntries.replaceChildren();
+      refreshDefinitionsButton.disabled = true;
+
+      try{
+        const { data, error } = await supabase.functions.invoke("dynamic-endpoint", {
+          body: { action: "define", text: translated, language }
+        });
+
+        if(requestId !== dictionaryRequest) return;
+        if(error){
+          let message = error.message || "Dictionary request failed.";
+          const status = error.context?.status || error.status;
+          try{
+            if(error.context && typeof error.context.clone === "function"){
+              const payload = await error.context.clone().json();
+              if(payload?.error) message = payload.error;
+            }
+          }catch{}
+          throw new Error(status ? "HTTP " + status + ": " + message : message);
+        }
+        if(data?.error) throw new Error(data.error);
+
+        const definitions = Array.isArray(data?.definitions)
+          ? data.definitions.filter(item =>
+              item && typeof item.term === "string" && item.term.trim() &&
+              typeof item.definition === "string" && item.definition.trim()
+            )
+          : [];
+        renderDictionaryEntries(definitions);
+        dictionaryStatus.textContent = definitions.length
+          ? definitions.length + " useful " + (definitions.length === 1 ? "term" : "terms") + " in " + language
+          : "No key terms found in this translation.";
+      }catch(error){
+        if(requestId !== dictionaryRequest) return;
+        console.error("Dictionary definition error:", error);
+        dictionaryStatus.textContent = "Definitions could not be loaded. Select Refresh definitions to try again.";
+      }finally{
+        if(requestId === dictionaryRequest) refreshDefinitionsButton.disabled = !lastTranslatedText;
+      }
+    }
+
+    refreshDefinitionsButton.addEventListener("click", () => {
+      if(lastTranslatedText) void defineTranslationWords(lastTranslatedText, lastTranslatedLanguage);
+    });
+
     function stopTranslationSpeech(){
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       speakButton.textContent = "Listen";
@@ -544,6 +725,7 @@
 
     // ── Translate ──
     async function translateText() {
+      clearDictionary();
       const text = document.getElementById("translateInput").value.trim();
       const out  = document.getElementById("translateResult");
 
@@ -574,6 +756,7 @@
         out.textContent = data.translated;
         speakButton.disabled = !('speechSynthesis' in window) || !data.translated.trim();
         stopButton.disabled = true;
+        void defineTranslationWords(data.translated, targetValue);
 
       } catch (err) {
         console.error("Translation error:", err);
@@ -602,6 +785,7 @@
     });
     stopButton.addEventListener("click", stopTranslationSpeech);
     document.getElementById("translateBtn").onclick = translateText;
+    document.getElementById("translateInput").addEventListener("input", clearDictionary);
     document.getElementById("translateInput").addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") translateText();
     });
