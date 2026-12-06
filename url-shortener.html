@@ -465,7 +465,7 @@
       type:"svg",
       data:$("qrData").value.trim(),
       margin:Number($("qrMargin").value),
-      qrOptions:{errorCorrectionLevel:logo ? "H" : $("qrCorrection").value,typeNumber:0},
+      qrOptions:{errorCorrectionLevel:$("qrCorrection").value,typeNumber:0},
       backgroundOptions:{color:$("qrBgColor").value},
       dotsOptions:gradientEnabled ? {
         type:$("qrDotStyle").value,
@@ -489,6 +489,8 @@
     $("qrMarginValue").textContent = $("qrMargin").value + " px";
     $("qrCaptionPreview").textContent = $("qrCaptionEnabled").checked ? $("qrCaption").value.trim() : "";
     if(!data){
+      state.qr = null;
+      $("shortQr").replaceChildren();
       $("qrStatus").textContent = "Enter a URL or text to generate a QR code.";
       return;
     }
@@ -513,6 +515,7 @@
     $(id).addEventListener("change",renderQr);
   });
 
+  let correctionBeforeLogo = $("qrCorrection").value;
   $("qrLogo").addEventListener("change",event=>{
     const file = event.target.files && event.target.files[0];
     if(!file) return;
@@ -527,19 +530,28 @@
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => { state.logo = String(reader.result || ""); renderQr(); };
+    reader.onload = () => {
+      correctionBeforeLogo = $("qrCorrection").value;
+      state.logo = String(reader.result || "");
+      $("qrCorrection").value = "H";
+      $("qrCorrection").disabled = true;
+      renderQr();
+    };
     reader.onerror = () => { $("qrStatus").textContent = "Could not read the selected logo."; };
     reader.readAsDataURL(file);
   });
   $("clearQrLogo").addEventListener("click",()=>{
     state.logo = "";
     $("qrLogo").value = "";
+    $("qrCorrection").disabled = false;
+    $("qrCorrection").value = correctionBeforeLogo;
     renderQr();
   });
 
   async function qrExportBlob(extension){
+    if(!$("qrData").value.trim()) throw new Error("Enter content for the QR code first.");
     if(!state.qr) renderQr();
-    if(!state.qr) throw new Error("Enter content for the QR code first.");
+    if(!state.qr) throw new Error("The QR code could not be generated.");
     const base = await state.qr.getRawData(extension);
     const caption = $("qrCaptionEnabled").checked ? $("qrCaption").value.trim() : "";
     if(!caption) return base;
