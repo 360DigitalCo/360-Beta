@@ -651,6 +651,8 @@ const supabaseClient = supabase.createClient(
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Indpc3dmcGZzamlvd3RyZHlxcHh5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjgzMzg4OTcsImV4cCI6MjA4MzkxNDg5N30.z_4FtM2c8UwgrRlafPYjolQuod4IoHQats95XHio1zM"
 );
  
+window.supabaseClient = supabaseClient;
+
 // Load the shared notification inbox and its account-chip unread indicator.
 (function loadSiteNotifications(){
   if(document.querySelector('script[src$="/assets/js/site-notifications.js"]')) return;
@@ -658,7 +660,6 @@ const supabaseClient = supabase.createClient(
   script.src = "/assets/js/site-notifications.js";
   document.head.appendChild(script);
 })();
-window.supabaseClient = supabaseClient;
 
 // Load emoji → SVG renderer on all non-chat pages
 (function(){
@@ -967,7 +968,7 @@ async function buildUserChip(user) {
   const displayName = "@" + username;
 
   // Populate the chip that's already in the DOM
-  chip.setAttribute("role", "group");
+  chip.setAttribute("role", "button");
   chip.tabIndex = 0;
   chip.setAttribute("aria-haspopup", "true");
   chip.setAttribute("aria-expanded", "false");
