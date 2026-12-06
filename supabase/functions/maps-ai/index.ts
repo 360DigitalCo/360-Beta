@@ -81,7 +81,7 @@ Deno.serve(async (req: Request) => {
       },
       body: JSON.stringify({
         model: "openai/gpt-oss-20b",
-        max_tokens: 180,
+        max_tokens: 320,
         temperature: 0.5,
         messages: [
           {
@@ -91,7 +91,7 @@ Deno.serve(async (req: Request) => {
           { role: "user", content: prompt },
         ],
       }),
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(25_000),
     });
 
     const result = await response.json().catch(() => ({}));
