@@ -110,7 +110,7 @@ async function refreshPageAuthority() {
       await client.query(`
         INSERT INTO rank_next(id, score)
         SELECT node.id,
-          (($1 + $2 * $3) / $4)
+          (($1::double precision + $2::double precision * $3::double precision) / $4::double precision)
           + $2 * COALESCE(SUM(
               CASE WHEN degree.out_degree > 0
                 THEN source_rank.score / degree.out_degree
