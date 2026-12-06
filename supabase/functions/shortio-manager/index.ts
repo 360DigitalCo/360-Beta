@@ -74,6 +74,13 @@ async function getDomainId(apiKey: string) {
   return domain?.id ? Number(domain.id) : null;
 }
 
+async function ensureManagedLink(linkId: string, apiKey: string) {
+  const domainId = await getDomainId(apiKey);
+  if (!domainId) return false;
+  const link = await shortIo("/links/" + encodeURIComponent(linkId), apiKey);
+  return Number(link.DomainId || link.domainId) === domainId;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
@@ -139,6 +146,10 @@ Deno.serve(async (req: Request) => {
 
     if (!linkId || !/^lnk_[a-zA-Z0-9_-]+_[a-zA-Z0-9_-]+$/.test(linkId)) {
       return json({ error: "A valid Short.io link ID is required." }, 400);
+    }
+
+    if (action === "stats" || action === "update") {
+      if (!await ensureManagedLink(linkId, apiKey)) return json({ error: "That link is not on the 360 short domain." }, 404);
     }
 
     if (action === "stats") {
