@@ -221,11 +221,100 @@
       .join("") || "<li>Not enough data to generate signals.</li>";
   }
 
+  let lastQuoteSymbol = "";
+  let lastQuotePrice = null;
+
+  function rollingDigit(from, to, direction) {
+    const oldDigit = Number(from);
+    const newDigit = Number(to);
+    if (oldDigit === newDigit) return document.createTextNode(String(to));
+
+    const wrap = document.createElement("span");
+    wrap.className = "s-price-roll-digit";
+    wrap.setAttribute("aria-hidden", "true");
+
+    const strip = document.createElement("span");
+    strip.className = "s-price-roll-strip";
+    for (let cycle = 0; cycle < 3; cycle++) {
+      for (let digit = 0; digit < 10; digit++) {
+        const cell = document.createElement("span");
+        cell.className = "s-price-roll-number";
+        cell.textContent = String(digit);
+        strip.appendChild(cell);
+      }
+    }
+
+    const start = 10 + oldDigit;
+    const steps = direction > 0
+      ? (newDigit - oldDigit + 10) % 10
+      : (oldDigit - newDigit + 10) % 10;
+    const target = direction > 0 ? start + steps : start - steps;
+
+    strip.style.transition = "none";
+    strip.style.transform = "translateY(-" + start + "em)";
+    wrap.appendChild(strip);
+
+    requestAnimationFrame(() => {
+      strip.style.transition = "";
+      strip.style.transform = "translateY(-" + target + "em)";
+    });
+
+    // Recenter on the same digit after the roll so repeated updates never
+    // run the number strip out of room.
+    setTimeout(() => {
+      strip.style.transition = "none";
+      strip.style.transform = "translateY(-" + (10 + newDigit) + "em)";
+      void strip.offsetHeight;
+      strip.style.transition = "";
+    }, 380);
+
+    return wrap;
+  }
+
+  function renderPrice(value, currency, symbol) {
+    const price = Number(value);
+    if (!Number.isFinite(price)) {
+      els.qPrice.textContent = "—";
+      lastQuoteSymbol = symbol || "";
+      lastQuotePrice = null;
+      return;
+    }
+
+    const formatter = new Intl.NumberFormat(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    const parts = formatter.formatToParts(price);
+    const previousParts = Number.isFinite(lastQuotePrice) && lastQuoteSymbol === symbol
+      ? formatter.formatToParts(lastQuotePrice)
+      : [];
+    const previousCents = previousParts.find(part => part.type === "fraction")?.value || "";
+    const nextCents = parts.find(part => part.type === "fraction")?.value || "";
+    const direction = Number.isFinite(lastQuotePrice) && lastQuoteSymbol === symbol
+      ? (price > lastQuotePrice ? 1 : price < lastQuotePrice ? -1 : 0)
+      : 0;
+    const animateCents = direction !== 0 && previousCents.length === 2 && nextCents.length === 2;
+
+    els.qPrice.replaceChildren();
+    parts.forEach(part => {
+      if (part.type === "fraction" && animateCents) {
+        els.qPrice.appendChild(rollingDigit(previousCents[0], nextCents[0], direction));
+        els.qPrice.appendChild(rollingDigit(previousCents[1], nextCents[1], direction));
+      } else {
+        els.qPrice.appendChild(document.createTextNode(part.value));
+      }
+    });
+    if (currency) els.qPrice.appendChild(document.createTextNode(" " + currency));
+
+    lastQuoteSymbol = symbol || "";
+    lastQuotePrice = price;
+  }
+
   function renderQuote(d) {
     currentCompanyName = d.companyName || currentSymbol;
     els.qCompany.textContent = `${d.companyName} · ${d.exchangeName || ""}`.trim();
     els.qSymbol.textContent = d.symbol;
-    els.qPrice.textContent = d.lastClose != null ? fmtNum(d.lastClose, { maximumFractionDigits: 2 }) + (d.currency ? " " + d.currency : "") : "—";
+    renderPrice(d.lastClose, d.currency, d.symbol || currentSymbol);
     if (d.changePct != null) {
       const up = d.changePct >= 0;
       els.qChange.textContent = `${up ? "▲" : "▼"} ${fmtPct(d.changePct, true)} vs. previous close`;
