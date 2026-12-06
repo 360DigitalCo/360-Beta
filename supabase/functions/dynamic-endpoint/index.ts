@@ -272,18 +272,34 @@ function getOpenRouterText(data: any): string {
   const message = choice?.message;
   const content = message?.content;
 
-  if (typeof content === "string") return content.trim();
-  if (Array.isArray(content)) {
-    return content.map((part: any) => {
-      if (typeof part === "string") return part;
-      if (typeof part?.text === "string") return part.text;
-      if (typeof part?.text?.value === "string") return part.text.value;
-      if (typeof part?.content === "string") return part.content;
-      return "";
-    }).join("").trim();
-  }
+  const readContent = (value: any): string => {
+    if (typeof value === "string") return value;
+    if (Array.isArray(value)) return value.map(readContent).join("");
+    if (!value || typeof value !== "object") return "";
 
-  if (message?.parsed && typeof message.parsed === "object") return JSON.stringify(message.parsed);
+    if (typeof value.text === "string") return value.text;
+    if (typeof value.output_text === "string") return value.output_text;
+    if (typeof value.value === "string") return value.value;
+    if (typeof value.content === "string" || Array.isArray(value.content)) {
+      return readContent(value.content);
+    }
+    if (Array.isArray(value.parts)) return readContent(value.parts);
+
+    // Some providers return already-parsed structured content instead of a
+    // text string. Preserve it as JSON so the action-specific parser can use it.
+    if (Array.isArray(value.words) || Array.isArray(value.definitions)) {
+      return JSON.stringify(value);
+    }
+    if (value.json && typeof value.json === "object") return JSON.stringify(value.json);
+    return "";
+  };
+
+  const extracted = readContent(content).trim();
+  if (extracted) return extracted;
+
+  if (message?.parsed && typeof message.parsed === "object") {
+    return JSON.stringify(message.parsed);
+  }
 
   const toolCall = message?.tool_calls?.find((item: any) =>
     typeof item?.function?.arguments === "string"
@@ -296,13 +312,10 @@ function getOpenRouterText(data: any): string {
     ? data.output.find((item: any) => item?.type === "message")
     : null;
   if (Array.isArray(outputMessage?.content)) {
-    return outputMessage.content.map((part: any) =>
-      typeof part?.text === "string" ? part.text : ""
-    ).join("").trim();
+    return readContent(outputMessage.content).trim();
   }
   return "";
 }
-
 function describeOpenRouterResponse(data: any): string {
   const choice = data?.choices?.[0] || {};
   const message = choice?.message || {};
@@ -340,7 +353,7 @@ async function pronounceWithModel(
   sourceWords: string[],
 ): Promise<Array<Record<string, unknown>>> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 30000);
+  const timeout = setTimeout(() => controller.abort(), 14000);
   try {
     const response = await fetch(OPENROUTER_URL, {
       method: "POST",
@@ -356,10 +369,13 @@ async function pronounceWithModel(
           { role: "system", content: PRONUNCIATION_SYSTEM },
           { role: "user", content: "Target language: " + language + "\nExact text to break down:\n\n" + text },
         ],
-        response_format: { type: "json_object" },
-        max_tokens: Math.min(8000, Math.max(2400, sourceWords.length * 65)),
+        // Keep free reasoning models from spending the entire output budget
+        // on hidden reasoning instead of the requested pronunciation data.
+        reasoning: { effort: "none", exclude: true },
+        max_tokens: Math.min(6000, Math.max(900, sourceWords.length * 48)),
         temperature: 0.1,
-        provider: { sort: "latency", require_parameters: true },
+        stream: false,
+        provider: { sort: "latency" },
       }),
       signal: controller.signal,
     });
@@ -411,7 +427,6 @@ async function pronounceWithModel(
     clearTimeout(timeout);
   }
 }
-
 async function defineWithModel(
   key: string,
   model: string,
@@ -761,29 +776,51 @@ Deno.serve(async (req: Request) => {
     const language = typeof body.language === "string" ? body.language.trim() : "";
     if (!pronunciationText.trim() || !language) return reply({ error: "Missing required fields: text and language." }, 400);
     if (pronunciationText.length > 8000) return reply({ error: "The pronunciation guide is limited to 8,000 characters." }, 413);
-    const sourceWords = pronunciationText.match(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+|[-‐‑][\p{L}\p{M}\p{N}]+)*/gu) || [];
+    const sourceWords = pronunciationText.match(/[\\p{L}\\p{M}\\p{N}]+(?:['’][\\p{L}\\p{M}\\p{N}]+|[-‐‑][\\p{L}\\p{M}\\p{N}]+)*/gu) || [];
     if (!sourceWords.length) return reply({ error: "There are no words to pronounce." }, 400);
     if (sourceWords.length > 120) return reply({ error: "The pronunciation guide is limited to 120 words at a time." }, 413);
     const key = Deno.env.get("TRANSLATION_AI_KEY");
     if (!key) return reply({ error: "TRANSLATION_AI_KEY is not configured for 360 Translator." }, 500);
+
     const errors: string[] = [];
-    const candidates = await getAvailableTranslationModels(key);
-    for (const model of candidates) {
+    const listedModels = await getAvailableTranslationModels(key);
+    const fallbackModels = [...new Set(listedModels.filter(model => model !== "openrouter/free"))].slice(0, 2);
+
+    // Try the free router first. It can avoid models that do not support the
+    // request shape; explicit free models are only used if the router fails.
+    try {
+      const words = await pronounceWithModel(key, "openrouter/free", pronunciationText, language, sourceWords);
+      return reply({ words, language, via: "openrouter/free" });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      errors.push(message);
+      console.warn("[translator-pronunciation] openrouter/free failed: " + message.slice(0, 260));
+    }
+
+    // Race the specific free-model fallbacks so one slow provider cannot
+    // consume the whole Edge Function request window.
+    const fallbackRequests = fallbackModels.map(async model => {
       try {
         const words = await pronounceWithModel(key, model, pronunciationText, language, sourceWords);
-        return reply({ words, language, via: model });
+        return { words, model };
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         errors.push(message);
         console.warn("[translator-pronunciation] " + model + " failed: " + message.slice(0, 260));
+        throw error;
       }
-    }
-    return reply({
-      error: "The pronunciation guide could not be generated. Please try again.",
-      details: errors.join(" | ").slice(0, 500),
-    }, 502);
-  }
+    });
 
+    try {
+      const winner = await Promise.any(fallbackRequests);
+      return reply({ words: winner.words, language, via: winner.model });
+    } catch {
+      return reply({
+        error: "The pronunciation guide could not be generated. Please try again.",
+        details: errors.join(" | ").slice(0, 500),
+      }, 502);
+    }
+  }
   if (action === "define") {
     const dictionaryText = typeof body.text === "string" ? body.text : "";
     const language = typeof body.language === "string" ? body.language.trim() : "";
