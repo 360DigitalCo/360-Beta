@@ -2,7 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-360-internal-key',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 const json = (b: unknown, status = 200) =>
@@ -324,9 +324,11 @@ Deno.serve(async (req) => {
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   const action = String(body?.action || 'scan');
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+  const internalKey = req.headers.get('x-360-internal-key') || '';
 
   // Private server-to-server path used by signup-guard before a user has a session.
-  if (action === 'pixabay-signup-save' && serviceKey && token === serviceKey) {
+  // Use a dedicated header so the gateway never sees conflicting API keys.
+  if (action === 'pixabay-signup-save' && serviceKey && internalKey === serviceKey) {
     const userId = String(body?.user_id || '');
     const imageId = Number(body?.image_id);
     if (!/^[0-9a-f-]{36}$/i.test(userId) || !Number.isSafeInteger(imageId) || imageId <= 0) {
