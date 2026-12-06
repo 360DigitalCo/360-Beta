@@ -16,7 +16,7 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.shortio-manager]
-verify_jwt = true
+verify_jwt = false
 
 [functions.maps-ai]
 verify_jwt = false

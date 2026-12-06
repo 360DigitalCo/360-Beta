@@ -29,10 +29,27 @@ function cleanUrl(value: unknown) {
 }
 
 function safeLink(link: Record<string, any>) {
+  let path = typeof link.path === "string" ? link.path.trim() : "";
+  let url = "";
+  for (const candidate of [link.secureShortURL, link.shortURL, link.shortUrl]) {
+    if (typeof candidate !== "string" || !candidate.trim()) continue;
+    try {
+      const parsed = new URL(candidate.trim());
+      if (["http:", "https:"].includes(parsed.protocol) && parsed.hostname.toLowerCase() === DOMAIN) {
+        url = parsed.toString();
+        break;
+      }
+    } catch {
+      // Fall back to the domain and path below.
+    }
+  }
+  while (path.startsWith("/")) path = path.slice(1);
+  while (path.endsWith("/")) path = path.slice(0,-1);
+  if (!url && path) url = "https://" + DOMAIN + "/" + encodeURIComponent(path);
   return {
     id: String(link.idString || link.id || ""),
-    url: link.secureShortURL || link.shortURL || "",
-    path: link.path || "",
+    url,
+    path,
     title: link.title || "",
     destination: link.originalURL || "",
     createdAt: link.createdAt || null,
@@ -55,13 +72,16 @@ async function shortIo(path: string, apiKey: string, method = "GET", body?: unkn
   if (!response.ok) {
     const error = new Error(data?.message || data?.error || "Short.io request failed");
     (error as any).status = response.status;
+    (error as any).shortIoPath = path;
     throw error;
   }
   return data;
 }
 
 async function getDomainId(apiKey: string) {
-  const domains = await shortIo("/api/domains?limit=100&pattern=" + encodeURIComponent(DOMAIN), apiKey);
+  // The domains endpoint supports up to 300 entries. Filter locally instead
+  // of relying on server-side pattern matching.
+  const domains = await shortIo("/api/domains?limit=300", apiKey);
   const domain = Array.isArray(domains)
     ? domains.find((item: any) => String(item.hostname || "").toLowerCase() === DOMAIN)
     : null;
@@ -87,12 +107,19 @@ Deno.serve(async (req: Request) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !anonKey || !serviceKey) return json({ error: "Account verification is unavailable." }, 503);
 
+  const accessToken = authHeader.slice(7).trim();
+  if (!accessToken) return json({ error: "Sign in required." }, 401);
+
   const userClient = createClient(supabaseUrl, anonKey, {
     global: { headers: { Authorization: authHeader } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const { data: userData, error: userError } = await userClient.auth.getUser();
-  if (userError || !userData?.user) return json({ error: "Sign in required." }, 401);
+  // This client has no persisted session, so pass the caller's JWT explicitly.
+  const { data: userData, error: userError } = await userClient.auth.getUser(accessToken);
+  if (userError || !userData?.user) {
+    console.warn("[shortio-manager] Supabase session verification failed:", userError?.message || "no user returned");
+    return json({ error: "Your 360 session could not be verified. Sign in again and retry." }, 401);
+  }
 
   const admin = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -164,10 +191,27 @@ Deno.serve(async (req: Request) => {
 
     return json({ error: "Unknown action." }, 400);
   } catch (error) {
-    const status = Number((error as any)?.status) || 502;
+    const providerStatus = Number((error as any)?.status) || 0;
+    const providerPath = cleanText((error as any)?.shortIoPath, 180);
+    const providerMessage = error instanceof Error ? error.message : "The Short.io request failed.";
+    console.error("[shortio-manager] Short.io request failed", {
+      action,
+      status: providerStatus || 502,
+      path: providerPath,
+      message: providerMessage.slice(0, 240),
+    });
+    if (providerStatus === 401) {
+      return json({
+        error: "Short.io rejected the stored API key for this read operation. Link creation can still work with a key that lacks link-list access.",
+        code: "SHORTIO_READ_ACCESS",
+        providerStatus,
+      }, 502);
+    }
+    const status = providerStatus || 502;
     return json({
-      error: error instanceof Error ? error.message : "The Short.io request failed.",
+      error: providerMessage,
       code: status === 429 ? "RATE_LIMITED" : "SHORTIO_ERROR",
+      providerStatus: providerStatus || null,
     }, status >= 400 && status < 600 ? status : 502);
   }
 });

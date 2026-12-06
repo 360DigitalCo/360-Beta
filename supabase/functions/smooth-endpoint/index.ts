@@ -94,14 +94,36 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify(payload),
     });
 
-    const result = await response.json().catch(() => ({}));
-    const shortUrl = result.secureShortURL || result.shortURL ||
-      (result.path ? "https://" + DOMAIN + "/" + encodeURIComponent(result.path) : null);
-    if (!response.ok || !shortUrl || !/^https?:\/\//i.test(shortUrl)) {
+    const rawResult = await response.json().catch(() => ({}));
+    const result = rawResult?.data && typeof rawResult.data === "object"
+      ? { ...rawResult, ...rawResult.data }
+      : rawResult?.result && typeof rawResult.result === "object"
+        ? { ...rawResult, ...rawResult.result }
+        : rawResult;
+    let path = cleanText(result.path || result.alias || alias, 120);
+    while (path.startsWith("/")) path = path.slice(1);
+    while (path.endsWith("/")) path = path.slice(0,-1);
+    let shortUrl = "";
+    for (const candidate of [result.secureShortURL, result.shortURL, result.shortUrl, result.url]) {
+      if (typeof candidate !== "string" || !candidate.trim()) continue;
+      try {
+        const parsed = new URL(candidate.trim());
+        if (["http:", "https:"].includes(parsed.protocol) && parsed.hostname.toLowerCase() === DOMAIN) {
+          shortUrl = parsed.toString();
+          break;
+        }
+      } catch {
+        // Use the returned Short.io path if an absolute URL was not supplied.
+      }
+    }
+    if (!shortUrl && path) shortUrl = "https://" + DOMAIN + "/" + encodeURIComponent(path);
+
+    if (!response.ok || !shortUrl) {
       const status = response.status === 409 ? 409 : response.status === 429 ? 429 : 502;
       return json({
-        error: result?.message || result?.error || (status === 409 ? "That alias is already in use." : "The short-link provider did not return a usable short URL."),
+        error: result?.message || result?.error || (status === 409 ? "That alias is already in use." : "The short-link provider did not return a branded URL."),
         code: status === 409 ? "ALIAS_TAKEN" : status === 429 ? "RATE_LIMITED" : "SHORTENER_UPSTREAM_ERROR",
+        providerStatus: response.status,
       }, status);
     }
 
@@ -109,7 +131,10 @@ Deno.serve(async (req: Request) => {
       success: true,
       shortUrl,
       shortURL: shortUrl,
-      alias: result.path || alias || null,
+      secureShortURL: shortUrl,
+      url: shortUrl,
+      path: path || null,
+      alias: path || null,
       originalUrl: result.originalURL || destination,
       linkId: result.idString || result.id || null,
     });
