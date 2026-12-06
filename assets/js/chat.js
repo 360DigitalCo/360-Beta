@@ -3031,138 +3031,193 @@ if (document.readyState !== 'loading') {
 /* ══════════════════════════════════════════════════════
    AGE VERIFICATION
 ══════════════════════════════════════════════════════ */
-(async function initAgeVerification() {
-  // Wait for auth to be ready
-  await new Promise(resolve => {
-    if (window.currentUserId) return resolve();
-    window.addEventListener('voice-auth-ready', resolve, { once: true });
-    setTimeout(resolve, 4000); // fallback
-  });
+let resolveChatAgeVerification;
+window.chatAgeVerificationComplete = false;
+window.chatAgeVerificationReady = new Promise(resolve => {
+  resolveChatAgeVerification = resolve;
+});
 
-  if (!window.currentUserId) return; // not signed in, skip
+function finishChatAgeVerification(){
+  if(window.chatAgeVerificationComplete) return;
+  window.chatAgeVerificationComplete = true;
+  resolveChatAgeVerification?.();
+}
 
-  // Fast-path: localStorage flag means we already verified this session/device
-  try {
-    if (localStorage.getItem('360_age_ok_'+window.currentUserId) === '1') return;
-  } catch(e) {}
+function chatAgeFromDate(value){
+  if(!value) return null;
+  const parts=String(value).slice(0,10).split('-').map(Number);
+  if(parts.length!==3 || !parts.every(Number.isFinite)) return null;
+  const [year,month,day]=parts;
+  const date=new Date(year,month-1,day);
+  if(date.getFullYear()!==year || date.getMonth()!==month-1 || date.getDate()!==day) return null;
+  const now=new Date();
+  let age=now.getFullYear()-year;
+  if(now.getMonth()+1<month || (now.getMonth()+1===month && now.getDate()<day)) age--;
+  return age;
+}
 
-  const profile = window.currentProfile;
-  if (!profile) return;
+function localDateValue(){
+  const now=new Date();
+  return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+}
 
-  // Already verified or has exception → allow (persistent, saved to DB)
-  if (profile.age_verified || profile.age_exception) return;
+(async function initAgeVerification(){
+  const gate=document.getElementById('age-gate');
+  const exModal=document.getElementById('age-exception-modal');
+  const dobInput=document.getElementById('age-gate-dob');
 
-  // Has birthdate already set — auto-verify if ≥13, no gate needed
-  if (profile.birthdate) {
-    const dob = new Date(profile.birthdate);
-    const age = (Date.now() - dob.getTime()) / (1000*60*60*24*365.25);
-    if (age >= 13) {
-      // Save verified=true so this check never runs again
-      await sb.from('profiles').update({ age_verified: true }).eq('id', window.currentUserId);
-      window.currentProfile.age_verified = true;
-      return;
-    }
-    // Under 13 and no exception → fall through to show gate
+  function showGate(message){
+    if(dobInput) dobInput.max=localDateValue();
+    gate?.classList.remove('hidden');
+    if(message) window.showToast?.(message);
   }
 
-  // Show age gate
-  const gate = document.getElementById('age-gate');
-  const exModal = document.getElementById('age-exception-modal');
-  if (!gate) return;
+  function finishGate(){
+    gate?.classList.add('hidden');
+    exModal?.classList.add('hidden');
+    finishChatAgeVerification();
+  }
 
-  // Set max date to today
-  const dobInput = document.getElementById('age-gate-dob');
-  if (dobInput) dobInput.max = new Date().toISOString().split('T')[0];
+  try{
+    // Wait for the chat auth/profile bootstrap before asking Supabase.
+    await new Promise(resolve=>{
+      if(window.currentUserId) return resolve();
+      window.addEventListener('voice-auth-ready',resolve,{once:true});
+      setTimeout(resolve,4000);
+    });
 
-  gate.classList.remove('hidden');
-  document.getElementById('age-gate-submit')?.addEventListener('click', async () => {
-    const dob = dobInput?.value;
-    if (!dob) { window.showToast?.('Please enter your date of birth'); return; }
-    const dobDate = new Date(dob);
-    const ageMs = Date.now() - dobDate.getTime();
-    const age = ageMs / (1000*60*60*24*365.25);
-    if (age < 13) {
-      window.showToast?.('❌ You must be 13 or older to use 360 Chat');
+    if(!window.currentUserId || !gate){
+      finishChatAgeVerification();
       return;
     }
-    if (age > 120) { window.showToast?.('❌ Invalid date of birth'); return; }
-    // Step 2: knowledge verification quiz
-    await runAgeVerificationQuiz(dob, dobDate, Math.floor(age));
-  });
 
+    // Always ask Supabase. The browser cache is deliberately not an authority.
+    const {data:profile,error}=await sb.from('profiles')
+      .select('age_verified,age_exception,birthdate,date_of_birth')
+      .eq('id',window.currentUserId)
+      .maybeSingle();
 
-  async function runAgeVerificationQuiz(dob, dobDate, ageYears) {
-    const card = gate.querySelector('.age-gate-card');
-    const birthYear = dobDate.getFullYear();
-    const birthMonth = dobDate.toLocaleString('default', { month: 'long' });
-    const currentYear = new Date().getFullYear();
-    // Generate 3 verification questions derived from their stated DOB
-    const q1answer = birthYear;                            // "What year were you born?"
-    const q2answer = currentYear - birthYear;              // "How old are you turning this year?"  
-    const q3answer = 12 - dobDate.getMonth();             // "How many months until the end of the year from your birth month?"
+    if(error || !profile){
+      showGate('We could not confirm your saved age status. Please verify again to continue.');
+      return;
+    }
 
-    card.innerHTML = '<div class="age-gate-logo">🔎</div><h2>Quick Verification</h2><p>Answer these to confirm your date of birth.</p><div class="age-gate-form"><label>What year were you born?</label><input type="number" id="agev-q1" placeholder="e.g. '+birthYear+'" min="1900" max="'+currentYear+'" /><label>How old will you turn this calendar year?</label><input type="number" id="agev-q2" min="0" max="120" /><label>What month were you born in?</label><input type="text" id="agev-q3" placeholder="e.g. January" /><button class=\"age-gate-btn\" id="agev-submit">Verify</button></div>';
-    gate.classList.remove('hidden');
+    window.currentProfile={...(window.currentProfile||{}),...profile};
 
-    document.getElementById('agev-submit').onclick = async () => {
-      const a1 = parseInt(document.getElementById('agev-q1').value);
-      const a2 = parseInt(document.getElementById('agev-q2').value);
-      const a3 = document.getElementById('agev-q3').value.trim().toLowerCase();
-      const correctMonth = birthMonth.toLowerCase();
-      let score = 0;
-      if (a1 === q1answer) score++;
-      if (a2 === q2answer || a2 === q2answer - 1) score++; // allow off-by-1 for birthday not yet passed
-      if (a3 === correctMonth || correctMonth.startsWith(a3) && a3.length >= 3) score++;
-      if (score < 2) {
-        window.showToast?.('❌ Answers don\'t match your date of birth — please try again');
+    if(profile.age_verified || profile.age_exception){
+      finishGate();
+      return;
+    }
+
+    const savedDob=profile.birthdate || profile.date_of_birth;
+    if(savedDob){
+      const savedAge=chatAgeFromDate(savedDob);
+      if(savedAge!==null && savedAge>=13){
+        const {error:saveError}=await sb.from('profiles').update({
+          birthdate:savedDob,
+          date_of_birth:savedDob,
+          age_verified:true
+        }).eq('id',window.currentUserId);
+        if(!saveError){
+          window.currentProfile={...window.currentProfile,age_verified:true,birthdate:savedDob,date_of_birth:savedDob};
+          try{localStorage.setItem('360_age_ok_'+window.currentUserId,'1');}catch(e){}
+          finishGate();
+          return;
+        }
+      }
+    }
+
+    showGate();
+
+    document.getElementById('age-gate-submit')?.addEventListener('click',async()=>{
+      const dob=dobInput?.value;
+      const age=chatAgeFromDate(dob);
+      if(age===null){window.showToast?.('Please enter a valid date of birth');return;}
+      if(age<13){window.showToast?.('❌ You must be 13 or older to use 360 Chat');return;}
+      if(age>120){window.showToast?.('❌ Invalid date of birth');return;}
+      await runAgeVerificationQuiz(dob,new Date(dob+'T00:00:00'),age);
+    });
+
+    async function runAgeVerificationQuiz(dob,dobDate){
+      const card=gate.querySelector('.age-gate-card');
+      const birthYear=dobDate.getFullYear();
+      const birthMonth=dobDate.toLocaleString('default',{month:'long'});
+      const currentYear=new Date().getFullYear();
+      const q1answer=birthYear;
+      const q2answer=currentYear-birthYear;
+
+      card.innerHTML='<div class="age-gate-logo">🔎</div><h2>Quick Verification</h2><p>Answer these to confirm your date of birth.</p><div class="age-gate-form"><label>What year were you born?</label><input type="number" id="agev-q1" placeholder="e.g. '+birthYear+'" min="1900" max="'+currentYear+'" /><label>How old will you turn this calendar year?</label><input type="number" id="agev-q2" min="0" max="120" /><label>What month were you born in?</label><input type="text" id="agev-q3" placeholder="e.g. January" /><button class="age-gate-btn" id="agev-submit">Verify</button></div>';
+      gate.classList.remove('hidden');
+
+      document.getElementById('agev-submit').onclick=async()=>{
+        const a1=parseInt(document.getElementById('agev-q1').value,10);
+        const a2=parseInt(document.getElementById('agev-q2').value,10);
+        const a3=document.getElementById('agev-q3').value.trim().toLowerCase();
+        const correctMonth=birthMonth.toLowerCase();
+        let score=0;
+        if(a1===q1answer) score++;
+        if(a2===q2answer || a2===q2answer-1) score++;
+        if(a3===correctMonth || (correctMonth.startsWith(a3) && a3.length>=3)) score++;
+        if(score<2){
+          window.showToast?.("❌ Answers don't match your date of birth. Please try again.");
+          return;
+        }
+
+        const {error:saveError}=await sb.from('profiles').update({
+          birthdate:dob,
+          date_of_birth:dob,
+          age_verified:true
+        }).eq('id',window.currentUserId);
+        if(saveError){
+          window.showToast?.('Could not save your age verification. Please try again.');
+          console.error('[age-verification] save failed:',saveError.message);
+          return;
+        }
+
+        window.currentProfile={...(window.currentProfile||{}),age_verified:true,birthdate:dob,date_of_birth:dob};
+        try{localStorage.setItem('360_age_ok_'+window.currentUserId,'1');}catch(e){}
+        finishGate();
+        window.showToast?.('✅ Age verified! Welcome to 360 Chat');
+      };
+    }
+
+    document.getElementById('age-gate-exception-link')?.addEventListener('click',e=>{
+      e.preventDefault();
+      gate.classList.add('hidden');
+      exModal?.classList.remove('hidden');
+    });
+
+    document.getElementById('age-exception-back')?.addEventListener('click',()=>{
+      exModal?.classList.add('hidden');
+      gate.classList.remove('hidden');
+    });
+
+    document.getElementById('age-exception-submit')?.addEventListener('click',async()=>{
+      const reason=document.getElementById('age-exception-reason')?.value?.trim();
+      if(!reason || reason.length<10){window.showToast?.('Please provide a detailed reason');return;}
+      const {error:requestError}=await sb.from('age_exception_requests').insert({
+        user_id:window.currentUserId,
+        username:window.currentProfile?.username,
+        reason
+      });
+      if(requestError){
+        window.showToast?.('Could not submit the request. Please try again.');
         return;
       }
-      // Persist age_verified=true so gate NEVER shows again for this account
-      await sb.from('profiles').update({ birthdate: dob, age_verified: true }).eq('id', window.currentUserId);
-      window.currentProfile = { ...window.currentProfile, age_verified: true, birthdate: dob };
-      // Also cache in localStorage as a fast-path fallback
-      try { localStorage.setItem('360_age_ok_'+window.currentUserId, '1'); } catch(e) {}
-      gate.classList.add('hidden');
-      window.showToast?.('✅ Age verified! Welcome to 360 Chat');
-    };
-  }
-
-  document.getElementById('age-gate-exception-link')?.addEventListener('click', e => {
-    e.preventDefault();
-    gate.classList.add('hidden');
-    exModal?.classList.remove('hidden');
-  });
-
-  document.getElementById('age-exception-back')?.addEventListener('click', () => {
-    exModal?.classList.add('hidden');
-    gate.classList.remove('hidden');
-  });
-
-  document.getElementById('age-exception-submit')?.addEventListener('click', async () => {
-    const reason = document.getElementById('age-exception-reason')?.value?.trim();
-    if (!reason || reason.length < 10) { window.showToast?.('Please provide a detailed reason'); return; }
-    // Insert exception request into a moderation table
-    const { error } = await sb.from('age_exception_requests').insert({
-      user_id: window.currentUserId,
-      username: window.currentProfile?.username,
-      reason
+      exModal?.classList.add('hidden');
+      gate.querySelector('.age-gate-card').innerHTML=`
+        <div class="age-gate-logo">⏳</div>
+        <h2>Request Pending</h2>
+        <p>Your age exception request has been submitted.<br>An admin will review it and grant access if approved.</p>
+        <p style="margin-top:16px;font-size:13px;color:var(--dc-muted)">You'll need to refresh the page after approval.</p>
+      `;
+      gate.classList.remove('hidden');
     });
-    if (error) {
-      // Table may not exist yet — handle gracefully
-      window.showToast?.('Request sent to admins!');
-    } else {
-      window.showToast?.('✅ Exception request submitted — an admin will review it shortly');
-    }
-    exModal?.classList.add('hidden');
-    // Show a "pending" message instead of gate
-    gate.querySelector('.age-gate-card').innerHTML = `
-      <div class="age-gate-logo">⏳</div>
-      <h2>Request Pending</h2>
-      <p>Your age exception request has been submitted.<br>An admin will review it and grant access if approved.</p>
-      <p style="margin-top:16px;font-size:13px;color:var(--dc-muted)">You'll need to refresh the page after approval.</p>
-    `;
-    gate.classList.remove('hidden');
-  });
+  }catch(error){
+    console.error('[age-verification] check failed:',error);
+    if(gate) gate.classList.remove('hidden');
+    else finishChatAgeVerification();
+  }
 })();
 
 /* ── Admin: grant/deny age exception ────────────────── */
