@@ -1328,6 +1328,7 @@ window.Meet = (function () {
     btn.classList.toggle('locked', locked);
     btn.disabled = locked;
     btn.title = locked ? 'Locked by the host' : (selector === '#meet-mic-btn' ? 'Mute microphone' : 'Turn off camera');
+    btn.setAttribute('aria-label', btn.title);
   }
 
   function setMicEnabled(on) {

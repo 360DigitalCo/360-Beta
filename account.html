@@ -598,7 +598,7 @@ function captchaReset(sel){
             <input class="av-letter-input" id="${idPrefix}AvLetter" type="text" maxlength="1" value="${esc(initLetter)}" />
             <div class="av-label">Background</div>
             <div class="av-color-grid" id="${idPrefix}AvGrid">
-              ${BG_COLORS.map(c=>`<button type="button" class="av-color${c===initBg?' active':''}" style="background:${c};" data-color="${c}"></button>`).join('')}
+              ${BG_COLORS.map(c=>`<button type="button" class="av-color${c===initBg?' active':''}" style="background:${c};" data-color="${c}" aria-label="Choose avatar background ${c}" aria-pressed="${c===initBg}"></button>`).join('')}
             </div>
           </div>
         </div>`;
@@ -616,8 +616,9 @@ function captchaReset(sel){
       });
       grid.querySelectorAll('.av-color').forEach(btn=>{
         btn.addEventListener('click',()=>{
-          grid.querySelectorAll('.av-color').forEach(b=>b.classList.remove('active'));
+          grid.querySelectorAll('.av-color').forEach(b=>{ b.classList.remove('active'); b.setAttribute('aria-pressed','false'); });
           btn.classList.add('active');
+          btn.setAttribute('aria-pressed','true');
           state.bg = btn.dataset.color;
           refresh();
         });

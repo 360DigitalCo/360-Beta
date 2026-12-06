@@ -955,60 +955,75 @@ async function buildUserChip(user) {
   const initials = getInitials(username);
   const displayName = "@" + username;
 
-  // Populate the chip that's already in the DOM
-  chip.setAttribute("role", "button");
-  chip.setAttribute("aria-haspopup", "true");
-  chip.setAttribute("aria-expanded", "false");
+  // Keep the profile chip as a labelled container. Its inner control opens the dropdown.
+  chip.id = "userProfileChip";
+  chip.setAttribute("role", "group");
+  chip.setAttribute("aria-label", "Account controls");
 
   const avatarHTML = avatarUrl
-    ? `<div class="user-chip-avatar-wrap">
-         <img class="user-chip-avatar" src="${avatarUrl}" alt="${initials}"
+    ? `<div class="user-chip-avatar-wrap" aria-hidden="true">
+         <img class="user-chip-avatar" src="${escapeHtml(avatarUrl)}" alt=""
               onerror="this.outerHTML='<div class=\\'user-chip-initials\\'>${initials}</div>'" />
        </div>`
-    : `<div class="user-chip-avatar-wrap">
+    : `<div class="user-chip-avatar-wrap" aria-hidden="true">
          <div class="user-chip-initials">${initials}</div>
        </div>`;
 
   chip.innerHTML = `
-    ${avatarHTML}
-    <span class="user-chip-name">${displayName}</span>
+    <button class="user-chip-trigger" id="userProfileChipTrigger" type="button"
+      aria-label="Open account menu for ${escapeHtml(username)}"
+      aria-controls="userChipDropdown" aria-expanded="false">
+      ${avatarHTML}
+      <span class="user-chip-name">${escapeHtml(displayName)}</span>
+      <span class="user-chip-caret" aria-hidden="true">▾</span>
+    </button>
     <a class="user-chip-notif-link" href="/notifications" title="Notifications" aria-label="Notifications">
       <span class="user-chip-notif-dot" hidden></span>
     </a>
-    <span class="user-chip-caret">▾</span>
-    <div class="user-chip-dropdown">
+    <div class="user-chip-dropdown" id="userChipDropdown" role="group" aria-label="Account options" aria-hidden="true">
       <div class="ucd-header">
         ${avatarUrl
-          ? `<div class="ucd-avatar-wrap"><img class="user-chip-avatar" src="${avatarUrl}" alt="${initials}"
-               onerror="this.outerHTML='<div class=\\'user-chip-initials\\'>${initials}</div>'" /></div>`
-          : `<div class="ucd-avatar-wrap"><div class="user-chip-initials">${initials}</div></div>`}
+          ? `<div class="ucd-avatar-wrap" aria-hidden="true"><img class="user-chip-avatar" src="${escapeHtml(avatarUrl)}" alt=""
+               onerror="this.outerHTML='<div class=\\'user-chip-initials\\' aria-hidden=\\'true\\'>${initials}</div>'" /></div>`
+          : `<div class="ucd-avatar-wrap" aria-hidden="true"><div class="user-chip-initials">${initials}</div></div>`}
         <div>
-          <div class="ucd-username">${username}</div>
-          <div class="ucd-email">${user.email || ""}</div>
+          <div class="ucd-username">${escapeHtml(username)}</div>
+          <div class="ucd-email">${escapeHtml(user.email || "")}</div>
         </div>
       </div>
-      <div class="ucd-divider"></div>
-      <a class="ucd-item" href="/settings"><span><img style="height: 1em; width: auto;" src="/assets/images/accounts.png"></img></span> My Account</a>
+      <div class="ucd-divider" aria-hidden="true"></div>
+      <a class="ucd-item" href="/settings"><span aria-hidden="true"><img alt="" style="height: 1em; width: auto;" src="/assets/images/accounts.png"></span> My Account</a>
       <a class="ucd-item" href="/notifications"><span aria-hidden="true">🔔</span> Notifications</a>
-      <div class="ucd-divider"></div>
-      <button class="ucd-item ucd-signout" id="chipSignOut"><span><img style="height: 1em; width: auto;" src="/assets/images/signout.gif"></img></span> Sign Out</button>
+      <div class="ucd-divider" aria-hidden="true"></div>
+      <button class="ucd-item ucd-signout" id="chipSignOut" type="button"><span aria-hidden="true"><img alt="" style="height: 1em; width: auto;" src="/assets/images/signout.gif"></span> Sign Out</button>
     </div>`;
 
   // Chip is already in the DOM — just make it visible now
   chip.style.display = "";
 
-  // Toggle dropdown
-  chip.addEventListener("click", e => {
-    if (e.target.closest("a")) return;
+  // Only the trigger opens the dropdown. The surrounding chip remains a container.
+  const chipTrigger = chip.querySelector("#userProfileChipTrigger");
+  const chipDropdown = chip.querySelector("#userChipDropdown");
+  const setChipOpen = open => {
+    chip.classList.toggle("open", open);
+    chipTrigger.setAttribute("aria-expanded", String(open));
+    chipDropdown.setAttribute("aria-hidden", String(!open));
+  };
+
+  chipTrigger.addEventListener("click", e => {
     e.stopPropagation();
-    const isOpen = chip.classList.toggle("open");
-    chip.setAttribute("aria-expanded", isOpen);
+    setChipOpen(!chip.classList.contains("open"));
   });
 
-  // Close on outside click
-  document.addEventListener("click", () => {
-    chip.classList.remove("open");
-    chip.setAttribute("aria-expanded", "false");
+  // Close on outside click, when focus leaves the chip, or on Escape.
+  document.addEventListener("click", () => setChipOpen(false));
+  chip.addEventListener("focusout", e => {
+    if (!chip.contains(e.relatedTarget)) setChipOpen(false);
+  });
+  chip.addEventListener("keydown", e => {
+    if (e.key !== "Escape" || !chip.classList.contains("open")) return;
+    setChipOpen(false);
+    chipTrigger.focus();
   });
 
   // Sign out

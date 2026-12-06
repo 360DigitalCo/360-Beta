@@ -560,7 +560,7 @@
 <div class="st-row-sub" id="secMfaStatus">Checking…</div>
 </div>
 <div class="st-row-right">
-<button class="st-toggle" disabled="" id="secMfaToggle"></button>
+<button class="st-toggle" type="button" role="switch" aria-label="Two-factor authentication status" aria-checked="false" disabled id="secMfaToggle"></button>
 </div>
 </div>
 <div id="secMfaEnrollBody" style="display:none;margin-top:14px;max-width:360px;"></div>
@@ -618,14 +618,14 @@
 <div class="st-row-label">Dark Mode</div>
 <div class="st-row-sub">Switch between light and dark interface.</div>
 </div>
-<button class="st-toggle" id="darkModeToggle"></button>
+<button class="st-toggle" type="button" role="switch" aria-label="Dark mode" aria-checked="false" id="darkModeToggle"></button>
 </div>
 <div class="st-row">
 <div>
 <div class="st-row-label">Bold Font</div>
 <div class="st-row-sub">Make text across 360 use a bold weight.</div>
 </div>
-<button aria-label="Toggle bold font" class="st-toggle" id="boldFontToggle"></button>
+<button class="st-toggle" type="button" role="switch" aria-label="Bold font" aria-checked="false" id="boldFontToggle"></button>
 </div>
 </div>
 <!-- Cursor -->
@@ -725,7 +725,7 @@
 <div class="bob-toggle-label">Enable Bob</div>
 <div class="bob-toggle-sub">Animated stick figure that reacts to your search typing.</div>
 </div>
-<button class="st-toggle" id="visBobToggle"></button>
+<button class="st-toggle" type="button" role="switch" aria-label="Enable Bob" aria-checked="false" id="visBobToggle"></button>
 </div>
 </div>
 <!-- Project -->
@@ -1346,7 +1346,9 @@
   // Dark Mode
   const darkModeToggle = document.getElementById('darkModeToggle');
   function syncDark() {
-    darkModeToggle.classList.toggle('on', document.body.classList.contains('dark'));
+    const enabled = document.body.classList.contains('dark');
+    darkModeToggle.classList.toggle('on', enabled);
+    darkModeToggle.setAttribute('aria-checked', String(enabled));
   }
   syncDark();
   darkModeToggle.addEventListener('click', () => {
@@ -1366,7 +1368,10 @@
   function syncBoldFont() {
     const enabled = localStorage.getItem('360_bold_font') === 'true';
     document.body.classList.toggle('bold-font', enabled);
-    if (boldFontToggle) boldFontToggle.classList.toggle('on', enabled);
+    if (boldFontToggle) {
+      boldFontToggle.classList.toggle('on', enabled);
+      boldFontToggle.setAttribute('aria-checked', String(enabled));
+    }
   }
   syncBoldFont();
   if (boldFontToggle) {
@@ -1451,10 +1456,12 @@
   const visBobToggle = document.getElementById('visBobToggle');
   let bobOn = localStorage.getItem('360_bob_on') === 'true';
   visBobToggle.classList.toggle('on', bobOn);
+  visBobToggle.setAttribute('aria-checked', String(bobOn));
   visBobToggle.addEventListener('click', () => {
     bobOn = !bobOn;
     localStorage.setItem('360_bob_on', bobOn);
     visBobToggle.classList.toggle('on', bobOn);
+    visBobToggle.setAttribute('aria-checked', String(bobOn));
     const ht = document.getElementById('settingsBobTrack');
     if (ht) ht.classList.toggle('on', bobOn);
   });
