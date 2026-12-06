@@ -961,11 +961,11 @@ async function buildUserChip(user) {
   chip.setAttribute("aria-label", "Account controls");
 
   const avatarHTML = avatarUrl
-    ? `<div class="user-chip-avatar-wrap">
-         <img class="user-chip-avatar" src="${avatarUrl}" alt="${initials}"
+    ? `<div class="user-chip-avatar-wrap" aria-hidden="true">
+         <img class="user-chip-avatar" src="${escapeHtml(avatarUrl)}" alt=""
               onerror="this.outerHTML='<div class=\\'user-chip-initials\\'>${initials}</div>'" />
        </div>`
-    : `<div class="user-chip-avatar-wrap">
+    : `<div class="user-chip-avatar-wrap" aria-hidden="true">
          <div class="user-chip-initials">${initials}</div>
        </div>`;
 
@@ -974,7 +974,7 @@ async function buildUserChip(user) {
       aria-label="Open account menu for ${escapeHtml(username)}"
       aria-controls="userChipDropdown" aria-expanded="false">
       ${avatarHTML}
-      <span class="user-chip-name">${displayName}</span>
+      <span class="user-chip-name">${escapeHtml(displayName)}</span>
       <span class="user-chip-caret" aria-hidden="true">▾</span>
     </button>
     <a class="user-chip-notif-link" href="/notifications" title="Notifications" aria-label="Notifications">
@@ -983,9 +983,9 @@ async function buildUserChip(user) {
     <div class="user-chip-dropdown" id="userChipDropdown" role="group" aria-label="Account options" aria-hidden="true">
       <div class="ucd-header">
         ${avatarUrl
-          ? `<div class="ucd-avatar-wrap"><img class="user-chip-avatar" src="${avatarUrl}" alt=""
+          ? `<div class="ucd-avatar-wrap" aria-hidden="true"><img class="user-chip-avatar" src="${escapeHtml(avatarUrl)}" alt=""
                onerror="this.outerHTML='<div class=\\'user-chip-initials\\' aria-hidden=\\'true\\'>${initials}</div>'" /></div>`
-          : `<div class="ucd-avatar-wrap"><div class="user-chip-initials" aria-hidden="true">${initials}</div></div>`}
+          : `<div class="ucd-avatar-wrap" aria-hidden="true"><div class="user-chip-initials">${initials}</div></div>`}
         <div>
           <div class="ucd-username">${escapeHtml(username)}</div>
           <div class="ucd-email">${escapeHtml(user.email || "")}</div>
