@@ -9,8 +9,8 @@ const CORS = {
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const MODELS = [
-  "nvidia/nemotron-3-ultra-550b-a55b:free",
   "openrouter/free",
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
 ];
 const SYSTEM = [
   "You are a professional translator.",
@@ -51,9 +51,10 @@ async function translateWithModel(
   text: string,
   from: string,
   to: string,
+  timeoutMs = 9000,
 ): Promise<string> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 25000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const response = await fetch(OPENROUTER_URL, {
@@ -73,8 +74,8 @@ async function translateWithModel(
             content: "Translate the following text from " + from + " to " + to + ":\n\n" + text,
           },
         ],
-        max_tokens: 2048,
-        temperature: 0.2,
+        max_tokens: Math.min(2048, Math.max(256, Math.ceil(text.length * 1.5))),
+        temperature: 0.1,
         provider: { sort: "latency" },
       }),
       signal: controller.signal,
@@ -166,6 +167,120 @@ async function defineWithModel(
 }
 
 
+
+type CartesiaVoice = {
+  id?: string;
+  status?: string;
+  access?: string;
+  visibility?: string;
+  language?: string;
+  accents?: Array<{ locale?: string; is_native?: boolean }>;
+};
+
+const CARTESIA_VERSION = "2026-08-14";
+const cartesiaVoiceCache = new Map<string, { id: string; expiresAt: number }>();
+
+async function getCartesiaVoice(locale: string, key: string): Promise<string> {
+  const wanted = locale.trim().replace(/_/g, "-").toLowerCase();
+  const cached = cartesiaVoiceCache.get(wanted);
+  if (cached && Date.now() < cached.expiresAt) return cached.id;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 9000);
+  try {
+    const url = new URL("https://api.cartesia.ai/voices");
+    url.searchParams.set("language", locale);
+    url.searchParams.set("limit", "100");
+
+    const response = await fetch(url, {
+      headers: {
+        "Authorization": "Bearer " + key,
+        "Cartesia-Version": CARTESIA_VERSION,
+        "Accept": "application/json",
+      },
+      signal: controller.signal,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const message = data?.message || data?.error || "Cartesia voice lookup returned HTTP " + response.status;
+      throw new Error(String(message));
+    }
+
+    const voices: CartesiaVoice[] = Array.isArray(data?.data) ? data.data : [];
+    const usable = voices.filter(voice =>
+      typeof voice.id === "string" &&
+      voice.status === "active" &&
+      voice.access === "public" &&
+      voice.visibility === "all"
+    );
+    const exact = usable.find(voice =>
+      (voice.accents || []).some(accent => String(accent.locale || "").toLowerCase() === wanted)
+    );
+    const voice = exact || usable.find(item =>
+      (item.accents || []).some(accent =>
+        String(accent.locale || "").toLowerCase().split("-")[0] === wanted.split("-")[0]
+      )
+    ) || usable[0];
+
+    if (!voice?.id) throw new Error("Cartesia has no public voice for " + locale + ".");
+    cartesiaVoiceCache.set(wanted, { id: voice.id, expiresAt: Date.now() + 30 * 60 * 1000 });
+    return voice.id;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function generateCartesiaSpeech(text: string, locale: string, key: string): Promise<Response> {
+  const voice = await getCartesiaVoice(locale, key);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 35000);
+
+  try {
+    const response = await fetch("https://api.cartesia.ai/tts/bytes", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + key,
+        "Cartesia-Version": CARTESIA_VERSION,
+        "Content-Type": "application/json",
+        "Accept": "audio/mpeg",
+      },
+      body: JSON.stringify({
+        model_id: "sonic-3.6",
+        transcript: text,
+        voice: { id: voice },
+        language: locale,
+        output_format: {
+          container: "mp3",
+          sample_rate: 44100,
+          bit_rate: 128000,
+        },
+      }),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      const message = (await response.text().catch(() => "")).slice(0, 260);
+      throw new Error(message || "Cartesia returned HTTP " + response.status);
+    }
+
+    const contentType = response.headers.get("content-type") || "audio/mpeg";
+    if (!contentType.toLowerCase().startsWith("audio/") || !response.body) {
+      throw new Error("Cartesia did not return playable audio.");
+    }
+
+    return new Response(response.body, {
+      headers: {
+        ...CORS,
+        "Content-Type": contentType,
+        "Content-Disposition": "inline; filename=translation.mp3",
+        "Cache-Control": "no-store",
+      },
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 type FreeTtsVoice = { ShortName?: string; Locale?: string; short_name?: string; locale?: string };
 let freeTtsVoiceCache: { voices: FreeTtsVoice[]; expiresAt: number } | null = null;
 
@@ -220,11 +335,28 @@ Deno.serve(async (req: Request) => {
     const locale = typeof body.locale === "string" && body.locale.trim() ? body.locale.trim() : "en-US";
     if (!speechText) return reply({ error: "Missing required field: text." }, 400);
     if (speechText.length > 5000) {
-      return reply({ error: "FreeTTS free requests are limited to 5,000 characters." }, 413);
+      return reply({ error: "Speech requests are limited to 5,000 characters." }, 413);
+    }
+
+    const cartesiaKey = Deno.env.get("CARTESIA_TTS_KEY");
+    let cartesiaError = "";
+    if (cartesiaKey) {
+      try {
+        return await generateCartesiaSpeech(speechText, locale, cartesiaKey);
+      } catch (error) {
+        cartesiaError = error instanceof Error ? error.message : String(error);
+        console.warn("[translator-tts] Cartesia unavailable; trying FreeTTS: " + cartesiaError.slice(0, 180));
+      }
     }
 
     const key = Deno.env.get("TRANSLATOR_TTS_KEY");
-    if (!key) return reply({ error: "TRANSLATOR_TTS_KEY is not configured for 360 Translator." }, 503);
+    if (!key) {
+      return reply({
+        error: cartesiaError
+          ? "Cartesia could not generate speech and FreeTTS is not configured."
+          : "CARTESIA_TTS_KEY and TRANSLATOR_TTS_KEY are not configured for 360 Translator.",
+      }, 503);
+    }
 
     try {
       const voice = await getFreeTtsVoice(locale, key);
@@ -297,8 +429,8 @@ Deno.serve(async (req: Request) => {
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      console.error("[translator-tts] " + message.slice(0, 180));
-      return reply({ error: "FreeTTS could not generate speech. " + message.slice(0, 220) }, 502);
+      console.error("[translator-tts] FreeTTS " + message.slice(0, 180));
+      return reply({ error: "Speech generation failed. " + message.slice(0, 220) }, 502);
     }
   }
 
@@ -356,7 +488,7 @@ Deno.serve(async (req: Request) => {
   const errors: string[] = [];
   for (const model of MODELS) {
     try {
-      const translated = await translateWithModel(key, model, text, from, to);
+      const translated = await translateWithModel(key, model, text, from, to, model === MODELS[0] ? 9000 : 14000);
       return reply({ translated, via: model });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
