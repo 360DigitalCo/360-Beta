@@ -134,6 +134,14 @@
 
   function is360Address(addr) { const value = (addr||"").toLowerCase(); return value.endsWith("@360-search.com") || value.endsWith("@mail.360-search.com"); }
 
+  function default360Address(username) {
+    const name = String(username||"").toLowerCase();
+    const local = name.replace(/[^a-z0-9._+-]/g, "");
+    if (!local) return null;
+    const founder = ["zaki","zakii","mingze"].includes(name) || name.includes("jayden");
+    return local + (founder ? "@360-search.com" : "@mail.360-search.com");
+  }
+
   // ── DOM helpers ────────────────────────────────────────────
   const $ = id => document.getElementById(id);
 
@@ -200,7 +208,7 @@
       .select("mail_address,username").eq("id", currentUser.id).maybeSingle();
     mailAddress =
       p?.mail_address ||
-      (p?.username ? p.username.toLowerCase().replace(/[^a-z0-9._+-]/g,"") + "@mail.360-search.com" : null) ||
+      default360Address(p?.username) ||
       currentUser.email;
     $("myAddressPill").textContent = mailAddress || "No address";
   }
