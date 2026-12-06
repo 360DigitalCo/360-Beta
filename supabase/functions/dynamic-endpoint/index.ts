@@ -169,13 +169,13 @@ async function defineWithModel(
 type FreeTtsVoice = { ShortName?: string; Locale?: string; short_name?: string; locale?: string };
 let freeTtsVoiceCache: { voices: FreeTtsVoice[]; expiresAt: number } | null = null;
 
-async function getFreeTtsVoice(locale: string): Promise<string> {
+async function getFreeTtsVoice(locale: string, key: string): Promise<string> {
   if (!freeTtsVoiceCache || Date.now() >= freeTtsVoiceCache.expiresAt) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12000);
     try {
       const response = await fetch("https://freetts.org/api/voices", {
-        headers: { "Accept": "application/json" },
+        headers: { "Accept": "application/json", "x-api-key": key },
         signal: controller.signal,
       });
       const data = await response.json().catch(() => null);
@@ -227,7 +227,7 @@ Deno.serve(async (req: Request) => {
     if (!key) return reply({ error: "TRANSLATOR_TTS_KEY is not configured for 360 Translator." }, 503);
 
     try {
-      const voice = await getFreeTtsVoice(locale);
+      const voice = await getFreeTtsVoice(locale, key);
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 45000);
       let generated: any;
