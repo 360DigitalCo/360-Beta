@@ -30,7 +30,7 @@ function cleanUrl(value: unknown) {
 
 function safeLink(link: Record<string, any>) {
   return {
-    id: link.idString || link.id || "",
+    id: String(link.idString || link.id || ""),
     url: link.secureShortURL || link.shortURL || "",
     path: link.path || "",
     title: link.title || "",
