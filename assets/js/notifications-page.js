@@ -119,7 +119,13 @@
     const session = api.user;
     if(!session){
       state.innerHTML = 'Sign in to view notifications and manage notification preferences. <a class="notification-signin" href="/signin?from=%2Fnotifications">Sign in</a>';
+      list.innerHTML = '<div class="notification-empty">Sign in to see your notifications.</div>';
       $('#notificationSettings').classList.add('notification-disabled');
+      $('#markAllRead').disabled = true;
+      ['notifyEnabled','notifyChat','notifyStocks','notifyNews','stockThreshold'].forEach(id => {
+        const control = document.getElementById(id);
+        if(control) control.disabled = true;
+      });
       return;
     }
 
