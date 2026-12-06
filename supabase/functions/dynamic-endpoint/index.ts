@@ -165,11 +165,44 @@ async function defineWithModel(
   }
 }
 
+
+type FreeTtsVoice = { ShortName?: string; Locale?: string; short_name?: string; locale?: string };
+let freeTtsVoiceCache: { voices: FreeTtsVoice[]; expiresAt: number } | null = null;
+
+async function getFreeTtsVoice(locale: string): Promise<string> {
+  if (!freeTtsVoiceCache || Date.now() >= freeTtsVoiceCache.expiresAt) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    try {
+      const response = await fetch("https://freetts.org/api/voices", {
+        headers: { "Accept": "application/json" },
+        signal: controller.signal,
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error("FreeTTS voice list returned HTTP " + response.status);
+      const voices = Array.isArray(data) ? data : (Array.isArray(data?.voices) ? data.voices : []);
+      if (!voices.length) throw new Error("FreeTTS returned an empty voice list.");
+      freeTtsVoiceCache = { voices, expiresAt: Date.now() + 30 * 60 * 1000 };
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  const wanted = locale.trim().replace(/_/g, "-").toLowerCase();
+  const languageCode = wanted.split("-")[0];
+  const voiceLocale = (voice: FreeTtsVoice) => String(voice.Locale || voice.locale || "").toLowerCase();
+  const voice = freeTtsVoiceCache.voices.find(item => voiceLocale(item) === wanted)
+    || freeTtsVoiceCache.voices.find(item => voiceLocale(item) === languageCode || voiceLocale(item).startsWith(languageCode + "-"));
+  const shortName = voice?.ShortName || voice?.short_name;
+  if (!shortName) throw new Error("FreeTTS has no voice for " + locale + ".");
+  return shortName;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return reply({ error: "Use POST with { text, from, to }." }, 405);
 
-  let body: { action?: unknown; text?: unknown; from?: unknown; to?: unknown; language?: unknown };
+  let body: { action?: unknown; text?: unknown; from?: unknown; to?: unknown; language?: unknown; locale?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -181,6 +214,93 @@ Deno.serve(async (req: Request) => {
   }
 
   const action = typeof body.action === "string" ? body.action : "translate";
+
+  if (action === "tts") {
+    const speechText = typeof body.text === "string" ? body.text.trim() : "";
+    const locale = typeof body.locale === "string" && body.locale.trim() ? body.locale.trim() : "en-US";
+    if (!speechText) return reply({ error: "Missing required field: text." }, 400);
+    if (speechText.length > 5000) {
+      return reply({ error: "FreeTTS free requests are limited to 5,000 characters." }, 413);
+    }
+
+    const key = Deno.env.get("TRANSLATOR_TTS_KEY");
+    if (!key) return reply({ error: "TRANSLATOR_TTS_KEY is not configured for 360 Translator." }, 503);
+
+    try {
+      const voice = await getFreeTtsVoice(locale);
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 45000);
+      let generated: any;
+      try {
+        const response = await fetch("https://freetts.org/api/v1/tts", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-api-key": key,
+            "Accept": "application/json",
+          },
+          body: JSON.stringify({
+            text: speechText,
+            voice,
+            rate: "+0%",
+            pitch: "+0Hz",
+            output_format: "mp3",
+          }),
+          signal: controller.signal,
+        });
+        generated = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const message = typeof generated?.error === "string"
+            ? generated.error
+            : generated?.error?.message || generated?.message || "FreeTTS returned HTTP " + response.status;
+          return reply({ error: message }, response.status === 429 ? 429 : 502);
+        }
+      } finally {
+        clearTimeout(timeout);
+      }
+
+      let audioUrl = "";
+      if (typeof generated?.file_id === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(generated.file_id)) {
+        audioUrl = "https://freetts.org/api/audio/" + encodeURIComponent(generated.file_id);
+      } else if (typeof generated?.audio_url === "string") {
+        const candidate = new URL(generated.audio_url, "https://freetts.org");
+        if (candidate.protocol !== "https:" || candidate.hostname !== "freetts.org") {
+          return reply({ error: "FreeTTS returned an invalid audio URL." }, 502);
+        }
+        audioUrl = candidate.toString();
+      } else {
+        return reply({ error: "FreeTTS did not return an audio file ID." }, 502);
+      }
+
+      const audioController = new AbortController();
+      const audioTimeout = setTimeout(() => audioController.abort(), 45000);
+      try {
+        const audioResponse = await fetch(audioUrl, {
+          headers: { "x-api-key": key },
+          signal: audioController.signal,
+        });
+        if (!audioResponse.ok) {
+          return reply({ error: "FreeTTS audio download returned HTTP " + audioResponse.status }, 502);
+        }
+        const audioBytes = await audioResponse.arrayBuffer();
+        if (!audioBytes.byteLength) return reply({ error: "FreeTTS returned an empty audio file." }, 502);
+        return new Response(audioBytes, {
+          headers: {
+            ...CORS,
+            "Content-Type": "audio/mpeg",
+            "Content-Disposition": "inline; filename=translation.mp3",
+            "Cache-Control": "no-store",
+          },
+        });
+      } finally {
+        clearTimeout(audioTimeout);
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error("[translator-tts] " + message.slice(0, 180));
+      return reply({ error: "FreeTTS could not generate speech. " + message.slice(0, 220) }, 502);
+    }
+  }
 
   if (action === "define") {
     const dictionaryText = typeof body.text === "string" ? body.text : "";
