@@ -891,6 +891,7 @@
     }
     customFeeds.push(url);
     localStorage.setItem("360_rss_feeds", JSON.stringify(customFeeds));
+    window.SiteNotifications?.checkCustomFeeds(true);
     input.value = "";
     renderRssList();
     showToast("Feed added");

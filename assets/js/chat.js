@@ -897,6 +897,7 @@ function onIncoming(msg){
   renderMessage(msg,true);
   trackUnread(msg);
   window.ChatNotif?.onMessage(msg,activeRoom,currentUserId);
+  if(msg.user_id !== currentUserId) void clearRoomNotification(activeRoom);
 }
 
 /* ══════════════════════════════════════════════════════
@@ -2763,6 +2764,16 @@ function trackUnread(msg){
   if(dmEl&&t==='dm'){let b=dmEl.querySelector('.ch-unread-badge');if(!b){b=document.createElement('span');b.className='ch-unread-badge';dmEl.appendChild(b);}b.textContent=unreadCounts[key]>99?'99+':String(unreadCounts[key]);}
   if(!document.hasFocus()){const orig=document.title;let i=0;const ti=setInterval(()=>{document.title=i++%2===0?'💬 New message!':orig;if(i>6){clearInterval(ti);document.title=orig;}},700);}
 }
+async function clearRoomNotification(room){
+  if(!currentUserId || !room) return;
+  try{
+    await sb.from('chat_notifications')
+      .update({count:0,is_read:true,updated_at:new Date().toISOString()})
+      .eq('user_id',currentUserId)
+      .eq('room_type',room.type)
+      .eq('room_id',String(room.id));
+  }catch(e){}
+}
 async function markRoomRead(room){
   if(!currentUserId) return;
   unreadCounts[getRoomKey(room)]=0;
@@ -2772,6 +2783,7 @@ async function markRoomRead(room){
     rb?.classList.remove('unread'); rb?.querySelector('.rail-unread')?.remove();
   }
   try{await sb.from('last_read').upsert({user_id:currentUserId,room_type:room.type,room_id:String(room.id),last_read_at:new Date().toISOString()},{onConflict:'user_id,room_type,room_id'});}catch(e){}
+  void clearRoomNotification(room);
 }
 
 /* ══════════════════════════════════════════════════════

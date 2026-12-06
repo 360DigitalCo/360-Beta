@@ -40,6 +40,7 @@
 
   function sendPush(title, body, tag) {
     if (!state.pushEnabled || !state.pushGranted || document.hasFocus() || state.dnd) return;
+    if (window.SiteNotifications && !window.SiteNotifications.enabled("chat")) return;
     try {
       const n = new Notification(title, {
         body:  (body || "").slice(0, 120),
@@ -310,9 +311,33 @@
         to   { transform: scale(1); }
       }
       .room-item, .dm-item { position: relative; }
+      .notifications-inbox-dot{
+        position:absolute;top:3px;right:4px;width:7px;height:7px;
+        border-radius:50%;background:#ef4444;border:1.5px solid var(--bg,#111827);
+        pointer-events:none;
+      }
+      .notifications-inbox-dot[hidden]{display:none;}
     `;
     document.head.appendChild(style);
   }
+
+  function syncInboxBadge(){
+    const badge = document.querySelector(".notifications-inbox-dot");
+    if(!badge) return;
+    const api = window.SiteNotifications;
+    if(!api){ badge.hidden = true; return; }
+    const unread = (api.rows || []).filter(row => {
+      const category = row.room_type === "stock" ? "stocks" : row.room_type === "news" ? "news" : "chat";
+      return (row.count > 0 || !row.is_read) && api.enabled(category);
+    }).length;
+    badge.hidden = unread === 0;
+    badge.title = unread ? unread + " unread notifications" : "Notifications";
+  }
+
+  document.addEventListener("360:notificationsUpdated", syncInboxBadge);
+  document.addEventListener("360:notificationsReady", syncInboxBadge);
+  document.addEventListener("360:notificationSettingsChanged", syncInboxBadge);
+  window.addEventListener("focus", syncInboxBadge);
 
   /* ============================================================
      INIT
@@ -320,6 +345,7 @@
   function init() {
     injectStyles();
     initNotifButton();
+    syncInboxBadge();
     initDNDToggle();
     renderAllBadges();
   }

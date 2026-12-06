@@ -18,6 +18,7 @@
     grid: $("#stocksGrid"),
     qCompany: $("#qCompany"),
     qSymbol: $("#qSymbol"),
+    bookmarkButton: $("#stockBookmarkBtn"),
     qPrice: $("#qPrice"),
     qChange: $("#qChange"),
     rangeBtns: $("#rangeBtns"),
@@ -33,6 +34,9 @@
   let chartInstance = null;
   let searchDebounce = null;
   let loadSequence = 0;
+  let currentUserId = null;
+  let currentCompanyName = "";
+  const bookmarkedStocks = new Map();
 
   const PREF_SYMBOL_KEY = "stocksSymbol";
   const PREF_RANGE_KEY = "stocksRange";
@@ -218,6 +222,7 @@
   }
 
   function renderQuote(d) {
+    currentCompanyName = d.companyName || currentSymbol;
     els.qCompany.textContent = `${d.companyName} · ${d.exchangeName || ""}`.trim();
     els.qSymbol.textContent = d.symbol;
     els.qPrice.textContent = d.lastClose != null ? fmtNum(d.lastClose, { maximumFractionDigits: 2 }) + (d.currency ? " " + d.currency : "") : "—";
@@ -235,6 +240,101 @@
     els.watchlistChips.querySelectorAll(".watchlist-chip").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.symbol === symbol);
     });
+    updateBookmarkButton();
+  }
+
+  function updateBookmarkButton() {
+    if (!els.bookmarkButton) return;
+    const saved = bookmarkedStocks.has(currentSymbol);
+    els.bookmarkButton.classList.toggle("saved", saved);
+    els.bookmarkButton.textContent = saved ? "★ Saved" : "☆ Save stock";
+    els.bookmarkButton.setAttribute("aria-pressed", saved ? "true" : "false");
+  }
+
+  function renderSavedWatchlist() {
+    els.watchlistChips.querySelectorAll(".saved-watchlist-chip").forEach(btn => btn.remove());
+    const quickSymbols = new Set(
+      Array.from(els.watchlistChips.querySelectorAll(".watchlist-chip:not(.saved-watchlist-chip)"))
+        .map(btn => btn.dataset.symbol)
+    );
+    bookmarkedStocks.forEach((companyName, symbol) => {
+      if (quickSymbols.has(symbol)) return;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "watchlist-chip saved-watchlist-chip";
+      btn.dataset.symbol = symbol;
+      btn.title = companyName || symbol;
+      btn.textContent = "★ " + symbol;
+      btn.classList.toggle("active", symbol === currentSymbol);
+      els.watchlistChips.appendChild(btn);
+    });
+    setActiveWatchlistChip(currentSymbol);
+  }
+
+  async function loadBookmarks() {
+    const client = window.supabaseClient;
+    if (!client) return;
+    const { data: { session } } = await client.auth.getSession();
+    currentUserId = session?.user?.id || null;
+    if (!currentUserId) {
+      bookmarkedStocks.clear();
+      renderSavedWatchlist();
+      updateBookmarkButton();
+      return;
+    }
+    const { data, error } = await client
+      .from("stock_bookmarks")
+      .select("symbol,company_name")
+      .eq("user_id", currentUserId)
+      .order("created_at", { ascending: true });
+    if (error) {
+      console.warn("Could not load stock bookmarks:", error.message);
+      return;
+    }
+    bookmarkedStocks.clear();
+    (data || []).forEach(item => bookmarkedStocks.set(item.symbol, item.company_name || item.symbol));
+    renderSavedWatchlist();
+    updateBookmarkButton();
+  }
+
+  async function toggleBookmark() {
+    if (!currentUserId) {
+      const from = window.location.pathname + window.location.search;
+      window.location.href = "/signin?from=" + encodeURIComponent(from);
+      return;
+    }
+    const symbol = currentSymbol;
+    const companyName = currentCompanyName || symbol;
+    els.bookmarkButton.disabled = true;
+    const saved = bookmarkedStocks.has(symbol);
+    let result;
+    try {
+      if (saved) {
+        result = await window.supabaseClient
+          .from("stock_bookmarks")
+          .delete()
+          .eq("user_id", currentUserId)
+          .eq("symbol", symbol);
+      } else {
+        result = await window.supabaseClient
+          .from("stock_bookmarks")
+          .upsert({ user_id: currentUserId, symbol, company_name: companyName }, { onConflict: "user_id,symbol" });
+      }
+    } catch (error) {
+      result = { error };
+    }
+    els.bookmarkButton.disabled = false;
+    if (result?.error) {
+      console.error("Stock bookmark failed:", result.error);
+      els.bookmarkButton.textContent = "Could not save";
+      setTimeout(updateBookmarkButton, 1400);
+      return;
+    }
+    if (saved) bookmarkedStocks.delete(symbol);
+    else bookmarkedStocks.set(symbol, companyName);
+    renderSavedWatchlist();
+    updateBookmarkButton();
+    if (!saved) window.SiteNotifications?.checkStockBookmarks(true);
   }
 
   function setActiveRangeBtn(range) {
@@ -282,6 +382,9 @@
       if (requestId === loadSequence && refreshButton) refreshButton.disabled = false;
     }
   }
+
+  // --- stock bookmarks ---
+  els.bookmarkButton?.addEventListener("click", toggleBookmark);
 
   // --- range buttons ---
   els.rangeBtns.addEventListener("click", (e) => {
@@ -346,8 +449,12 @@
   }, 60000);
 
   // --- init ---
-  const urlSymbol = new URLSearchParams(window.location.search).get("symbol");
-  const initialSymbol = urlSymbol || localStorage.getItem(PREF_SYMBOL_KEY) || "AAPL";
-  const initialRange = localStorage.getItem(PREF_RANGE_KEY) || "6mo";
-  loadSymbol(initialSymbol, initialRange);
+  async function init() {
+    await loadBookmarks();
+    const urlSymbol = new URLSearchParams(window.location.search).get("symbol");
+    const initialSymbol = urlSymbol || localStorage.getItem(PREF_SYMBOL_KEY) || "AAPL";
+    const initialRange = localStorage.getItem(PREF_RANGE_KEY) || "6mo";
+    await loadSymbol(initialSymbol, initialRange);
+  }
+  init();
 })();
