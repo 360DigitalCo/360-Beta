@@ -130,7 +130,6 @@ Deno.serve(async (req: Request) => {
       alias: result.path || alias || null,
       originalUrl: result.originalURL || destination,
       linkId: result.idString || result.id || null,
-      reused: result.createdAt ? false : true,
     });
   } catch (error) {
     const aborted = error instanceof Error && error.name === "AbortError";
