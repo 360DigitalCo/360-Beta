@@ -1,6 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const DOMAIN = "url.360-search.com";
+const PRIMARY_DOMAIN = "link.360-search.com";
+const LEGACY_DOMAIN = "url.360-search.com";
+const MANAGED_DOMAINS = new Set([PRIMARY_DOMAIN, LEGACY_DOMAIN]);
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -28,35 +30,6 @@ function cleanUrl(value: unknown) {
   }
 }
 
-function safeLink(link: Record<string, any>) {
-  let path = typeof link.path === "string" ? link.path.trim() : "";
-  let url = "";
-  for (const candidate of [link.secureShortURL, link.shortURL, link.shortUrl]) {
-    if (typeof candidate !== "string" || !candidate.trim()) continue;
-    try {
-      const parsed = new URL(candidate.trim());
-      if (["http:", "https:"].includes(parsed.protocol) && parsed.hostname.toLowerCase() === DOMAIN) {
-        url = parsed.toString();
-        break;
-      }
-    } catch {
-      // Fall back to the domain and path below.
-    }
-  }
-  while (path.startsWith("/")) path = path.slice(1);
-  while (path.endsWith("/")) path = path.slice(0,-1);
-  if (!url && path) url = "https://" + DOMAIN + "/" + encodeURIComponent(path);
-  return {
-    id: String(link.idString || link.id || ""),
-    url,
-    path,
-    title: link.title || "",
-    destination: link.originalURL || "",
-    createdAt: link.createdAt || null,
-    archived: !!link.archived,
-  };
-}
-
 async function shortIo(path: string, apiKey: string, method = "GET", body?: unknown, base = "https://api.short.io") {
   const response = await fetch(base + path, {
     method,
@@ -78,21 +51,99 @@ async function shortIo(path: string, apiKey: string, method = "GET", body?: unkn
   return data;
 }
 
-async function getDomainId(apiKey: string) {
-  // The domains endpoint supports up to 300 entries. Filter locally instead
-  // of relying on server-side pattern matching.
-  const domains = await shortIo("/api/domains?limit=300", apiKey);
-  const domain = Array.isArray(domains)
-    ? domains.find((item: any) => String(item.hostname || "").toLowerCase() === DOMAIN)
-    : null;
-  return domain?.id ? Number(domain.id) : null;
+async function getManagedDomains(apiKey: string) {
+  const result = await shortIo("/api/domains?limit=300", apiKey);
+  if (!Array.isArray(result)) return [];
+  return result
+    .filter((domain: any) => {
+      const hostname = String(domain.hostname || "").toLowerCase();
+      return MANAGED_DOMAINS.has(hostname) && Number(domain.id) > 0;
+    })
+    .map((domain: any) => ({
+      id: Number(domain.id),
+      hostname: String(domain.hostname).toLowerCase(),
+    }))
+    .sort((a: any, b: any) => {
+      if (a.hostname === LEGACY_DOMAIN) return -1;
+      if (b.hostname === LEGACY_DOMAIN) return 1;
+      return a.hostname.localeCompare(b.hostname);
+    });
 }
 
-async function ensureManagedLink(linkId: string, apiKey: string) {
-  const domainId = await getDomainId(apiKey);
-  if (!domainId) return false;
+function encodePageState(state: Record<string, { nextPageToken: string | null; count: number }>) {
+  const bytes = new TextEncoder().encode(JSON.stringify({ v: 1, domains: state }));
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function decodePageState(value: string, domains: Array<{ id: number; hostname: string }>) {
+  if (!value) return null;
+  try {
+    const padded = value.replace(/-/g, "+").replace(/_/g, "/");
+    const binary = atob(padded + "=".repeat((4 - padded.length % 4) % 4));
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const parsed = JSON.parse(new TextDecoder().decode(bytes));
+    if (parsed?.v === 1 && parsed.domains && typeof parsed.domains === "object") {
+      const allowed = new Set(domains.map((domain) => String(domain.id)));
+      const state: Record<string, { nextPageToken: string | null; count: number }> = {};
+      for (const [id, page] of Object.entries(parsed.domains)) {
+        if (!allowed.has(id) || !page || typeof page !== "object") continue;
+        const item = page as any;
+        state[id] = {
+          nextPageToken: typeof item.nextPageToken === "string" && item.nextPageToken ? item.nextPageToken : null,
+          count: Math.max(0, Number(item.count) || 0),
+        };
+      }
+      if (Object.keys(state).length) return state;
+    }
+  } catch {
+    // Older manager versions returned Short.io's raw page token.
+  }
+
+  const legacy = domains.find((domain) => domain.hostname === LEGACY_DOMAIN);
+  const fallback = legacy || domains.find((domain) => domain.hostname === PRIMARY_DOMAIN);
+  return fallback ? { [String(fallback.id)]: { nextPageToken: value, count: 0 } } : null;
+}
+
+function safeLink(link: Record<string, any>, domainById: Map<number, string>) {
+  let path = typeof link.path === "string" ? link.path.trim() : "";
+  while (path.startsWith("/")) path = path.slice(1);
+  while (path.endsWith("/")) path = path.slice(0, -1);
+
+  const domainId = Number(link.DomainId || link.domainId);
+  const domainHost = domainById.get(domainId) || "";
+  let url = "";
+  for (const candidate of [link.secureShortURL, link.shortURL, link.shortUrl]) {
+    if (typeof candidate !== "string" || !candidate.trim()) continue;
+    try {
+      const parsed = new URL(candidate.trim());
+      if (["http:", "https:"].includes(parsed.protocol) && MANAGED_DOMAINS.has(parsed.hostname.toLowerCase())) {
+        url = parsed.toString();
+        break;
+      }
+    } catch {
+      // Fall back to the known managed domain and path below.
+    }
+  }
+  if (!url && path && domainHost) url = "https://" + domainHost + "/" + encodeURIComponent(path);
+
+  return {
+    id: String(link.idString || link.id || ""),
+    url,
+    path,
+    title: link.title || "",
+    destination: link.originalURL || "",
+    createdAt: link.createdAt || null,
+    archived: !!link.archived,
+    domain: domainHost,
+  };
+}
+
+async function getManagedLink(linkId: string, apiKey: string, domains: Array<{ id: number; hostname: string }>) {
   const link = await shortIo("/links/" + encodeURIComponent(linkId), apiKey);
-  return Number(link.DomainId || link.domainId) === domainId;
+  const domainId = Number(link.DomainId || link.domainId);
+  return domains.some((domain) => domain.id === domainId) ? link : null;
 }
 
 Deno.serve(async (req: Request) => {
@@ -114,7 +165,6 @@ Deno.serve(async (req: Request) => {
     global: { headers: { Authorization: authHeader } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  // This client has no persisted session, so pass the caller's JWT explicitly.
   const { data: userData, error: userError } = await userClient.auth.getUser(accessToken);
   if (userError || !userData?.user) {
     console.warn("[shortio-manager] Supabase session verification failed:", userError?.message || "no user returned");
@@ -147,21 +197,58 @@ Deno.serve(async (req: Request) => {
   if (!apiKey) return json({ error: "The short-link service is not configured." }, 503);
 
   try {
+    const domains = await getManagedDomains(apiKey);
+    const primaryDomain = domains.find((domain) => domain.hostname === PRIMARY_DOMAIN);
+    if (!primaryDomain) {
+      return json({ error: "The Short.io domain link.360-search.com was not found in the configured account." }, 404);
+    }
+    const domainById = new Map(domains.map((domain) => [domain.id, domain.hostname]));
+
     if (action === "list") {
-      const domainId = await getDomainId(apiKey);
-      if (!domainId) return json({ error: "The configured Short.io domain could not be found." }, 404);
-      const pageToken = cleanText(body.pageToken, 512);
-      const params = new URLSearchParams({
-        domain_id: String(domainId),
-        limit: "100",
-        dateSortOrder: "desc",
+      const cursor = decodePageState(cleanText(body.pageToken, 2048), domains);
+      const pages = await Promise.all(domains.map(async (domain) => {
+        const previous = cursor?.[String(domain.id)];
+        if (previous && previous.nextPageToken === null) {
+          return { domain, result: { links: [], count: previous.count, nextPageToken: null }, totalCount: previous.count };
+        }
+        const params = new URLSearchParams({
+          domain_id: String(domain.id),
+          limit: "75",
+          dateSortOrder: "desc",
+        });
+        if (previous?.nextPageToken) params.set("pageToken", previous.nextPageToken);
+        const result = await shortIo("/api/links?" + params.toString(), apiKey);
+        return {
+          domain,
+          result,
+          totalCount: Math.max(0, Number(result.count) || Number(previous?.count) || 0),
+        };
+      }));
+
+      const nextState: Record<string, { nextPageToken: string | null; count: number }> = {};
+      const links = pages.flatMap((page) => {
+        nextState[String(page.domain.id)] = {
+          nextPageToken: typeof page.result.nextPageToken === "string" && page.result.nextPageToken
+            ? page.result.nextPageToken
+            : null,
+          count: page.totalCount,
+        };
+        return (Array.isArray(page.result.links) ? page.result.links : [])
+          .map((link: Record<string, any>) => safeLink(link, domainById))
+          .filter((link: any) => link.url);
       });
-      if (pageToken) params.set("pageToken", pageToken);
-      const result = await shortIo("/api/links?" + params.toString(), apiKey);
+
+      links.sort((a: any, b: any) => {
+        const left = Date.parse(a.createdAt || "") || 0;
+        const right = Date.parse(b.createdAt || "") || 0;
+        return right - left;
+      });
+
+      const hasMore = Object.values(nextState).some((page) => page.nextPageToken !== null);
       return json({
-        links: (Array.isArray(result.links) ? result.links : []).map((link: Record<string, any>) => safeLink(link)),
-        count: Number(result.count || 0),
-        nextPageToken: result.nextPageToken || null,
+        links,
+        count: Object.values(nextState).reduce((total, page) => total + page.count, 0),
+        nextPageToken: hasMore ? encodePageState(nextState) : null,
       });
     }
 
@@ -170,12 +257,15 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "update") {
-      if (!await ensureManagedLink(linkId, apiKey)) return json({ error: "That link is not on the 360 short domain." }, 404);
+      const existing = await getManagedLink(linkId, apiKey, domains);
+      if (!existing) return json({ error: "That link is not on a managed 360 short domain." }, 404);
       const update: Record<string, unknown> = {};
       if (typeof body.title === "string") update.title = cleanText(body.title, 100);
       if (typeof body.path === "string") {
         const path = cleanText(body.path, 40);
-        if (path && !/^[a-zA-Z0-9_-]{3,40}$/.test(path)) return json({ error: "Slug must be 3–40 letters, numbers, hyphens or underscores." }, 400);
+        if (path && !/^[a-zA-Z0-9_-]{3,40}$/.test(path)) {
+          return json({ error: "Slug must be 3–40 letters, numbers, hyphens or underscores." }, 400);
+        }
         update.path = path || null;
       }
       if (typeof body.destination === "string") {
@@ -185,8 +275,9 @@ Deno.serve(async (req: Request) => {
       }
       if (typeof body.archived === "boolean") update.archived = body.archived;
       if (!Object.keys(update).length) return json({ error: "No supported changes were provided." }, 400);
+
       const result = await shortIo("/links/" + encodeURIComponent(linkId), apiKey, "POST", update);
-      return json({ link: safeLink(result) });
+      return json({ link: safeLink({ ...existing, ...result }, domainById) });
     }
 
     return json({ error: "Unknown action." }, 400);
