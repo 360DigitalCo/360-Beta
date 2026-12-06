@@ -3086,8 +3086,9 @@ function localDateValue(){
     // Wait for the chat auth/profile bootstrap before asking Supabase.
     await new Promise(resolve=>{
       if(window.currentUserId) return resolve();
+      // voice-auth-ready fires once an authenticated user and profile are loaded.
+      // Don't time out here: a delayed auth response must never skip the age check.
       window.addEventListener('voice-auth-ready',resolve,{once:true});
-      setTimeout(resolve,4000);
     });
 
     if(!window.currentUserId || !gate){
