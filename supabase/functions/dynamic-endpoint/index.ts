@@ -1,5 +1,5 @@
 // 360 AI Translator. POST { text, from?, to } -> { translated }.
-// Uses the same OpenRouter secret as 360 AI and models confirmed in project logs.
+// Uses TRANSLATION_AI_KEY from Supabase secrets (an OpenRouter API key).
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -192,8 +192,8 @@ Deno.serve(async (req: Request) => {
       return reply({ error: "The translated text is too long to define. Send up to 8,000 characters." }, 413);
     }
 
-    const key = Deno.env.get("OPENROUTER_API_KEY");
-    if (!key) return reply({ error: "OPENROUTER_API_KEY is not configured for 360 AI." }, 500);
+    const key = Deno.env.get("TRANSLATION_AI_KEY");
+    if (!key) return reply({ error: "TRANSLATION_AI_KEY is not configured for 360 Translator." }, 500);
 
     const errors: string[] = [];
     for (const model of MODELS) {
@@ -230,8 +230,8 @@ Deno.serve(async (req: Request) => {
     return reply({ translated: text, unchanged: true });
   }
 
-  const key = Deno.env.get("OPENROUTER_API_KEY");
-  if (!key) return reply({ error: "OPENROUTER_API_KEY is not configured for 360 AI." }, 500);
+  const key = Deno.env.get("TRANSLATION_AI_KEY");
+  if (!key) return reply({ error: "TRANSLATION_AI_KEY is not configured for 360 Translator." }, 500);
 
   const errors: string[] = [];
   for (const model of MODELS) {
