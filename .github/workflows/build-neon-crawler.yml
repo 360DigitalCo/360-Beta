@@ -1,0 +1,38 @@
+name: Bundle Neon crawler
+
+on:
+  push:
+    branches:
+      - neon-crawler-migration
+    paths:
+      - neon/crawler/source.zip.b64
+      - .github/workflows/build-neon-crawler.yml
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Unpack crawler source
+        run: |
+          mkdir -p work
+          base64 --decode neon/crawler/source.zip.b64 > /tmp/crawler-source.zip
+          unzip -q /tmp/crawler-source.zip -d work
+      - name: Install and bundle
+        working-directory: work
+        run: |
+          npm install --no-audit --no-fund
+          ./node_modules/.bin/esbuild index.mjs --bundle --platform=node --target=node24 --format=esm --banner:js="import{createRequire as ___cr}from'module';import{fileURLToPath as ___f}from'url';import{dirname as ___d}from'path';const require=___cr(import.meta.url);const __filename=___f(import.meta.url);const __dirname=___d(import.meta.url);" --outfile=dist/index.mjs
+          cd dist
+          zip -q -j ../crawler-bundle.zip index.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neon-crawler-bundle
+          path: work/crawler-bundle.zip
+          if-no-files-found: error
