@@ -237,7 +237,7 @@ function normalizeMapbox(feature: any) {
         rating: null, ratingMax: 5, reviewsCount: null, phone: clean(props.metadata?.phone || props.phone, 80),
         website: clean(props.metadata?.website || props.website, 1000), openState: "", photo: "", photos: [],
         applePlaceId: "", yelpPlaceId: "", appleUrl: "", yelpUrl: "", mapboxId: clean(props.mapbox_id, 160),
-        source: "Mapbox", sources: ["Mapbox"],
+        source: "Mapbox", sources: ["Mapbox"], temporaryData: true,
     };
 }
 
@@ -340,6 +340,7 @@ function mergeNormalizedPlaces(groups: any[][]) {
         existing.reviewsCount = existing.reviewsCount ?? row.reviewsCount;
         existing.photos = [...new Set([...(existing.photos || []), ...(row.photos || [])])].slice(0, 5);
         existing.previewReviews = existing.previewReviews || row.previewReviews;
+        existing.temporaryData = !!existing.temporaryData && !!row.temporaryData;
     }
     return merged.slice(0, 40);
 }
