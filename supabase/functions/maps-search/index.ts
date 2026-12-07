@@ -100,8 +100,15 @@ function normalizeApple(row: any) {
     if (!point || !clean(row?.title, 180)) return null;
 
     const attribution = row?.ratings?.attribution || {};
-    const vendor = clean(attribution.vendor_id || attribution.name, 80).toLowerCase();
-    const yelpPlaceId = vendor.includes("yelp") ? clean(attribution.external_item_id, 100) : "";
+    const vendor = (clean(attribution.vendor_id, 80) + " " + clean(attribution.name, 80)).toLowerCase();
+    let yelpPlaceId = vendor.includes("yelp") ? clean(attribution.external_item_id, 100) : "";
+    if (!yelpPlaceId && vendor.includes("yelp")) {
+        try {
+            yelpPlaceId = clean(new URL(clean(attribution.serpapi_yelp_reviews_link, 1000)).searchParams.get("place_id"), 100);
+        } catch {
+            yelpPlaceId = "";
+        }
+    }
     const photos = Array.isArray(row?.photos)
         ? row.photos.map((photo: any) => clean(photo?.link, 1000)).filter(Boolean).slice(0, 5)
         : [];
