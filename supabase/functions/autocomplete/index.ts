@@ -82,6 +82,7 @@ function firstSentence(value: string): string {
 }
 
 async function searchConfirmedEntities(q: string): Promise<any[]> {
+  if (q.trim().length < 3) return [];
   try {
     const url =
       "https://www.wikidata.org/w/api.php?action=wbsearchentities" +
