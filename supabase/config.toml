@@ -23,3 +23,6 @@ verify_jwt = false
 
 [functions.maps-search]
 verify_jwt = false
+
+[functions.search-beta]
+verify_jwt = false
