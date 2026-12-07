@@ -652,6 +652,14 @@ const supabaseClient = supabase.createClient(
 );
 window.supabaseClient = supabaseClient;
 
+// Load the shared notification inbox and its profile-chip unread indicator.
+(function loadSiteNotifications(){
+  if(document.querySelector('script[src$="/assets/js/site-notifications.js"]')) return;
+  const script = document.createElement("script");
+  script.src = "/assets/js/site-notifications.js";
+  document.head.appendChild(script);
+})();
+
 // Load emoji → SVG renderer on all non-chat pages
 (function(){
   var s = document.createElement('script');
@@ -994,6 +1002,11 @@ async function buildUserChip(user) {
       </div>
       <div class="ucd-divider"></div>
       <a class="ucd-item" href="/settings"><span><img style="height: 1em; width: auto;" src="/assets/images/accounts.png"></img></span> My Account</a>
+      <a class="ucd-item ucd-notifications" href="/notifications">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+        Notifications
+        <span class="user-chip-notif-dot" hidden></span>
+      </a>
       <div class="ucd-divider"></div>
       <button class="ucd-item ucd-signout" id="chipSignOut"><span><img style="height: 1em; width: auto;" src="/assets/images/signout.gif"></img></span> Sign Out</button>
     </div>`;
