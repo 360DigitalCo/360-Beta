@@ -6,6 +6,10 @@
   const NOMINATIM = 'https://nominatim.openstreetmap.org';
   const PHOTON = 'https://photon.komoot.io/api/';
   const GEOCODE_FN = SB_URL + '/functions/v1/maps-geocode';
+  const POI_QUERY = {
+    restaurant: 'restaurants', cafe: 'cafes', fuel: 'gas stations', atm: 'ATMs',
+    pharmacy: 'pharmacies', hospital: 'hospitals', supermarket: 'grocery stores', park: 'parks',
+  };
   const AI_SUMMARY_CACHE = new Map();
   const ROUTERS = {
     driving: 'https://router.project-osrm.org/route/v1/driving/',
@@ -40,7 +44,7 @@
     nav: false, stepIdx: 0, lastReroute: 0,
     poiLayer: null, poiType: null, incLayer: null,
     measuring: false, mPts: [], mLine: null, mDots: [],
-    sugTimer: null, sugSeq: 0, sugIdx: -1, sugItems: [], saveCat: 'Other',
+    sugTimer: null, sugSeq: 0, sugIdx: -1, sugItems: [], searchSeq: 0, saveCat: 'Other',
   };
 
   function toast(msg) {
@@ -68,6 +72,155 @@
     return 2 * R * Math.asin(Math.sqrt(x));
   }
   function shortName(label) { return label ? String(label).split(',')[0].trim() : 'Dropped pin'; }
+
+  function safeHttpUrl(value) {
+    try {
+      const url = new URL(String(value || ''));
+      return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
+    } catch (_) { return ''; }
+  }
+
+  function mapSearchArea() {
+    const center = S.map.getCenter();
+    const bounds = S.map.getBounds();
+    const spanLat = Math.max(0.01, Math.min(20, bounds.getNorth() - bounds.getSouth()));
+    const spanLon = Math.max(0.01, Math.min(20, bounds.getEast() - bounds.getWest()));
+    return {
+      center: center.lat.toFixed(6) + ',' + center.lng.toFixed(6),
+      span: spanLat.toFixed(5) + ',' + spanLon.toFixed(5),
+      bbox: [bounds.getNorth(), bounds.getWest(), bounds.getSouth(), bounds.getEast()].map((n) => n.toFixed(6)).join(','),
+    };
+  }
+
+  async function mapsApi(body) {
+    const { data, error } = await sb.functions.invoke('maps-search', { body });
+    if (error) {
+      let message = error.message || 'The place search service is unavailable.';
+      if (error.context && typeof error.context.clone === 'function') {
+        const response = await error.context.clone().json().catch(() => null);
+        if (response && response.error) message = response.error;
+      }
+      throw new Error(message);
+    }
+    if (!data) throw new Error('The place search service returned no data.');
+    if (data.error) throw new Error(data.error);
+    return data;
+  }
+
+  function placeRating(p) {
+    if (p.rating == null) return '';
+    const rating = Number(p.rating);
+    if (!Number.isFinite(rating)) return '';
+    const max = Number(p.ratingMax) || 5;
+    const count = p.reviewsCount != null ? ' (' + Number(p.reviewsCount).toLocaleString() + ')' : '';
+    return rating.toFixed(1) + '/' + max + ' ★' + count;
+  }
+
+  function placeDescription(p) {
+    return [p.address, p.category, placeRating(p), p.openState, (p.sources || (p.source ? [p.source] : [])).join(' · ')]
+      .filter(Boolean).join(' · ');
+  }
+
+  function renderSearchResults(query, places, webResults, warnings) {
+    S.searchPlaceResults = places || [];
+    clearPoi();
+    S.poiType = 'search';
+    S.searchPlaceResults.forEach((place, index) => {
+      L.marker([place.lat, place.lon], {
+        icon: L.divIcon({ className: '', html: '<div class="poi-dot"></div>', iconSize: [12, 12], iconAnchor: [6, 6] }),
+      }).addTo(S.poiLayer).on('click', () => selectPlace(S.searchPlaceResults[index]));
+    });
+
+    const placeHtml = S.searchPlaceResults.length
+      ? S.searchPlaceResults.map((place, index) => {
+        const photo = safeHttpUrl(place.photo);
+        return `<div class="item maps-place-result" role="button" tabindex="0" data-place-index="${index}">
+          <div class="ico">${esc((place.name || 'P').slice(0, 1).toUpperCase())}</div>
+          <div class="info">
+            <div class="t">${esc(place.name)}</div>
+            <div class="s">${esc(placeDescription(place))}</div>
+          </div>
+          ${photo ? `<img class="maps-result-thumb" src="${esc(photo)}" alt="" loading="lazy"/>` : ''}
+        </div>`;
+      }).join('')
+      : '<div class="empty">No place listings found in this map area.</div>';
+
+    const enginesHtml = (webResults || []).map((group) => {
+      const items = (group.results || []).map((result) => {
+        const link = safeHttpUrl(result.link);
+        if (!link) return '';
+        return `<a class="maps-web-result" href="${esc(link)}" target="_blank" rel="noopener noreferrer">
+          <strong>${esc(result.title)}</strong>
+          <span>${esc(result.source || result.link)}</span>
+          ${result.snippet ? `<p>${esc(result.snippet)}</p>` : ''}
+          ${result.date ? `<small>${esc(result.date)}</small>` : ''}
+        </a>`;
+      }).join('');
+      return `<section class="maps-web-engine">
+        <h4>${esc(group.label || group.engine)} <span>${(group.results || []).length}</span></h4>
+        ${items || '<div class="empty">No results from this provider.</div>'}
+        ${group.error ? `<div class="maps-provider-error">${esc(group.error)}</div>` : ''}
+      </section>`;
+    }).join('');
+
+    const warningHtml = (warnings || []).length
+      ? `<div class="maps-provider-error">${(warnings || []).map(esc).join(' ')}</div>`
+      : '';
+
+    setBody(`<div class="maps-search-results">
+      <button class="sub-back" id="mapsSearchBack"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Back</button>
+      <div class="maps-search-heading"><strong>Places</strong><span>${S.searchPlaceResults.length} found for “${esc(query)}”</span></div>
+      <div class="maps-search-attribution">Listings from Apple Maps and DuckDuckGo Maps</div>
+      ${warningHtml}
+      <div id="mapsPlaceResults">${placeHtml}</div>
+      <details class="maps-web-results">
+        <summary>Web results <span>Brave · Bing · Google</span></summary>
+        ${enginesHtml || '<div class="empty">No web results.</div>'}
+      </details>
+    </div>`);
+
+    $('mapsSearchBack').onclick = () => { clearPoi(); showHome(); };
+    $('body').querySelectorAll('[data-place-index]').forEach((el) => {
+      const open = () => selectPlace(S.searchPlaceResults[+el.dataset.placeIndex]);
+      el.onclick = open;
+      el.onkeydown = (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          open();
+        }
+      };
+    });
+
+    if (S.searchPlaceResults.length > 1) {
+      const bounds = L.latLngBounds(S.searchPlaceResults.map((place) => [place.lat, place.lon]));
+      if (bounds.isValid()) S.map.fitBounds(bounds.pad(0.15), { maxZoom: 15 });
+    } else if (S.searchPlaceResults.length === 1) {
+      S.map.setView([S.searchPlaceResults[0].lat, S.searchPlaceResults[0].lon], Math.max(S.map.getZoom(), 14));
+    }
+  }
+
+  async function searchAll(query) {
+    const q = String(query || '').trim();
+    if (!q) return;
+    const seq = ++S.searchSeq;
+    hideSuggest();
+    clearPoi();
+    showTabs(false);
+    expandPanel();
+    setBody('<div class="empty">Searching Apple Maps, DuckDuckGo Maps, Brave, Bing and Google…</div>');
+
+    try {
+      const result = await mapsApi(Object.assign({ action: 'search', query: q }, mapSearchArea()));
+      if (seq !== S.searchSeq) return;
+      $('q').value = q;
+      $('qClear').hidden = false;
+      renderSearchResults(q, result.places || [], result.webResults || [], result.placeWarnings || []);
+    } catch (error) {
+      if (seq !== S.searchSeq) return;
+      setBody(`<div class="empty">${esc(error.message || 'Search is unavailable right now.')}</div>`);
+      toast(error.message || 'Search is unavailable right now.');
+    }
+  }
 
   async function nominatim(path) {
     const r = await fetch(NOMINATIM + path, { headers: { Accept: 'application/json' } });
@@ -214,12 +367,24 @@
         <div id="dPhoto"></div>
         <h2>${esc(title)}</h2>
         <div class="addr">${esc(addr)}</div>
+        ${placeRating(p) ? `<div class="maps-place-facts">${esc(placeRating(p))}</div>` : ''}
+        ${p.openState ? `<div class="maps-place-facts">${esc(p.openState)}</div>` : ''}
         <div class="acts">
           <button class="ui-btn primary" id="dDir">Directions</button>
           <button class="ui-btn" id="dSave">Save</button>
           <button class="ui-btn" id="dTrip">Add to trip</button>
           <button class="ui-btn" id="dShare">Share</button>
         </div>
+        <div class="maps-place-links">
+          ${safeHttpUrl(p.website) ? `<a href="${esc(safeHttpUrl(p.website))}" target="_blank" rel="noopener noreferrer">Website</a>` : ''}
+          ${safeHttpUrl(p.appleUrl) ? `<a href="${esc(safeHttpUrl(p.appleUrl))}" target="_blank" rel="noopener noreferrer">Apple Maps</a>` : ''}
+          ${p.phone ? `<a href="tel:${esc(String(p.phone).replace(/[^+0-9]/g, ''))}">${esc(p.phone)}</a>` : ''}
+        </div>
+        ${p.yelpPlaceId ? `<section class="maps-review-section"><button class="ui-btn" id="dYelpLoad" type="button">Read Yelp reviews</button><div id="dYelpReviews"></div></section>` : ''}
+        <section class="maps-review-section maps-glassdoor-section">
+          <button class="ui-btn" id="dGlassdoorLoad" type="button">Employee reviews on Glassdoor</button>
+          <div id="dGlassdoorReviews"></div>
+        </section>
         <div id="dWiki"></div>
         <section class="maps-ai-summary" id="dAi">
           <div class="maps-ai-summary-head">
@@ -238,11 +403,79 @@
     $('dTrip').onclick = openTripPicker;
     $('dShare').onclick = sharePlace;
     $('dAiGenerate').onclick = () => loadAiSummary(p);
+    if ($('dYelpLoad')) $('dYelpLoad').onclick = () => loadYelpReviews(p);
+    $('dGlassdoorLoad').onclick = () => loadGlassdoorReviews(p);
     loadWiki(p);
     const aiKey = aiSummaryKey(p);
     if (AI_SUMMARY_CACHE.has(aiKey)) {
       $('dAiText').textContent = AI_SUMMARY_CACHE.get(aiKey);
       $('dAiGenerate').hidden = true;
+    }
+  }
+
+  async function loadYelpReviews(p) {
+    const button = $('dYelpLoad');
+    const output = $('dYelpReviews');
+    if (!button || !output || !p.yelpPlaceId) return;
+    button.disabled = true;
+    button.textContent = 'Loading reviews…';
+    output.textContent = '';
+    try {
+      const data = await mapsApi({ action: 'yelp-reviews', placeId: p.yelpPlaceId });
+      if (S.place !== p || !$('dYelpReviews')) return;
+      const reviews = data.reviews || [];
+      output.innerHTML = reviews.length ? reviews.map((review) => `
+        <article class="maps-review-card">
+          <div class="maps-review-top"><strong>${esc(review.user || 'Yelp reviewer')}</strong><span>${review.rating == null ? '' : esc(review.rating + '/5 ★')}</span></div>
+          ${review.date ? `<div class="maps-review-date">${esc(review.date)}</div>` : ''}
+          ${review.text ? `<p>${esc(review.text)}</p>` : ''}
+          ${safeHttpUrl(review.link) ? `<a href="${esc(safeHttpUrl(review.link))}" target="_blank" rel="noopener noreferrer">View review</a>` : ''}
+        </article>`).join('') : '<div class="empty">No Yelp reviews were returned for this listing.</div>';
+      if (data.totalReviews != null) output.insertAdjacentHTML('afterbegin', `<div class="maps-review-count">${Number(data.totalReviews).toLocaleString()} Yelp reviews</div>`);
+      button.hidden = true;
+    } catch (error) {
+      if (S.place !== p) return;
+      output.textContent = error.message || 'Yelp reviews are unavailable.';
+      button.disabled = false;
+      button.textContent = 'Try Yelp reviews again';
+    }
+  }
+
+  async function loadGlassdoorReviews(p) {
+    const button = $('dGlassdoorLoad');
+    const output = $('dGlassdoorReviews');
+    if (!button || !output) return;
+    button.disabled = true;
+    button.textContent = 'Checking Glassdoor…';
+    output.textContent = '';
+    try {
+      const data = await mapsApi({ action: 'glassdoor-reviews', companyName: shortName(p.label) });
+      if (S.place !== p || !$('dGlassdoorReviews')) return;
+      if (!data.company) {
+        output.textContent = 'No exact Glassdoor company listing was found for this place.';
+        button.hidden = true;
+        return;
+      }
+      const company = data.company;
+      const reviews = data.reviews || [];
+      output.innerHTML = `
+        <div class="maps-review-count">${esc(company.name)}${company.rating == null ? '' : ' · ' + esc(Number(company.rating).toFixed(1) + '/5')} ${company.totalReviews == null ? '' : ' · ' + Number(company.totalReviews).toLocaleString() + ' employee reviews'}</div>
+        ${reviews.map((review) => `
+          <article class="maps-review-card">
+            <div class="maps-review-top"><strong>${esc(review.title || review.jobTitle || 'Employee review')}</strong><span>${review.rating == null ? '' : esc(review.rating + '/5')}</span></div>
+            <div class="maps-review-date">${esc([review.jobTitle, review.employmentStatus, review.location, review.date].filter(Boolean).join(' · '))}</div>
+            ${review.pros ? `<p><strong>Pros:</strong> ${esc(review.pros)}</p>` : ''}
+            ${review.cons ? `<p><strong>Cons:</strong> ${esc(review.cons)}</p>` : ''}
+            ${review.advice ? `<p><strong>Advice:</strong> ${esc(review.advice)}</p>` : ''}
+          </article>`).join('') || '<div class="empty">No employee reviews were returned.</div>'}
+        ${safeHttpUrl(company.link) ? `<a href="${esc(safeHttpUrl(company.link))}" target="_blank" rel="noopener noreferrer">Open Glassdoor company page</a>` : ''}
+      `;
+      button.hidden = true;
+    } catch (error) {
+      if (S.place !== p) return;
+      output.textContent = error.message || 'Glassdoor reviews are unavailable.';
+      button.disabled = false;
+      button.textContent = 'Try employee reviews again';
     }
   }
 
@@ -683,7 +916,7 @@
       e.preventDefault();
       if (S.sugIdx >= 0 && S.sugItems[S.sugIdx]) return pickSuggest(S.sugItems[S.sugIdx]);
       const v = input.value.trim();
-      if (v) suggest(v, true);
+      if (v) searchAll(v);
     });
     $('qClear').onclick = () => { input.value = ''; $('qClear').hidden = true; hideSuggest(); input.focus(); };
     document.addEventListener('keydown', (e) => {
@@ -722,36 +955,82 @@
     S.poiType = null;
     document.querySelectorAll('#chips button').forEach((b) => b.classList.remove('on'));
   }
+  function renderPoiRows(rows, type, sourceNote) {
+    const center = S.me || S.map.getCenter();
+    rows.forEach((place) => { place.d = haversine({ lat: center.lat, lon: center.lng }, place); });
+    rows.sort((a, b) => a.d - b.d);
+    rows.forEach((place) => {
+      L.marker([place.lat, place.lon], {
+        icon: L.divIcon({ className: '', html: '<div class="poi-dot"></div>', iconSize: [12, 12], iconAnchor: [6, 6] }),
+      }).addTo(S.poiLayer).on('click', () => selectPlace(place, { fly: false }));
+    });
+
+    const list = rows.length ? rows.slice(0, 40).map((place, index) => {
+      const meta = [fmtDist(place.d), place.address, placeRating(place), place.openState].filter(Boolean).join(' · ');
+      return `<div class="item" data-i="${index}" role="button" tabindex="0">
+        <div class="ico">${esc((place.name || type).slice(0, 1).toUpperCase())}</div>
+        <div class="info"><div class="t">${esc(place.name || 'Unnamed')}</div><div class="s">${esc(meta)}</div></div>
+      </div>`;
+    }).join('') : '<div class="empty">Nothing found in this view. Zoom in or pan and try again.</div>';
+
+    setBody(`<button class="sub-back" id="poiBack"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Back</button>
+      <div class="maps-search-attribution">${esc(sourceNote || 'Place listings')}</div>${list}`);
+    $('poiBack').onclick = () => { clearPoi(); showHome(); };
+    $('body').querySelectorAll('.item[data-i]').forEach((el) => {
+      const open = () => selectPlace(rows[+el.dataset.i]);
+      el.onclick = open;
+      el.onkeydown = (event) => {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); }
+      };
+    });
+  }
+
   async function loadPoi(type) {
     if (S.poiType === type) return clearPoi();
     clearPoi();
     S.poiType = type;
     document.querySelector(`#chips button[data-poi="${type}"]`).classList.add('on');
     if (S.map.getZoom() < 13) S.map.setZoom(14);
-    const b = S.map.getBounds();
-    const bbox = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].join(',');
-    const [k, v] = POI[type].split('=');
-    const q = `[out:json][timeout:20];(node["${k}"="${v}"](${bbox});way["${k}"="${v}"](${bbox}););out center 60;`;
     showTabs(false);
-    setBody('<div class="empty">Searching this area</div>');
+    setBody('<div class="empty">Finding nearby places…</div>');
+
     try {
-      const r = await (await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(q) })).json();
+      const result = await mapsApi(Object.assign({ action: 'places', query: POI_QUERY[type] || type }, mapSearchArea()));
       if (S.poiType !== type) return;
-      const rows = (r.elements || []).map((e) => ({ lat: e.lat || (e.center && e.center.lat), lon: e.lon || (e.center && e.center.lon), name: e.tags && (e.tags.name || e.tags.brand), tags: e.tags || {} })).filter((e) => e.lat && e.lon);
-      const c = S.map.getCenter();
-      const ref = S.me || { lat: c.lat, lon: c.lng };
-      rows.forEach((x) => x.d = haversine(ref, x));
-      rows.sort((a, b2) => a.d - b2.d);
-      rows.forEach((x) => {
-        L.marker([x.lat, x.lon], { icon: L.divIcon({ className: '', html: '<div class="poi-dot"></div>', iconSize: [12, 12], iconAnchor: [6, 6] }) })
-          .addTo(S.poiLayer).on('click', () => selectPlace({ lat: x.lat, lon: x.lon, label: x.name || type, address: addrFromTags(x.tags) }, { fly: false }));
-      });
-      setBody(`<button class="sub-back" id="poiBack"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Back</button>` +
-        (rows.length ? rows.slice(0, 40).map((x, i) => `<div class="item" data-i="${i}"><div class="ico">${esc((x.name || type).slice(0, 1).toUpperCase())}</div><div class="info"><div class="t">${esc(x.name || 'Unnamed')}</div><div class="s">${fmtDist(x.d)}${addrFromTags(x.tags) ? ' &middot; ' + esc(addrFromTags(x.tags)) : ''}</div></div></div>`).join('') : '<div class="empty">Nothing found in this view. Zoom out or pan and try again.</div>'));
-      $('poiBack').onclick = () => { clearPoi(); showHome(); };
-      $('body').querySelectorAll('.item').forEach((el) => el.onclick = () => { const x = rows[+el.dataset.i]; selectPlace({ lat: x.lat, lon: x.lon, label: x.name || type, address: addrFromTags(x.tags) }); });
-    } catch (_) {
-      setBody('<div class="empty">Could not load places. Try again in a moment.</div>');
+      const rows = (result.places || []).map((place) => Object.assign({}, place, {
+        label: place.name,
+        address: place.address || '',
+      }));
+      renderPoiRows(rows, type, 'Apple Maps and DuckDuckGo Maps');
+    } catch (error) {
+      if (S.poiType !== type) return;
+      toast(error.message || 'Place listings are unavailable. Showing OpenStreetMap results instead.');
+      try {
+        const bounds = S.map.getBounds();
+        const bbox = [bounds.getSouth(), bounds.getWest(), bounds.getNorth(), bounds.getEast()].join(',');
+        const [key, value] = POI[type].split('=');
+        const query = `[out:json][timeout:20];(node["${key}"="${value}"](${bbox});way["${key}"="${value}"](${bbox}););out center 60;`;
+        const response = await fetch('https://overpass-api.de/api/interpreter', {
+          method: 'POST',
+          body: 'data=' + encodeURIComponent(query),
+        });
+        if (!response.ok) throw new Error('OpenStreetMap fallback unavailable');
+        const data = await response.json();
+        if (S.poiType !== type) return;
+        const rows = (data.elements || []).map((item) => ({
+          lat: item.lat || (item.center && item.center.lat),
+          lon: item.lon || (item.center && item.center.lon),
+          name: item.tags && (item.tags.name || item.tags.brand) || type,
+          label: item.tags && (item.tags.name || item.tags.brand) || type,
+          address: addrFromTags(item.tags || {}),
+          category: type,
+          tags: item.tags || {},
+          source: 'OpenStreetMap',
+        })).filter((place) => Number.isFinite(place.lat) && Number.isFinite(place.lon));
+        renderPoiRows(rows, type, 'OpenStreetMap fallback');
+      } catch (_) {
+        if (S.poiType === type) setBody('<div class="empty">Could not load places. Try again in a moment.</div>');
+      }
     }
   }
   function addrFromTags(t) {
