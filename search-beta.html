@@ -292,6 +292,41 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
     .suggestion-item:last-child { border-bottom: none; }
     .suggestion-item:hover, .suggestion-item.active { background: rgba(59,130,246,0.10); }
     body.dark .suggestion-item:hover, body.dark .suggestion-item.active { background: rgba(59,130,246,0.15); }
+    .suggestion-entity {
+      min-height: 58px;
+      gap: 10px;
+      padding: 8px 12px;
+    }
+    .suggestion-entity-image {
+      width: 40px;
+      height: 40px;
+      flex: 0 0 40px;
+      object-fit: cover;
+      border-radius: 7px;
+      background: rgba(148,163,184,.16);
+    }
+    .suggestion-entity-copy {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-width: 0;
+      gap: 3px;
+    }
+    .suggestion-entity-title {
+      font-size: 14px;
+      line-height: 1.25;
+      font-weight: 600;
+    }
+    .suggestion-entity-description {
+      color: var(--mut);
+      font-size: 12px;
+      line-height: 1.25;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    body.dark .suggestion-entity-description { color: var(--mutd); }
+    .suggestion-entity .suggestion-arrow { display: none; }
 
     .suggestion-icon {
       flex-shrink: 0;
@@ -4468,39 +4503,62 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
           if (reqToken !== lastSuggestQuery) return;
           if (!inputFocused) return;
           const suggs = (data?.suggestions || []).slice(0, 8).map(s => s.text || s);
-          showSuggestions(suggs, q);
+          showSuggestions(suggs, q, data?.entities || []);
         })
         .catch(() => { /* suggestions are best-effort — fail silently */ });
     }
 
-    function showSuggestions(items, query) {
-      if (!items || !items.length || !inputFocused) { hideSuggestions(); return; }
+    function showSuggestions(items, query, entities = []) {
+      const confirmed = (Array.isArray(entities) ? entities : [])
+        .filter(entity => entity?.title && entity?.description && /^https:\/\/upload\.wikimedia\.org\//i.test(entity.thumbnail || ''));
+      if ((!items.length && !confirmed.length) || !inputFocused) { hideSuggestions(); return; }
 
-      state.suggestList = items;
+      state.suggestList = [
+        ...confirmed.map(entity => entity.title),
+        ...items
+      ];
       state.suggestIdx = -1;
       state.suggestOpen = true;
 
       const q = query.toLowerCase();
-      dropdown.innerHTML = items.map((s, i) => {
+      const entityRows = confirmed.map((entity, i) => {
+        const subtitle = [entity.alias, entity.description]
+          .filter(value => value && value.toLowerCase() !== entity.title.toLowerCase())
+          .join(' — ');
+        return '<div class="suggestion-item suggestion-entity" data-idx="' + i + '" data-val="' + escHtml(entity.title) + '">' +
+          '<img class="suggestion-entity-image" src="' + escHtml(entity.thumbnail) + '" alt="" loading="eager" referrerpolicy="no-referrer">' +
+          '<span class="suggestion-entity-copy">' +
+            '<span class="suggestion-entity-title">' + escHtml(entity.title) + '</span>' +
+            '<span class="suggestion-entity-description">' + escHtml(subtitle) + '</span>' +
+          '</span></div>';
+      }).join('');
+
+      const textRows = items.map((s, i) => {
+        const index = confirmed.length + i;
         const lower = s.toLowerCase();
         let display;
         if (lower.startsWith(q)) {
-          display = `<em>${escHtml(s.slice(0, q.length))}</em>${escHtml(s.slice(q.length))}`;
+          display = '<em>' + escHtml(s.slice(0, q.length)) + '</em>' + escHtml(s.slice(q.length));
         } else {
           display = escHtml(s);
         }
-        return `<div class="suggestion-item" data-idx="${i}" data-val="${escHtml(s)}">
-          <span class="suggestion-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></span>
-          <span class="suggestion-text">${display}</span>
-          <span class="suggestion-arrow"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></span>
-        </div>`;
+        return '<div class="suggestion-item" data-idx="' + index + '" data-val="' + escHtml(s) + '">' +
+          '<span class="suggestion-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></span>' +
+          '<span class="suggestion-text">' + display + '</span>' +
+          '<span class="suggestion-arrow"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></span>' +
+        '</div>';
       }).join('');
 
+      dropdown.innerHTML = entityRows + textRows;
       dropdown.classList.add('visible');
+
+      dropdown.querySelectorAll('.suggestion-entity-image').forEach(image => {
+        image.addEventListener('error', () => { image.style.visibility = 'hidden'; });
+      });
 
       dropdown.querySelectorAll('.suggestion-item').forEach(item => {
         item.addEventListener('mousedown', e => {
-          e.preventDefault(); // prevent blur from firing before click
+          e.preventDefault(); // prevent blur from firing before selection
           const val = item.getAttribute('data-val');
           input.value = val;
           state.query = val;
