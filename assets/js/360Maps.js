@@ -1225,15 +1225,13 @@
 
   async function init() {
     initMap();
+    if (!new URLSearchParams(location.search).has('place')) S.locationPromise = initLocation();
     wire();
     setupSearch();
     await loadUser();
     showHome();
     openFromUrl();
-    if (!new URLSearchParams(location.search).has('place')) {
-      S.locationPromise = initLocation();
-      await S.locationPromise;
-    }
+    if (S.locationPromise) await S.locationPromise;
     loadIncidents();
     setInterval(loadIncidents, 5 * 60 * 1000);
   }
