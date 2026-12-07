@@ -83,8 +83,8 @@
   function mapSearchArea() {
     const center = S.map.getCenter();
     const bounds = S.map.getBounds();
-    const spanLat = Math.max(0.01, Math.min(20, bounds.getNorth() - bounds.getSouth()));
-    const spanLon = Math.max(0.01, Math.min(20, bounds.getEast() - bounds.getWest()));
+    const spanLat = Math.max(0.01, bounds.getNorth() - bounds.getSouth());
+    const spanLon = Math.max(0.01, bounds.getEast() - bounds.getWest());
     return {
       center: center.lat.toFixed(6) + ',' + center.lng.toFixed(6),
       span: spanLat.toFixed(5) + ',' + spanLon.toFixed(5),
