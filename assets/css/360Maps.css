@@ -198,3 +198,37 @@ body.dark .leaflet-tile-pane.dim{filter:invert(1) hue-rotate(180deg) brightness(
 .maps-ai-summary button{
   margin-top:3px;
 }
+
+
+/* SerpApi place and web results */
+.maps-search-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:8px 0 2px;font-size:15px}
+.maps-search-heading span,.maps-search-attribution{font-size:11px;color:var(--muted)}
+.maps-search-attribution{margin:0 0 8px}
+.maps-place-result{width:100%;border:0;background:transparent;text-align:left;font:inherit}
+.maps-place-result:focus-visible,.maps-search-results [role="button"]:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.maps-result-thumb{width:46px;height:46px;object-fit:cover;border-radius:8px;flex-shrink:0}
+.maps-provider-error{font-size:12px;color:var(--muted);padding:7px 4px}
+.maps-web-results{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.maps-web-results>summary{cursor:pointer;font-size:13px;font-weight:700;list-style-position:inside}
+.maps-web-results>summary span{font-size:11px;font-weight:400;color:var(--muted);margin-left:5px}
+.maps-web-engine{margin-top:12px}
+.maps-web-engine h4{font-size:12px;margin:0 0 6px;display:flex;justify-content:space-between}
+.maps-web-engine h4 span{font-size:11px;color:var(--muted);font-weight:400}
+.maps-web-result{display:block;padding:9px 8px;border-radius:9px;color:var(--text);text-decoration:none}
+.maps-web-result:hover{background:var(--panel-hover)}
+.maps-web-result strong{display:block;font-size:13px;font-weight:600}
+.maps-web-result span,.maps-web-result small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.maps-web-result p{font-size:12px;line-height:1.45;margin:4px 0 0;color:var(--text)}
+.maps-place-facts{font-size:12px;color:var(--muted);margin:5px 0}
+.maps-place-links{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0;font-size:12px}
+.maps-place-links a,.maps-review-card a,.maps-glassdoor-section a{color:var(--a);text-decoration:none}
+.maps-place-links a:hover,.maps-review-card a:hover,.maps-glassdoor-section a:hover{text-decoration:underline}
+.maps-review-section{margin:14px 0 8px}
+.maps-review-section>.ui-btn{margin-bottom:8px}
+.maps-review-card{padding:10px 0;border-top:1px solid var(--line);font-size:12px;line-height:1.5}
+.maps-review-top{display:flex;justify-content:space-between;gap:8px;font-size:12px}
+.maps-review-date,.maps-review-count{font-size:11px;color:var(--muted);margin:3px 0}
+.maps-review-card p{margin:6px 0;white-space:pre-wrap}
+@media(max-width:640px){
+  .maps-result-thumb{width:40px;height:40px}
+}

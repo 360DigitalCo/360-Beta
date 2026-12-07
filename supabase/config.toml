@@ -20,3 +20,6 @@ verify_jwt = false
 
 [functions.maps-ai]
 verify_jwt = false
+
+[functions.maps-search]
+verify_jwt = false
