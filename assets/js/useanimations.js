@@ -62,9 +62,9 @@
   const rules = [
     [/\b(microphone|mic|voice|voice note|speech input|dictation|mute|unmute|audio)\b/i, 'microphone'],
     [/\b(clear search|clear query|clear input|search clear)\b/i, 'search-to-x'],
+    [/\b(settings|preferences|configuration|gear)\b/i, 'settings'],
     [/\b(menu|hamburger|sidebar[- ]toggle|navigation menu)\b/i, 'menu-v2'],
     [/\b(notification|notifications|bell)\b/i, 'notification-v3'],
-    [/\b(settings|preferences|configuration|gear)\b/i, 'settings'],
     [/\b(delete|trash|remove|bin)\b/i, 'trash'],
     [/\b(edit|rename|pencil|write)\b/i, 'edit-2'],
     [/\b(download|export)\b/i, 'download'],
