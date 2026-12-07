@@ -11,6 +11,7 @@ const NEON_URL    = Deno.env.get('NEON_DATABASE_URL');
 const NEON_POOL   = NEON_URL ? new Pool(NEON_URL, 3, true) : null;
 const EMBED_DIM   = 512;
 const SERP_CACHE = new Map<string, { until: number; value: unknown }>();
+const SEARCH_LIMITS = new Map<string, { count: number; reset: number }>();
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
 
 function clean(s='') { return String(s).replace(/\s+/g,' ').trim(); }
@@ -317,15 +318,36 @@ function normalizeSerpWeb(data:any,engine:string) {
   return (Array.isArray(rows)?rows:[]).slice(0,15).map((row:any)=>{const url=clean(row?.link||row?.url||'');return {title:clean(row?.title||url),url,desc:clean(row?.snippet||row?.description||row?.content||''),thumb:clean(row?.thumbnail||row?.image||''),favicon:row?.favicon||fav(url),source:(hostnameOf(url)||clean(row?.source||''))+' · '+label,age:clean(row?.date||row?.published||row?.age||'')};}).filter(row=>row.title&&/^https?:\/\//i.test(row.url));
 }
 async function serpapiWeb(q:string) {
-  if(!SERPAPI_KEY)return [];const engines=['brave','bing','google'];
-  const settled=await Promise.allSettled(engines.map(engine=>serpapiRequest(engine,{q})));const rows:any[]=[];
-  settled.forEach((result,index)=>{if(result.status==='fulfilled')rows.push(...normalizeSerpWeb(result.value,engines[index]));});return rows;
+  const cacheKey='web:'+q.toLowerCase();
+  const hit=cachedSerp<any[]>(cacheKey);
+  if(hit)return hit;
+  if(!SERPAPI_KEY)return [];
+  const engines=['brave','bing','google'];
+  const settled=await Promise.allSettled(engines.map(engine=>serpapiRequest(engine,{q})));
+  const rows:any[]=[];
+  settled.forEach((result,index)=>{if(result.status==='fulfilled')rows.push(...normalizeSerpWeb(result.value,engines[index]));});
+  saveSerpCache(cacheKey,rows,60_000);
+  return rows;
+}
+
+function searchRateAllowed(req:Request,tab:string) {
+  const ip=req.headers.get('cf-connecting-ip')||req.headers.get('x-forwarded-for')?.split(',')[0].trim()||'unknown';
+  const limit=tab==='shopping'?8:tab==='product-details'?24:tab==='news'?20:18;
+  const key=ip+':'+tab;
+  const now=Date.now();
+  const entry=SEARCH_LIMITS.get(key);
+  if(!entry||now>entry.reset){SEARCH_LIMITS.set(key,{count:1,reset:now+60_000});return true;}
+  if(entry.count>=limit)return false;
+  entry.count++;
+  return true;
 }
 
 Deno.serve(async(req)=>{
   if(req.method==='OPTIONS')return new Response('ok',{headers:CORS});
   try{
     const{q,tab='web',page=1,safe='moderate',product_id}=await req.json();
+    if(!['web','news','shopping','product-details'].includes(tab))return new Response(JSON.stringify({error:'Unsupported search tab'}),{status:400,headers:{...CORS,'Content-Type':'application/json'}});
+    if(!searchRateAllowed(req,tab))return new Response(JSON.stringify({error:'Too many searches. Please try again shortly.'}),{status:429,headers:{...CORS,'Content-Type':'application/json'}});
     if(tab==='product-details'){
       const details=await serpapiEbayProduct(clean(product_id||''));
       return new Response(JSON.stringify({product_details:details,tab}),{headers:{...CORS,'Content-Type':'application/json'}});
