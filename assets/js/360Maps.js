@@ -44,7 +44,7 @@
     nav: false, stepIdx: 0, lastReroute: 0,
     poiLayer: null, poiType: null, incLayer: null,
     measuring: false, mPts: [], mLine: null, mDots: [],
-    sugTimer: null, sugSeq: 0, sugIdx: -1, sugItems: [], searchSeq: 0, saveCat: 'Other',
+    sugTimer: null, sugSeq: 0, sugIdx: -1, sugItems: [], searchSeq: 0, locationPromise: null, saveCat: 'Other',
   };
 
   function toast(msg) {
@@ -121,7 +121,7 @@
       .filter(Boolean).join(' · ');
   }
 
-  function renderSearchResults(query, places, webResults, warnings) {
+  function renderSearchResults(query, places, webResults, warnings, providers) {
     S.searchPlaceResults = (places || []).map((place) => Object.assign({ label: place.name, address: place.address || '' }, place));
     clearPoi();
     S.poiType = 'search';
@@ -163,6 +163,9 @@
       </section>`;
     }).join('');
 
+    const providerNames = { apple_maps: 'Apple Maps', duckduckgo_maps: 'DuckDuckGo Maps', bing_maps: 'Bing Maps', foursquare: 'Foursquare', mapbox: 'Mapbox', geoapify: 'Geoapify' };
+    const availableProviders = Object.entries(providers || {}).filter((entry) => entry[1] === 'ok').map((entry) => providerNames[entry[0]] || entry[0]);
+    const listingSourceText = availableProviders.length ? 'Listings from ' + availableProviders.join(' · ') : 'Place listings';
     const warningHtml = (warnings || []).length
       ? `<div class="maps-provider-error">${(warnings || []).map(esc).join(' ')}</div>`
       : '';
@@ -170,7 +173,7 @@
     setBody(`<div class="maps-search-results">
       <button class="sub-back" id="mapsSearchBack"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Back</button>
       <div class="maps-search-heading"><strong>Places</strong><span>${S.searchPlaceResults.length} found for “${esc(query)}”</span></div>
-      <div class="maps-search-attribution">Listings from Apple Maps and DuckDuckGo Maps</div>
+      <div class="maps-search-attribution">${esc(listingSourceText)}</div>
       ${warningHtml}
       <div id="mapsPlaceResults">${placeHtml}</div>
       <details class="maps-web-results">
@@ -203,6 +206,8 @@
     const q = String(query || '').trim();
     if (!q) return;
     const seq = ++S.searchSeq;
+    if (S.locationPromise) await S.locationPromise;
+    if (seq !== S.searchSeq) return;
     hideSuggest();
     clearPoi();
     showTabs(false);
@@ -214,7 +219,7 @@
       if (seq !== S.searchSeq) return;
       $('q').value = q;
       $('qClear').hidden = false;
-      renderSearchResults(q, result.places || [], result.webResults || [], result.placeWarnings || []);
+      renderSearchResults(q, result.places || [], result.webResults || [], result.placeWarnings || [], result.placeProviders || {});
     } catch (error) {
       if (seq !== S.searchSeq) return;
       setBody(`<div class="empty">${esc(error.message || 'Search is unavailable right now.')}</div>`);
@@ -367,12 +372,13 @@
         <div id="dPhoto"></div>
         <h2>${esc(title)}</h2>
         <div class="addr">${esc(addr)}</div>
+        ${p.temporaryData ? '<div class="maps-place-facts">Mapbox Search Box results are temporary and cannot be saved to trips or favorites.</div>' : ''}
         ${placeRating(p) ? `<div class="maps-place-facts">${esc(placeRating(p))}</div>` : ''}
         ${p.openState ? `<div class="maps-place-facts">${esc(p.openState)}</div>` : ''}
         <div class="acts">
           <button class="ui-btn primary" id="dDir">Directions</button>
-          <button class="ui-btn" id="dSave">Save</button>
-          <button class="ui-btn" id="dTrip">Add to trip</button>
+          <button class="ui-btn" id="dSave" ${p.temporaryData ? 'disabled title="Temporary Mapbox results cannot be saved"' : ''}>Save</button>
+          <button class="ui-btn" id="dTrip" ${p.temporaryData ? 'disabled title="Temporary Mapbox results cannot be added to trips"' : ''}>Add to trip</button>
           <button class="ui-btn" id="dShare">Share</button>
         </div>
         <div class="maps-place-links">
@@ -543,6 +549,7 @@
 
   function sharePlace() {
     const p = S.place;
+    if (p && p.temporaryData) return toast('This temporary Mapbox result cannot be saved or shared.');
     const url = location.origin + location.pathname + '?place=' + p.lat.toFixed(6) + ',' + p.lon.toFixed(6) + ',' + encodeURIComponent(shortName(p.label));
     (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('Link copied'), () => toast(url));
   }
@@ -603,6 +610,7 @@
   }
 
   function openSave() {
+    if (S.place && S.place.temporaryData) return toast('This temporary Mapbox result cannot be saved.');
     if (!S.user) return toast('Sign in to save places');
     $('saveLabel').value = shortName(S.place.label);
     $('saveNote').value = '';
@@ -616,6 +624,7 @@
     $('saveLabel').focus();
   }
   async function doSave() {
+    if (!S.place || S.place.temporaryData) return toast('This temporary Mapbox result cannot be saved.');
     const label = $('saveLabel').value.trim();
     if (!label) return;
     $('saveGo').disabled = true;
@@ -719,6 +728,7 @@
     } catch (err) { toast(err.message); }
   }
   async function openTripPicker() {
+    if (S.place && S.place.temporaryData) return toast('This temporary Mapbox result cannot be added to a trip.');
     if (!S.user) return toast('Sign in to plan trips');
     const { data: mine } = await sb.from('maps_trips').select('id,title').eq('user_id', S.user.id).order('updated_at', { ascending: false });
     const list = mine || [];
@@ -735,25 +745,93 @@
 
   function getPosition() {
     return new Promise((resolve, reject) => {
-      if (!navigator.geolocation) return reject(new Error('Location is not available on this device'));
+      if (!navigator.geolocation) return reject(new Error('Browser location is not available'));
       navigator.geolocation.getCurrentPosition(
-        (p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }),
-        (e) => reject(new Error(e.code === 1 ? 'Location permission was denied' : 'Could not get your location')),
-        { enableHighAccuracy: true, timeout: 12000, maximumAge: 15000 }
+        (position) => resolve({ lat: position.coords.latitude, lon: position.coords.longitude, acc: position.coords.accuracy, approximate: false }),
+        (error) => reject(new Error(error.code === 1 ? 'Browser location permission was denied' : error.code === 3 ? 'Browser location timed out' : 'Browser could not determine your location')),
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
       );
     });
   }
+
+  async function getApproximatePosition() {
+    const result = await mapsApi({ action: 'locate' });
+    if (!Number.isFinite(Number(result.lat)) || !Number.isFinite(Number(result.lon))) {
+      throw new Error('The network location provider did not return coordinates.');
+    }
+    return {
+      lat: Number(result.lat),
+      lon: Number(result.lon),
+      approximate: true,
+      city: result.city || '',
+      region: result.region || '',
+      country: result.country || '',
+      source: result.source || 'IP estimate',
+    };
+  }
+
   function setMe(pos) {
     S.me = pos;
-    if (!S.meMarker) S.meMarker = L.marker([pos.lat, pos.lon], { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), interactive: false, zIndexOffset: 800 }).addTo(S.map);
-    else S.meMarker.setLatLng([pos.lat, pos.lon]);
+    const approximate = !!pos.approximate;
+    const icon = L.divIcon({
+      className: '',
+      html: '<div class="me' + (approximate ? ' approximate' : '') + '" title="' + (approximate ? 'Approximate network location' : 'Your location') + '"></div>',
+      iconSize: [18, 18],
+      iconAnchor: [9, 9],
+    });
+    if (!S.meMarker) S.meMarker = L.marker([pos.lat, pos.lon], { icon, interactive: false, zIndexOffset: 800 }).addTo(S.map);
+    else {
+      S.meMarker.setLatLng([pos.lat, pos.lon]);
+      S.meMarker.setIcon(icon);
+    }
   }
+
+  function centerOnPosition(pos, quiet) {
+    setMe(pos);
+    S.map.flyTo([pos.lat, pos.lon], Math.max(S.map.getZoom(), pos.approximate ? 11 : 15), { duration: 0.8 });
+    if (pos.approximate && !quiet) {
+      const area = [pos.city, pos.region, pos.country].filter(Boolean).join(', ');
+      toast('Approximate network location' + (area ? ': ' + area : '') + '. Allow browser location for a precise fix.');
+    }
+  }
+
+  async function initLocation() {
+    let permissionState = 'prompt';
+    try {
+      if (navigator.permissions && navigator.permissions.query) {
+        const permission = await navigator.permissions.query({ name: 'geolocation' });
+        permissionState = permission.state;
+      }
+    } catch (_) {}
+
+    if (permissionState === 'granted') {
+      try {
+        const pos = await getPosition();
+        centerOnPosition(pos, true);
+        return;
+      } catch (_) {}
+    }
+
+    try {
+      const pos = await getApproximatePosition();
+      centerOnPosition(pos, false);
+    } catch (_) {
+      if (permissionState === 'denied') toast('Location is blocked. Use your browser site settings to allow precise location.');
+    }
+  }
+
   async function locate() {
     try {
       const pos = await getPosition();
-      setMe(pos);
-      S.map.flyTo([pos.lat, pos.lon], Math.max(S.map.getZoom(), 15), { duration: 0.8 });
-    } catch (err) { toast(err.message); }
+      centerOnPosition(pos, false);
+    } catch (error) {
+      try {
+        const pos = await getApproximatePosition();
+        centerOnPosition(pos, false);
+      } catch (fallbackError) {
+        toast(error.message + '. ' + fallbackError.message);
+      }
+    }
   }
 
   function clearRoute() {
@@ -994,11 +1072,13 @@
     S.poiType = type;
     document.querySelector(`#chips button[data-poi="${type}"]`).classList.add('on');
     if (S.map.getZoom() < 13) S.map.setZoom(14);
+    if (S.locationPromise) await S.locationPromise;
+    if (S.poiType !== type) return;
     showTabs(false);
     setBody('<div class="empty">Finding nearby places…</div>');
 
     try {
-      const result = await mapsApi(Object.assign({ action: 'places', query: POI_QUERY[type] || type }, mapSearchArea()));
+      const result = await mapsApi(Object.assign({ action: 'places', query: POI_QUERY[type] || type, category: type }, mapSearchArea()));
       if (S.poiType !== type) return;
       const rows = (result.places || []).map((place) => Object.assign({}, place, {
         label: place.name,
@@ -1092,7 +1172,7 @@
   }
   async function reportIncident(type) {
     if (!S.user) { $('incidentModal').classList.remove('show'); return toast('Sign in to report incidents'); }
-    let pos = S.me;
+    let pos = S.me && !S.me.approximate ? S.me : null;
     try { pos = await getPosition(); setMe(pos); } catch (_) {}
     if (!pos) { const c = S.map.getCenter(); pos = { lat: c.lat, lon: c.lng }; }
     const { error } = await sb.from('map_incidents').insert({ type, lat: pos.lat, lng: pos.lon, reported_by: S.user.id, expires_at: new Date(Date.now() + 2 * 3600 * 1000).toISOString() });
@@ -1144,11 +1224,13 @@
 
   async function init() {
     initMap();
+    if (!new URLSearchParams(location.search).has('place')) S.locationPromise = initLocation();
     wire();
     setupSearch();
     await loadUser();
     showHome();
     openFromUrl();
+    if (S.locationPromise) await S.locationPromise;
     loadIncidents();
     setInterval(loadIncidents, 5 * 60 * 1000);
   }
