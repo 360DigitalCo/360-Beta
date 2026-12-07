@@ -453,3 +453,10 @@ body.dark .settings-input {
     outline: 2px solid var(--a);
     outline-offset: 5px;
 }
+
+
+/* Snowstorm flakes should never intercept homepage interaction. */
+.snowstorm-flake {
+    pointer-events: none !important;
+    user-select: none !important;
+}
