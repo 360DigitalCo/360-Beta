@@ -262,7 +262,8 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
       border-radius: 18px;
       box-shadow: var(--glass-shadow), var(--glass-inset);
       z-index: 200;
-      overflow: hidden;
+      max-height: min(440px, calc(100vh - 110px));
+      overflow-y: auto;
       display: none;
       animation: suggFadeIn 0.16s cubic-bezier(.22,.68,0,1.2);
     }
