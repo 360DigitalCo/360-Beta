@@ -227,7 +227,7 @@ function normalizeFoursquare(row: any) {
 
 function normalizeMapbox(feature: any) {
     const props = feature?.properties || {};
-    const point = coordinate(props.coordinates || feature?.geometry?.coordinates ? (props.coordinates || { longitude: feature.geometry.coordinates[0], latitude: feature.geometry.coordinates[1] }) : props);
+    const point = coordinate(props.coordinates || props) || coordinate({ latitude: feature?.geometry?.coordinates?.[1], longitude: feature?.geometry?.coordinates?.[0] });
     if (!point || !clean(props.name || props.name_preferred || props.full_address, 180)) return null;
     const categories = Array.isArray(props.poi_category) ? props.poi_category : (Array.isArray(props.category) ? props.category : []);
     return {
@@ -243,7 +243,7 @@ function normalizeMapbox(feature: any) {
 
 function normalizeGeoapify(feature: any) {
     const props = feature?.properties || {};
-    const point = coordinate(props.coordinates || feature?.geometry?.coordinates ? (props.coordinates || { longitude: feature.geometry.coordinates[0], latitude: feature.geometry.coordinates[1] }) : props);
+    const point = coordinate(props.coordinates || props) || coordinate({ latitude: feature?.geometry?.coordinates?.[1], longitude: feature?.geometry?.coordinates?.[0] });
     if (!point || !clean(props.name || props.address_line1 || props.formatted, 180)) return null;
     const categories = Array.isArray(props.categories) ? props.categories : [];
     const raw = props.datasource?.raw || {};
