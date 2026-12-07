@@ -1,3 +1,17 @@
+/* Load animated UI icons on the standalone Maps page. */
+(function loadLucideAnimated() {
+  if (window.__360LucideAnimatedLoading) return;
+  window.__360LucideAnimatedLoading = true;
+  const script = document.createElement("script");
+  script.type = "module";
+  script.src = "/assets/js/lucide-animated.js";
+  script.onerror = () => {
+    window.__360LucideAnimatedLoading = false;
+    console.warn("360 Lucide Animated runtime did not load.");
+  };
+  document.head.appendChild(script);
+})();
+
 (function () {
   'use strict';
 
