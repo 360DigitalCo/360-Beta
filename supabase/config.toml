@@ -26,3 +26,6 @@ verify_jwt = false
 
 [functions.search-beta]
 verify_jwt = false
+
+[functions.autocomplete]
+verify_jwt = false
