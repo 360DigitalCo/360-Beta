@@ -650,16 +650,7 @@ const supabaseClient = supabase.createClient(
   "https://wiswfpfsjiowtrdyqpxy.supabase.co",
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Indpc3dmcGZzamlvd3RyZHlxcHh5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjgzMzg4OTcsImV4cCI6MjA4MzkxNDg5N30.z_4FtM2c8UwgrRlafPYjolQuod4IoHQats95XHio1zM"
 );
- 
 window.supabaseClient = supabaseClient;
-
-// Load the shared notification inbox and its account-chip unread indicator.
-(function loadSiteNotifications(){
-  if(document.querySelector('script[src$="/assets/js/site-notifications.js"]')) return;
-  const script = document.createElement("script");
-  script.src = "/assets/js/site-notifications.js";
-  document.head.appendChild(script);
-})();
 
 // Load emoji → SVG renderer on all non-chat pages
 (function(){
@@ -698,6 +689,11 @@ window.settings360Ready = typeof Settings360 !== "undefined"
       if (typeof wide === "boolean" && window.WideMode) {
         if (wide && !window.WideMode.isOn) window.WideMode.enable();
         else if (!wide && window.WideMode.isOn) window.WideMode.disable();
+      }
+      const zerog = Settings360.get("zerogMode");
+      if (typeof zerog === "boolean" && window.ZeroG) {
+        if (zerog && !window.ZeroG.isOn) window.ZeroG.enable();
+        else if (!zerog && window.ZeroG.isOn) window.ZeroG.disable();
       }
       const gallium = Settings360.get("galliumMode");
       if (typeof gallium === "boolean" && window.GalliumMode) {
@@ -969,7 +965,6 @@ async function buildUserChip(user) {
 
   // Populate the chip that's already in the DOM
   chip.setAttribute("role", "button");
-  chip.tabIndex = 0;
   chip.setAttribute("aria-haspopup", "true");
   chip.setAttribute("aria-expanded", "false");
 
@@ -999,11 +994,6 @@ async function buildUserChip(user) {
       </div>
       <div class="ucd-divider"></div>
       <a class="ucd-item" href="/settings"><span><img style="height: 1em; width: auto;" src="/assets/images/accounts.png"></img></span> My Account</a>
-      <a class="ucd-item ucd-notifications" href="/notifications">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
-        Notifications
-        <span class="user-chip-notif-dot" hidden></span>
-      </a>
       <div class="ucd-divider"></div>
       <button class="ucd-item ucd-signout" id="chipSignOut"><span><img style="height: 1em; width: auto;" src="/assets/images/signout.gif"></img></span> Sign Out</button>
     </div>`;
@@ -1013,21 +1003,9 @@ async function buildUserChip(user) {
 
   // Toggle dropdown
   chip.addEventListener("click", e => {
-    if (e.target.closest(".user-chip-dropdown")) return;
     e.stopPropagation();
     const isOpen = chip.classList.toggle("open");
     chip.setAttribute("aria-expanded", isOpen);
-  });
-  chip.addEventListener("keydown", e => {
-    if (e.target !== chip) return;
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      const isOpen = chip.classList.toggle("open");
-      chip.setAttribute("aria-expanded", isOpen);
-    } else if (e.key === "Escape") {
-      chip.classList.remove("open");
-      chip.setAttribute("aria-expanded", "false");
-    }
   });
 
   // Close on outside click
@@ -1432,6 +1410,7 @@ function refreshSidebarAfterPinnedAppChange() {
   renderSidebar();
   markActiveNav();
   initPinnedAppsSettings();
+  initZeroGSettings();
   initAppsPagePinButtons();
 }
 
@@ -1699,6 +1678,70 @@ function initPinnedAppsSettings() {
 }
 
 
+/* ============================================================
+   360 ZERO-G SWITCH (settings panel)
+   Turns the Zero-G liquid-glass space theme on/off site-wide.
+   The visual itself lives in 360ZeroG.js / 360ZeroG.css (auto-loaded above).
+   ============================================================ */
+function initZeroGSettings() {
+  const panel = document.getElementById("settingsPanel");
+  if (!panel || panel.querySelector("#zerogSettings")) return;
+
+  if (!document.getElementById("zerogSwitchStyle")) {
+    const st = document.createElement("style");
+    st.id = "zerogSwitchStyle";
+    st.textContent = `
+      #zerogSettings .zg-sw{position:relative;flex:0 0 auto;width:44px;height:24px;border-radius:999px;background:rgba(128,128,150,.45);transition:background .2s;cursor:pointer}
+      #zerogSettings .zg-sw::before{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4);transition:transform .2s}
+      #zerogSettings .zg-sw.on{background:linear-gradient(135deg,#7b6cff,#38c6ff)}
+      #zerogSettings .zg-sw.on::before{transform:translateX(20px)}
+      #zerogSettings .zg-sunrow{display:none;gap:8px;margin-top:10px;align-items:center;font-size:12px}
+      #zerogSettings.on .zg-sunrow{display:flex}
+      #zerogSettings .zg-sunbtn{padding:4px 12px;border-radius:999px;border:1px solid rgba(128,128,150,.5);background:transparent;color:inherit;cursor:pointer;font-size:12px}
+      #zerogSettings .zg-sunbtn.act{background:linear-gradient(135deg,#7b6cff,#38c6ff);color:#fff;border-color:transparent}`;
+    document.head.appendChild(st);
+  }
+
+  const section = document.createElement("div");
+  section.id = "zerogSettings";
+  section.innerHTML = `
+    <h3 style="margin-top:25px;">360 Zero-G</h3>
+    <div id="zerogRow" style="display:flex;align-items:center;justify-content:space-between;gap:14px;cursor:pointer;margin-top:10px;">
+      <div>
+        <div style="font-size:13px;font-weight:600;color:var(--txt);">Enable 360 Zero-G</div>
+        <div style="font-size:11px;color:var(--mut);margin-top:2px;">Liquid glass floating over a space background</div>
+      </div>
+      <div class="zg-sw" id="zerogTrack" role="switch" aria-checked="false" tabindex="0"></div>
+    </div>
+    <div class="zg-sunrow"><span>☀️ Sun side (light mode):</span>
+      <button type="button" class="zg-sunbtn" data-side="left">Left</button>
+      <button type="button" class="zg-sunbtn" data-side="right">Right</button>
+    </div>`;
+  /* sit above the Pinned Apps block when it exists, otherwise at the end */
+  const pinned = panel.querySelector("#pinnedAppsSettings");
+  if (pinned) panel.insertBefore(section, pinned); else panel.appendChild(section);
+
+  const track = section.querySelector("#zerogTrack");
+  const sync = () => {
+    const zg = window.ZeroG, on = !!(zg && zg.isOn);
+    track.classList.toggle("on", on);
+    track.setAttribute("aria-checked", on ? "true" : "false");
+    section.classList.toggle("on", on);
+    section.querySelectorAll(".zg-sunbtn").forEach(b => b.classList.toggle("act", !!zg && zg.sun === b.dataset.side));
+  };
+  const flip = () => { if (window.ZeroG) { window.ZeroG.toggle(); sync(); } };
+  section.querySelector("#zerogRow").addEventListener("click", flip);
+  track.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); } });
+  section.querySelectorAll(".zg-sunbtn").forEach(b => b.addEventListener("click", e => {
+    e.stopPropagation();
+    if (window.ZeroG) { window.ZeroG.setSun(b.dataset.side); sync(); }
+  }));
+  document.addEventListener("zerog-change", sync);
+  /* 360ZeroG.js loads asynchronously — wait for it, then reflect its state */
+  (function wait(n) { if (window.ZeroG) sync(); else if (n < 80) setTimeout(() => wait(n + 1), 100); })(0);
+}
+
+
 function polishSettingsPanel() {
   const panel = document.getElementById("settingsPanel");
   if (!panel) return;
@@ -1756,6 +1799,7 @@ function initAppsPagePinButtons() {
 }
 
 initPinnedAppsSettings();
+initZeroGSettings();
 polishSettingsPanel();
 initAppsPagePinButtons();
 

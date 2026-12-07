@@ -43,101 +43,140 @@
     document.body.appendChild(d);
   }
 
-  /* ── Procedural Milky Way (canvas, no image) ── */
-  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-  function paintGalaxy(cv) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const w = cv.width = Math.round(innerWidth * dpr), h = cv.height = Math.round(innerHeight * dpr);
-    const ctx = cv.getContext("2d"); if (!ctx) return;
-    const R = rng(360), g = () => (R() + R() + R() + R() - 2) / 2;      /* ~gaussian -1..1 */
-    const unit = Math.max(h, w * 0.75);                                 /* scale basis */
-    const ang = 17 * Math.PI / 180, dx = Math.sin(ang), dy = -Math.cos(ang);
-    const px = -dy, py = dx;                                            /* perpendicular */
-    const cx = w * 0.47, cy = h * 0.5, L = unit * 1.35;
-    const hwAt = (t) => unit * (0.085 + 0.075 * Math.exp(-t * t * 4)) ;  /* bulges at the core */
-    const P = (t, o) => [cx + dx * t * L / 2 + px * o, cy + dy * t * L / 2 + py * o];
-    let gain = 1;
-    const blob = (x, y, r, col, a, sy) => {
-      a *= gain;
-      ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(sy || 1, 1);
-      const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-      gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(1, `rgba(${col},0)`);
-      ctx.fillStyle = gr; ctx.fillRect(-r, -r, r * 2, r * 2); ctx.restore();
-    };
-    ctx.clearRect(0, 0, w, h);
-    ctx.globalCompositeOperation = "lighter";
-    /* big faint nebula washes (violet left, rose lower-left, blue right) */
-    blob(w * 0.05, h * 0.42, unit * 0.55, "130,80,175", 0.10);
-    blob(w * 0.08, h * 0.9, unit * 0.5, "190,80,110", 0.11);
-    blob(w * 0.92, h * 0.2, unit * 0.5, "60,90,200", 0.08);
-    gain = 0.3;
-    /* soft galactic haze along the band */
-    for (let i = 0; i < 1000; i++) {
-      const t = g() * 0.95, [x, y] = P(t, g() * hwAt(t) * 1.1);
-      const core = Math.exp(-t * t * 6), warm = core > 0.35;
-      blob(x, y, hwAt(t) * (0.7 + R() * 1.4) * dpr / dpr, warm ? "215,140,105" : "165,125,185", (0.004 + 0.012 * core) * (0.4 + R() * 1.4), 0.3 + R() * 0.5);
-    }
-    /* blue-violet outer glow of the band */
-    for (let i = 0; i < 160; i++) { const t = g() * 1.1, [x, y] = P(t, g() * hwAt(t) * 1.5); blob(x, y, hwAt(t) * 1.6, "90,100,200", 0.01, 0.7); }
-    gain = 0.45;
-    /* the bright core */
-    const [nx, ny] = P(0.02, 0);
-    blob(nx, ny, unit * 0.16, "230,130,95", 0.07, 0.6);
-    blob(nx, ny, unit * 0.09, "255,190,135", 0.2, 0.6);
-    blob(nx - unit * 0.005, ny + unit * 0.01, unit * 0.045, "255,225,190", 0.5, 0.55);
-    blob(nx + unit * 0.02, ny - unit * 0.05, unit * 0.04, "255,185,125", 0.16, 0.5);
-    gain = 1;
-    /* dark dust lanes cutting across the glow */
-    ctx.globalCompositeOperation = "source-over";
-    for (let i = 0; i < 420; i++) {
-      const t = g() * 0.85, off = g() * hwAt(t) * 1.1; if (Math.abs(t) < 0.1 && Math.abs(off) < hwAt(t) * 0.5) continue; const [x, y] = P(t, off);
-      const r = unit * (0.015 + R() * 0.05);
-      blob(x, y, r, "4,2,12", 0.11 + R() * 0.14, 0.3 + R() * 0.5);
-    }
-    for (let i = 0; i < 120; i++) {                                     /* long thin rifts */
-      const t = (R() - 0.5) * 1.4, [x, y] = P(t, g() * hwAt(t) * 0.5);
-      blob(x, y, unit * (0.05 + R() * 0.08), "3,1,9", 0.06 + R() * 0.07, 0.12 + R() * 0.15);
-    }
-    /* orange-brown dust glowing at the rims */
-    ctx.globalCompositeOperation = "lighter"; gain = 0.45;
-    for (let i = 0; i < 260; i++) {
-      const t = g() * 0.7, s = R() < 0.5 ? -1 : 1, [x, y] = P(t, s * hwAt(t) * (0.35 + R() * 0.5));
-      blob(x, y, unit * (0.01 + R() * 0.035), "200,110,70", 0.02 + R() * 0.03, 0.4 + R() * 0.5);
-    }
-    gain = 1;
-    /* stars — thousands, denser inside the band, varied colours */
-    const cols = [[205, 222, 255], [255, 255, 255], [255, 238, 200], [255, 190, 140], [150, 185, 255], [255, 160, 130]];
-    const wts = [0.34, 0.26, 0.14, 0.12, 0.10, 0.04];
-    const pick = () => { let r = R(), k = 0; while (k < 5 && (r -= wts[k]) > 0) k++; return cols[k]; };
-    const star = (x, y, sz, a, c) => {
-      if (sz < 2.2) { ctx.fillStyle = `rgba(${c},${a})`; ctx.fillRect(x, y, sz, sz); return; }
-      const gr = ctx.createRadialGradient(x, y, 0, x, y, sz * 2.6);
-      gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(0.25, `rgba(${c},${a * 0.35})`); gr.addColorStop(1, `rgba(${c},0)`);
-      ctx.fillStyle = gr; ctx.fillRect(x - sz * 2.6, y - sz * 2.6, sz * 5.2, sz * 5.2);
-    };
-    const N = Math.round(Math.min(16000, (w * h) / 85));
-    for (let i = 0; i < N; i++) {
-      const x = R() * w, y = R() * h;
-      const d = Math.abs((x - cx) * px + (y - cy) * py), t = ((x - cx) * dx + (y - cy) * dy) / (L / 2);
-      const inBand = Math.exp(-(d * d) / (2 * Math.pow(hwAt(t) * 0.8, 2)));
-      if (R() > 0.8 + 0.2 * inBand) continue;
-      const big = R(), c = pick().join(",");
-      if (big > 0.994) star(x, y, 2.6 * dpr, 0.95, c);
-      else if (big > 0.975) star(x, y, 1.5 * dpr, 0.9, c);
-      else star(x, y, (0.9 + R() * 0.6) * dpr, 0.4 + R() * 0.6, c);
-    }
-    for (let i = 0; i < 3500; i++) {                                    /* dense faint star-cloud inside the band */
-      const t = g() * 0.85, [x, y] = P(t, g() * hwAt(t) * 0.7);
-      star(x, y, (0.7 + R() * 0.5) * dpr, 0.2 + R() * 0.45, pick().join(","));
-    }
-    /* vignette */
-    ctx.globalCompositeOperation = "source-over";
-    const v = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.75);
-    v.addColorStop(0, "rgba(0,0,10,0)"); v.addColorStop(1, "rgba(0,0,12,.55)");
-    ctx.fillStyle = v; ctx.fillRect(0, 0, w, h);
+
+
+  /* ── Procedural Andromeda galaxy — GPU shader (no image, no load wait).
+        Draws on the very first frame; the arms/dust swirl very slowly. ── */
+  const GL_VS = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
+  const GL_COMMON = `precision highp float;
+uniform vec2 uRes;uniform float uT;uniform float uK;
+float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);
+ float a=hash(i),b=hash(i+vec2(1.,0.)),c=hash(i+vec2(0.,1.)),d=hash(i+vec2(1.,1.));
+ return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
+const mat2 RM=mat2(.8,.6,-.6,.8);
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p);p=RM*p*2.03+vec2(17.1,5.3);a*=.5;}return s/.97;}
+float sm(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
+const float CT=.83867,ST=-.54464;
+vec2 diskP(vec2 P){vec2 d=P-vec2(-.005,-.04);return vec2(d.x*CT+d.y*ST,-d.x*ST+d.y*CT);}
+`;
+  const GL_NEB = GL_COMMON + `
+void main(){
+ vec2 P=gl_FragCoord.xy/uRes*2.-1.;P.y=-P.y;
+ vec2 q=diskP(P);float xp=q.x,yp=q.y;
+ vec2 dd=vec2(xp/1.15,yp/(1.15*.32));float rr=length(dd),th=atan(dd.y,dd.x);
+ float om=.008/(.25+rr),thR=th+om*uT;                    /* slow differential rotation */
+ vec2 fr=rr*vec2(cos(thR),sin(thR));
+ float ph=thR+3.1*log(rr+.06)+.7,arm=mix(.5,.5+.5*cos(2.*ph),sm(.15,.45,rr));
+ /* bulge + nucleus */
+ float rb=length(vec2(xp/.4,yp/.3));
+ float Ib=1.1*exp(-3.1*pow(rb,.45))+1.5*exp(-pow(rb/.06,2.));
+ /* disk */
+ float Id=exp(-rr*1.8)*(.62+.6*arm)*mix(1.,.72+.55*fbm(fr*9.+21.),sm(.12,.45,rr));
+ /* dust */
+ float near=.5+.5*clamp(dd.y/max(rr,.001),-1.,1.);
+ float n1=fbm(vec2(cos(ph)*2.2+5.,sin(ph)*2.2+log(rr+.05)*6.+9.));
+ float n2=fbm(fr*15.+40.);
+ float ring=exp(-pow((rr-.4)/.09,2.))*.9+exp(-pow((rr-.62)/.12,2.))*.7+exp(-pow((rr-.9)/.15,2.))*.5;
+ float lm=sm(.22,.42,rr)*(1.-sm(.95,1.25,rr));
+ float lanes=(pow(arm,2.4)*.8+ring)*lm;
+ float tau=lanes*(.45+near)*(.3+1.4*n1)*(.7+.6*n2);
+ /* colours: cream core → amber → blue/violet outer */
+ float k=sm(0.,.6,rr),bl=sm(.45,1.05,rr)*(.45+.55*arm);
+ vec3 dc=mix(vec3(1.,.93,.78),vec3(.88,.62,.42),k);
+ dc=mix(dc,vec3(.45,.55,.95),bl);
+ vec3 L=vec3(1.,.93,.78)*Ib+dc*Id*1.15;
+ /* halo with teal/violet fringe */
+ float hl=exp(-length(vec2(xp/1.5,yp/.62))*2.3)*.3;
+ L+=hl*mix(vec3(.38,.5,.75),vec3(.55,.35,.8),n2);
+ L*=vec3(exp(-tau*.7),exp(-tau*1.2),exp(-tau*2.0));
+ float wm=1.-bl*.8;L.g*=1.-.05*wm;L.b*=1.-.18*wm;
+ /* companions */
+ float m1=length(vec2((P.x+.62)/.045,(P.y+.07)/.036));
+ float I1=exp(-m1*m1*.5)*1.8+exp(-m1*.7)*.28;
+ vec2 e=P-vec2(.56,.66);vec2 e2=vec2(e.x*.94+e.y*.34,-e.x*.34+e.y*.94);
+ float m2=length(vec2(e2.x/.1,e2.y/.06));
+ float I2=exp(-m2*m2*.4)*.9+exp(-m2*.8)*.14;
+ L+=vec3(1.,.93,.82)*(I1+I2)*.8;
+ /* faint coloured space nebulae (violet / blue / rose) */
+ L+=vec3(.28,.12,.40)*sm(.5,.9,fbm(P*1.4+vec2(3.,8.)))*.10;
+ L+=vec3(.06,.18,.45)*sm(.5,.9,fbm(P*1.1+vec2(11.,2.)))*.10;
+ /* filmic tone-map (brighter) → premultiplied RGBA */
+ vec3 c=1.-exp(-L*1.4);
+ c+=(hash(gl_FragCoord.xy+fract(uT))-.5)/255.;         /* dither: no banding */
+ c=clamp(c,0.,1.);
+ gl_FragColor=vec4(c,max(c.r,max(c.g,c.b)));
+}`;
+  const GL_STARS = GL_COMMON + `
+vec3 sc(float k){if(k<.34)return vec3(.8,.87,1.);if(k<.62)return vec3(1.);if(k<.78)return vec3(1.,.93,.78);if(k<.9)return vec3(1.,.74,.55);return vec3(.59,.72,1.);}
+vec4 layer(vec2 P,float scale,float dens,float sig,float br,float seed,float spk,float spk2){
+ vec2 g=(P*.5+.5)*scale,id=floor(g),f=fract(g);
+ vec2 pc=((id+.5)/scale)*2.-1.;vec2 dq=diskP(pc);float rr=length(vec2(dq.x/1.15,dq.y/(1.15*.32)));
+ if(hash(id+seed)>dens*(.55+.45*exp(-rr*1.2)))return vec4(0.);
+ vec2 pos=vec2(hash(id+seed+3.1),hash(id+seed+7.7))*.5+.25;
+ float cellPx=uRes.x/scale;vec2 d=(f-pos)*cellPx;
+ float b=(.25+.75*pow(hash(id+seed+1.9),2.5))*br;
+ b*=1.-spk2*(.5+.5*sin(uT*(.6+2.2*hash(id+seed+2.2))+6.283*hash(id+seed+4.4)));
+ float s=sig*uK*(.7+.6*hash(id+seed+9.3));
+ float a=b*exp(-dot(d,d)/(2.*s*s))+b*.22*exp(-length(d)/(s*4.));
+ if(spk>0.&&b>.55*br){a+=b*.5*(exp(-abs(d.y)/(.6*uK))*exp(-abs(d.x)/(s*9.))+exp(-abs(d.x)/(.6*uK))*exp(-abs(d.y)/(s*9.)));}
+ return vec4(sc(hash(id+seed+5.5))*a,a);
+}
+void main(){
+ vec2 P=gl_FragCoord.xy/uRes*2.-1.;P.y=-P.y;
+ vec4 s=layer(P,330.,.24,.55,.85,1.,0.,.8)+layer(P,150.,.16,.75,1.,50.,0.,.6)+layer(P,56.,.07,1.1,1.25,90.,1.,.35);
+ float a=min(1.,max(s.a,max(s.r,max(s.g,s.b))));
+ gl_FragColor=vec4(min(s.rgb,vec3(a)),a);
+}`;
+  function mkGL(cv, fs) {
+    const gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
+    if (!gl) return null;
+    const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(o)); return null; } return o; };
+    const v = sh(gl.VERTEX_SHADER, GL_VS), f = sh(gl.FRAGMENT_SHADER, fs); if (!v || !f) return null;
+    const p = gl.createProgram(); gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p); gl.useProgram(p);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(p, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const U = { r: gl.getUniformLocation(p, "uRes"), t: gl.getUniformLocation(p, "uT"), k: gl.getUniformLocation(p, "uK") };
+    return { draw(w, h, t, k) { gl.viewport(0, 0, w, h); gl.uniform2f(U.r, w, h); gl.uniform1f(U.t, t); gl.uniform1f(U.k, k); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3); } };
+  }
+  const GAL = { box: null, neb: null, stars: null, raf: 0, last: 0, t0: performance.now() };
+  function galSize() {
+    const css = Math.max(innerWidth, innerHeight), dpr = window.devicePixelRatio || 1;
+    return { nb: Math.min(1024, Math.max(640, Math.round(css * dpr * 0.8))), ss: Math.min(2560, Math.max(1024, Math.round(css * dpr))), dpr };
+  }
+  function galStars() {
+    const z = galSize(), cv = GAL.box.querySelector(".zg-gs");
+    if (cv.width !== z.ss) cv.width = cv.height = z.ss;
+    GAL.stars.draw(z.ss, z.ss, REDUCED ? 0 : (performance.now() - GAL.t0) / 1000, Math.min(2, z.dpr));
+  }
+  function galFrame(now) {
+    GAL.raf = requestAnimationFrame(galFrame);
+    if (!on || document.hidden || !document.body.classList.contains("dark")) return;
+    if (now - GAL.last < 66) return;                                   /* ~15 fps is plenty for a barely-moving swirl */
+    GAL.last = now;
+    const z = galSize(), cv = GAL.box.querySelector(".zg-gn");
+    if (cv.width !== z.nb) cv.width = cv.height = z.nb;
+    GAL.neb.draw(z.nb, z.nb, REDUCED ? 0 : (now - GAL.t0) / 1000, 1);
+    galStars();                                                        /* tiny stars blink slowly */
+  }
+  const REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function startGalaxy(box) {
+    if (GAL.box === box && GAL.raf) return;
+    box.innerHTML = '<canvas class="zg-gn"></canvas><canvas class="zg-gs"></canvas>';
+    box.querySelectorAll("canvas").forEach((c) => { c.style.cssText = "position:absolute;inset:0;width:100%;height:100%"; });
+    GAL.box = box;
+    GAL.neb = mkGL(box.querySelector(".zg-gn"), GL_NEB);
+    GAL.stars = mkGL(box.querySelector(".zg-gs"), GL_STARS);
+    if (!GAL.neb || !GAL.stars) { console.warn("WebGL unavailable — galaxy disabled"); return; }
+    galStars();
+    const z = galSize(), cv = box.querySelector(".zg-gn"); cv.width = cv.height = z.nb;
+    GAL.neb.draw(z.nb, z.nb, 0, 1);                                    /* first frame: synchronous, zero wait */
+    box.classList.add("loaded");
+    GAL.raf = requestAnimationFrame(galFrame);
   }
   let galTimer = 0;
-  window.addEventListener("resize", () => { clearTimeout(galTimer); galTimer = setTimeout(() => { const cv = document.querySelector("#zg-space .zg-gal"); if (cv && on) paintGalaxy(cv); }, 250); });
+  window.addEventListener("resize", () => { clearTimeout(galTimer); galTimer = setTimeout(() => { if (GAL.stars) galStars(); }, 250); });
   function buildSpace() {
     lens();
     if (space && document.body.contains(space)) return;
@@ -151,9 +190,9 @@
            `--o1:${(o2*.3).toFixed(2)};--o2:${o2};--t:${rnd(2,7)}s;--d:-${rnd(0,7)}s;` +
            (lvl > .93 ? "box-shadow:0 0 8px 2px rgba(200,215,255,.9);" : lvl > .7 ? "box-shadow:0 0 4px 1px rgba(200,215,255,.5);" : "") + '"></i>';
     }
-    space.innerHTML = '<canvas class="zg-gal"></canvas>' + h;
+    space.innerHTML = '<div class="zg-galimg"></div>' + h;
     document.body.prepend(space);
-    try { paintGalaxy(space.querySelector(".zg-gal")); } catch (e) { console.warn("galaxy", e); }
+    try { startGalaxy(space.querySelector(".zg-galimg")); } catch (e) { console.warn("galaxy", e); }
   }
   const rnd = (a, b) => (Math.random() * (b - a) + a).toFixed(1);
 
@@ -229,18 +268,29 @@
     }
   }
   function set(v) {
+    if (v) {                                  /* mutually exclusive with 360 Wide / Gallium */
+      try { if (window.WideMode && window.WideMode.isOn) window.WideMode.disable(); } catch (e) {}
+      try { if (window.GalliumMode && window.GalliumMode.isOn) window.GalliumMode.disable(); } catch (e) {}
+    }
     try { localStorage.setItem(KEY, v ? "true" : "false"); } catch (e) {}
     apply(v);
+    document.dispatchEvent(new CustomEvent("zerog-change", { detail: { on: on } }));
   }
   window.ZeroG = {
     enable: () => set(true),
     disable: () => set(false),
     toggle: () => set(!on),
-    setSun: (side) => { try { localStorage.setItem(SUN_KEY, side === "left" ? "left" : "right"); } catch (e) {} applySun(); },
+    setSun: (side) => {
+      try { localStorage.setItem(SUN_KEY, side === "left" ? "left" : "right"); } catch (e) {}
+      applySun(); document.dispatchEvent(new CustomEvent("zerog-change", { detail: { on: on } }));
+    },
     get sun() { return sunSide(); },
     get isOn() { return on; },
   };
   function init() {
+    new MutationObserver(() => {            /* Wide / Gallium switched on later → Zero-G steps aside */
+      if (on && (document.body.classList.contains("wide-mode") || document.body.classList.contains("gallium-mode"))) set(false);
+    }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     let v = false;
     try { v = localStorage.getItem(KEY) === "true"; } catch (e) {}
     apply(v);
