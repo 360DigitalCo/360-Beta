@@ -121,7 +121,7 @@
       .filter(Boolean).join(' · ');
   }
 
-  function renderSearchResults(query, places, webResults, warnings) {
+  function renderSearchResults(query, places, webResults, warnings, providers) {
     S.searchPlaceResults = (places || []).map((place) => Object.assign({ label: place.name, address: place.address || '' }, place));
     clearPoi();
     S.poiType = 'search';
@@ -163,6 +163,9 @@
       </section>`;
     }).join('');
 
+    const providerNames = { apple_maps: 'Apple Maps', duckduckgo_maps: 'DuckDuckGo Maps', bing_maps: 'Bing Maps', foursquare: 'Foursquare', mapbox: 'Mapbox', geoapify: 'Geoapify' };
+    const availableProviders = Object.entries(providers || {}).filter((entry) => entry[1] === 'ok').map((entry) => providerNames[entry[0]] || entry[0]);
+    const listingSourceText = availableProviders.length ? 'Listings from ' + availableProviders.join(' · ') : 'Place listings';
     const warningHtml = (warnings || []).length
       ? `<div class="maps-provider-error">${(warnings || []).map(esc).join(' ')}</div>`
       : '';
@@ -170,7 +173,7 @@
     setBody(`<div class="maps-search-results">
       <button class="sub-back" id="mapsSearchBack"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Back</button>
       <div class="maps-search-heading"><strong>Places</strong><span>${S.searchPlaceResults.length} found for “${esc(query)}”</span></div>
-      <div class="maps-search-attribution">Listings from Apple Maps and DuckDuckGo Maps</div>
+      <div class="maps-search-attribution">${esc(listingSourceText)}</div>
       ${warningHtml}
       <div id="mapsPlaceResults">${placeHtml}</div>
       <details class="maps-web-results">
@@ -214,7 +217,7 @@
       if (seq !== S.searchSeq) return;
       $('q').value = q;
       $('qClear').hidden = false;
-      renderSearchResults(q, result.places || [], result.webResults || [], result.placeWarnings || []);
+      renderSearchResults(q, result.places || [], result.webResults || [], result.placeWarnings || [], result.placeProviders || {});
     } catch (error) {
       if (seq !== S.searchSeq) return;
       setBody(`<div class="empty">${esc(error.message || 'Search is unavailable right now.')}</div>`);
@@ -735,25 +738,94 @@
 
   function getPosition() {
     return new Promise((resolve, reject) => {
-      if (!navigator.geolocation) return reject(new Error('Location is not available on this device'));
+      if (!navigator.geolocation) return reject(new Error('Browser location is not available'));
       navigator.geolocation.getCurrentPosition(
-        (p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }),
-        (e) => reject(new Error(e.code === 1 ? 'Location permission was denied' : 'Could not get your location')),
-        { enableHighAccuracy: true, timeout: 12000, maximumAge: 15000 }
+        (position) => resolve({ lat: position.coords.latitude, lon: position.coords.longitude, acc: position.coords.accuracy, approximate: false }),
+        (error) => reject(new Error(error.code === 1 ? 'Browser location permission was denied' : error.code === 3 ? 'Browser location timed out' : 'Browser could not determine your location')),
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
       );
     });
   }
+
+  async function getApproximatePosition() {
+    const result = await mapsApi({ action: 'locate' });
+    if (!Number.isFinite(Number(result.lat)) || !Number.isFinite(Number(result.lon))) {
+      throw new Error('The network location provider did not return coordinates.');
+    }
+    return {
+      lat: Number(result.lat),
+      lon: Number(result.lon),
+      approximate: true,
+      city: result.city || '',
+      region: result.region || '',
+      country: result.country || '',
+      source: result.source || 'IP estimate',
+    };
+  }
+
   function setMe(pos) {
     S.me = pos;
-    if (!S.meMarker) S.meMarker = L.marker([pos.lat, pos.lon], { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), interactive: false, zIndexOffset: 800 }).addTo(S.map);
-    else S.meMarker.setLatLng([pos.lat, pos.lon]);
+    const approximate = !!pos.approximate;
+    const icon = L.divIcon({
+      className: '',
+      html: '<div class="me' + (approximate ? ' approximate' : '') + '" title="' + (approximate ? 'Approximate network location' : 'Your location') + '"></div>',
+      iconSize: [18, 18],
+      iconAnchor: [9, 9],
+    });
+    if (!S.meMarker) S.meMarker = L.marker([pos.lat, pos.lon], { icon, interactive: false, zIndexOffset: 800 }).addTo(S.map);
+    else {
+      S.meMarker.setLatLng([pos.lat, pos.lon]);
+      S.meMarker.setIcon(icon);
+    }
   }
+
+  function centerOnPosition(pos, quiet) {
+    setMe(pos);
+    S.map.flyTo([pos.lat, pos.lon], Math.max(S.map.getZoom(), pos.approximate ? 11 : 15), { duration: 0.8 });
+    if (pos.approximate && !quiet) {
+      const area = [pos.city, pos.region, pos.country].filter(Boolean).join(', ');
+      toast('Approximate network location' + (area ? ': ' + area : '') + '. Allow browser location for a precise fix.');
+    }
+  }
+
+  async function initLocation() {
+    let permissionState = 'prompt';
+    try {
+      if (navigator.permissions && navigator.permissions.query) {
+        const permission = await navigator.permissions.query({ name: 'geolocation' });
+        permissionState = permission.state;
+      }
+    } catch (_) {}
+
+    if (permissionState === 'granted') {
+      try {
+        const pos = await getPosition();
+        centerOnPosition(pos, true);
+        return;
+      } catch (_) {}
+    }
+
+    try {
+      const pos = await getApproximatePosition();
+      centerOnPosition(pos, true);
+      if (permissionState === 'denied') toast('Browser location is blocked. Showing an approximate network location instead.');
+    } catch (_) {
+      if (permissionState === 'denied') toast('Location is blocked. Use your browser site settings to allow precise location.');
+    }
+  }
+
   async function locate() {
     try {
       const pos = await getPosition();
-      setMe(pos);
-      S.map.flyTo([pos.lat, pos.lon], Math.max(S.map.getZoom(), 15), { duration: 0.8 });
-    } catch (err) { toast(err.message); }
+      centerOnPosition(pos, false);
+    } catch (error) {
+      try {
+        const pos = await getApproximatePosition();
+        centerOnPosition(pos, false);
+      } catch (fallbackError) {
+        toast(error.message + '. ' + fallbackError.message);
+      }
+    }
   }
 
   function clearRoute() {
@@ -998,7 +1070,7 @@
     setBody('<div class="empty">Finding nearby places…</div>');
 
     try {
-      const result = await mapsApi(Object.assign({ action: 'places', query: POI_QUERY[type] || type }, mapSearchArea()));
+      const result = await mapsApi(Object.assign({ action: 'places', query: POI_QUERY[type] || type, category: type }, mapSearchArea()));
       if (S.poiType !== type) return;
       const rows = (result.places || []).map((place) => Object.assign({}, place, {
         label: place.name,
@@ -1149,6 +1221,7 @@
     await loadUser();
     showHome();
     openFromUrl();
+    if (!new URLSearchParams(location.search).has('place')) await initLocation();
     loadIncidents();
     setInterval(loadIncidents, 5 * 60 * 1000);
   }
