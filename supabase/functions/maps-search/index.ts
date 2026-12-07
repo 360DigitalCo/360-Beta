@@ -7,6 +7,9 @@ const CORS = {
 };
 
 const SERP_API_KEY = Deno.env.get("SERP_API_KEY") || Deno.env.get("SERPAPI_KEY") || "";
+const FOURSQUARE_API_KEY = Deno.env.get("FOURSQUARE_API_KEY") || "";
+const MAPBOX_API_KEY = Deno.env.get("MAPBOX_API_KEY") || "";
+const GEOAPIFY_API_KEY = Deno.env.get("GEOAPIFY_API_KEY") || "";
 const rateLimit = new Map<string, { count: number; reset: number }>();
 const responseCache = new Map<string, { until: number; value: unknown }>();
 
@@ -38,6 +41,7 @@ function rateAllowed(req: Request, action: string) {
         search: 8,
         "yelp-reviews": 20,
         "glassdoor-reviews": 8,
+        locate: 8,
     };
     const limit = limits[action] || 20;
     const entry = rateLimit.get(key);
@@ -72,6 +76,7 @@ function saveCache(key: string, value: unknown, ttl: number) {
 }
 
 async function serp(engine: string, params: Record<string, string>) {
+    if (!SERP_API_KEY) throw new Error("SERP_API_KEY is not configured in Supabase.");
     const url = new URL("https://serpapi.com/search");
     url.searchParams.set("engine", engine);
     url.searchParams.set("api_key", SERP_API_KEY);
@@ -105,7 +110,8 @@ function normalizeApple(row: any) {
     let yelpPlaceId = vendor.includes("yelp") ? clean(attribution.external_item_id, 100) : "";
     if (!yelpPlaceId && vendor.includes("yelp")) {
         try {
-            yelpPlaceId = clean(new URL(clean(attribution.serpapi_yelp_reviews_link, 1000)).searchParams.get("place_id"), 100);
+            const reviewLink = clean(attribution.serpapi_yelp_place_link || attribution.serpapi_yelp_reviews_link, 1000);
+            yelpPlaceId = clean(new URL(reviewLink).searchParams.get("place_id"), 100);
         } catch {
             yelpPlaceId = "";
         }
@@ -187,6 +193,173 @@ function normalizeDuck(row: any) {
     };
 }
 
+function normalizeBing(row: any) {
+    const point = coordinate(row);
+    if (!point || !clean(row?.title || row?.name, 180)) return null;
+    return {
+        name: clean(row.title || row.name, 180), secondaryName: "", lat: point.lat, lon: point.lon,
+        address: clean(row.address || row.full_address, 400), category: clean(row.type || row.category, 120),
+        rating: number(row.rating), ratingMax: 5, reviewsCount: number(row.reviews),
+        phone: clean(row.phone, 80), website: clean(row.website, 1000), openState: clean(row.open_state, 100),
+        photo: clean(row.thumbnail || row.image, 1000), photos: [], applePlaceId: "", yelpPlaceId: "",
+        appleUrl: clean(row.link || row.website, 1000), yelpUrl: "", source: "Bing Maps", sources: ["Bing Maps"],
+    };
+}
+
+function normalizeFoursquare(row: any) {
+    const geo = row?.geocodes?.main || row?.geocodes?.roof || {};
+    const point = coordinate({ latitude: geo.latitude ?? row?.latitude, longitude: geo.longitude ?? row?.longitude });
+    if (!point || !clean(row?.name, 180)) return null;
+    const categories = Array.isArray(row.categories) ? row.categories.map((item: any) => clean(item?.name, 80)).filter(Boolean) : [];
+    const photo = Array.isArray(row.photos) && row.photos.length ? clean(row.photos[0]?.prefix, 500) + "300x300" + clean(row.photos[0]?.suffix, 500) : "";
+    const location = row.location || {};
+    return {
+        name: clean(row.name, 180), secondaryName: "", lat: point.lat, lon: point.lon,
+        address: clean(location.formatted_address || [location.address, location.locality, location.region, location.postcode, location.country].filter(Boolean).join(", "), 400),
+        category: categories.join(", "), rating: number(row.rating), ratingMax: 10,
+        reviewsCount: number(row.stats?.total_ratings ?? row.stats?.total_tips),
+        phone: clean(row.tel, 80), website: clean(row.website, 1000), openState: clean(row.hours?.display, 100),
+        photo, photos: photo ? [photo] : [], applePlaceId: "", yelpPlaceId: "",
+        appleUrl: clean(row.link, 1000), yelpUrl: "", fsqPlaceId: clean(row.fsq_place_id, 120),
+        source: "Foursquare", sources: ["Foursquare"],
+    };
+}
+
+function normalizeMapbox(feature: any) {
+    const props = feature?.properties || {};
+    const point = coordinate(props.coordinates || feature?.geometry?.coordinates ? (props.coordinates || { longitude: feature.geometry.coordinates[0], latitude: feature.geometry.coordinates[1] }) : props);
+    if (!point || !clean(props.name || props.name_preferred || props.full_address, 180)) return null;
+    const categories = Array.isArray(props.poi_category) ? props.poi_category : (Array.isArray(props.category) ? props.category : []);
+    return {
+        name: clean(props.name || props.name_preferred || props.full_address, 180), secondaryName: "", lat: point.lat, lon: point.lon,
+        address: clean(props.full_address || props.place_formatted || props.address, 400),
+        category: categories.map((item: any) => clean(item, 80)).filter(Boolean).join(", ") || clean(props.feature_type, 100),
+        rating: null, ratingMax: 5, reviewsCount: null, phone: clean(props.metadata?.phone || props.phone, 80),
+        website: clean(props.metadata?.website || props.website, 1000), openState: "", photo: "", photos: [],
+        applePlaceId: "", yelpPlaceId: "", appleUrl: "", yelpUrl: "", mapboxId: clean(props.mapbox_id, 160),
+        source: "Mapbox", sources: ["Mapbox"],
+    };
+}
+
+function normalizeGeoapify(feature: any) {
+    const props = feature?.properties || {};
+    const point = coordinate(props.coordinates || feature?.geometry?.coordinates ? (props.coordinates || { longitude: feature.geometry.coordinates[0], latitude: feature.geometry.coordinates[1] }) : props);
+    if (!point || !clean(props.name || props.address_line1 || props.formatted, 180)) return null;
+    const categories = Array.isArray(props.categories) ? props.categories : [];
+    const raw = props.datasource?.raw || {};
+    return {
+        name: clean(props.name || props.address_line1 || props.formatted, 180), secondaryName: "", lat: point.lat, lon: point.lon,
+        address: clean(props.formatted || props.address_line2 || props.address_line1, 400),
+        category: categories.map((item: any) => clean(item, 80)).filter(Boolean).join(", "),
+        rating: null, ratingMax: 5, reviewsCount: null, phone: clean(props.datasource?.raw?.phone || raw["contact:phone"] || raw.phone, 80),
+        website: clean(props.datasource?.raw?.website || raw.website, 1000), openState: clean(props.opening_hours, 100),
+        photo: "", photos: [], applePlaceId: "", yelpPlaceId: "", appleUrl: "", yelpUrl: "",
+        geoapifyPlaceId: clean(props.place_id, 160), source: "Geoapify", sources: ["Geoapify"],
+    };
+}
+
+function flattenBingResults(data: any) {
+    const rows = Array.isArray(data?.local_results) ? data.local_results : [];
+    return rows.flatMap((group: any) => Array.isArray(group?.items) ? group.items : [group]);
+}
+
+async function foursquarePlaces(query: string, north: number, west: number, south: number, east: number) {
+    if (!FOURSQUARE_API_KEY) throw new Error("FOURSQUARE_API_KEY is not configured.");
+    const url = new URL("https://places-api.foursquare.com/places/search");
+    url.searchParams.set("query", query);
+    url.searchParams.set("ne", north + "," + east);
+    url.searchParams.set("sw", south + "," + west);
+    url.searchParams.set("limit", "20");
+    url.searchParams.set("fields", "fsq_place_id,name,geocodes,location,categories,distance,tel,website,link,rating,stats,hours,photos");
+    const response = await fetch(url, { headers: { Authorization: "Bearer " + FOURSQUARE_API_KEY, "X-Places-Api-Version": "2025-06-17", Accept: "application/json" }, signal: AbortSignal.timeout(12_000) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data?.error) throw new Error("Foursquare Places failed (" + response.status + ").");
+    return Array.isArray(data?.results) ? data.results : [];
+}
+
+async function mapboxPlaces(query: string, center: string, bbox: string) {
+    if (!MAPBOX_API_KEY) throw new Error("MAPBOX_API_KEY is not configured.");
+    const [lat, lon] = center.split(",").map(Number);
+    const [north, west, south, east] = bbox.split(",").map(Number);
+    const url = new URL("https://api.mapbox.com/search/searchbox/v1/forward");
+    url.searchParams.set("q", query);
+    url.searchParams.set("access_token", MAPBOX_API_KEY);
+    url.searchParams.set("proximity", lon + "," + lat);
+    url.searchParams.set("limit", "10");
+    url.searchParams.set("language", "en");
+    if ([north, west, south, east].every(Number.isFinite) && west < east && north > south && east - west < 180) {
+        url.searchParams.set("bbox", [west, south, east, north].join(","));
+    }
+    const response = await fetch(url, { signal: AbortSignal.timeout(12_000) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data?.message) throw new Error("Mapbox Search Box failed (" + response.status + ").");
+    return Array.isArray(data?.features) ? data.features : [];
+}
+
+const GEOAPIFY_CATEGORIES: Record<string, string> = {
+    restaurant: "catering.restaurant", cafe: "catering.cafe", fuel: "service.vehicle.fuel",
+    atm: "service.financial.atm", pharmacy: "healthcare.pharmacy", hospital: "healthcare.hospital",
+    supermarket: "commercial.supermarket", park: "leisure.park",
+};
+
+async function geoapifyPlaces(category: string, center: string, bbox: string) {
+    if (!GEOAPIFY_API_KEY) throw new Error("GEOAPIFY_API_KEY is not configured.");
+    const categories = GEOAPIFY_CATEGORIES[category];
+    if (!categories) return [];
+    const [lat, lon] = center.split(",").map(Number);
+    const [north, west, south, east] = bbox.split(",").map(Number);
+    const url = new URL("https://api.geoapify.com/v2/places");
+    url.searchParams.set("apiKey", GEOAPIFY_API_KEY);
+    url.searchParams.set("categories", categories);
+    url.searchParams.set("bias", "proximity:" + lon + "," + lat);
+    url.searchParams.set("limit", "20");
+    if ([north, west, south, east].every(Number.isFinite) && west < east && north > south && east - west < 180) {
+        url.searchParams.set("filter", "rect:" + [west, south, east, north].join(","));
+    }
+    const response = await fetch(url, { signal: AbortSignal.timeout(12_000) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data?.error) throw new Error("Geoapify Places failed (" + response.status + ").");
+    return Array.isArray(data?.features) ? data.features : [];
+}
+
+function mergeNormalizedPlaces(groups: any[][]) {
+    const merged: any[] = [];
+    for (const row of groups.flat()) {
+        if (!row || !row.name || !Number.isFinite(row.lat) || !Number.isFinite(row.lon)) continue;
+        const nameKey = row.name.toLowerCase().replace(/[^a-z0-9]+/g, "");
+        const existing = merged.find((place) => {
+            const existingKey = place.name.toLowerCase().replace(/[^a-z0-9]+/g, "");
+            return nameKey === existingKey && distanceMeters(place, row) < 160;
+        });
+        if (!existing) { merged.push(row); continue; }
+        existing.sources = [...new Set([...(existing.sources || [existing.source]), ...(row.sources || [row.source])])];
+        existing.source = existing.sources.filter(Boolean).join(" · ");
+        for (const key of ["address", "category", "phone", "website", "openState", "photo", "applePlaceId", "yelpPlaceId", "appleUrl", "yelpUrl", "fsqPlaceId", "mapboxId", "geoapifyPlaceId"]) existing[key] = existing[key] || row[key];
+        existing.rating = existing.rating ?? row.rating;
+        existing.ratingMax = existing.ratingMax || row.ratingMax;
+        existing.reviewsCount = existing.reviewsCount ?? row.reviewsCount;
+        existing.photos = [...new Set([...(existing.photos || []), ...(row.photos || [])])].slice(0, 5);
+        existing.previewReviews = existing.previewReviews || row.previewReviews;
+    }
+    return merged.slice(0, 40);
+}
+
+async function approximateLocation(req: Request) {
+    if (!GEOAPIFY_API_KEY) throw new Error("GEOAPIFY_API_KEY is not configured for approximate location.");
+    const ip = clean(req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0] || req.headers.get("x-real-ip"), 100);
+    if (!ip) throw new Error("The visitor IP address was not available for approximate location.");
+    const url = new URL("https://api.geoapify.com/v1/ipinfo");
+    url.searchParams.set("ip", ip);
+    url.searchParams.set("apiKey", GEOAPIFY_API_KEY);
+    url.searchParams.set("lang", "en");
+    const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data?.error) throw new Error("Could not estimate your location from your network.");
+    const lat = number(data?.location?.latitude ?? data?.latitude);
+    const lon = number(data?.location?.longitude ?? data?.longitude);
+    if (lat === null || lon === null || lat < -90 || lat > 90 || lon < -180 || lon > 180) throw new Error("Geoapify did not return usable location coordinates.");
+    return { lat, lon, city: clean(data?.city?.name, 120), region: clean(data?.state?.name, 120), country: clean(data?.country?.name, 120), approximate: true, source: "IP estimate" };
+}
 function distanceMeters(a: any, b: any) {
     const rad = Math.PI / 180;
     const dLat = (b.lat - a.lat) * rad;
@@ -196,87 +369,55 @@ function distanceMeters(a: any, b: any) {
     return 6_371_000 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
 }
 
-function mergePlaces(appleRows: any[], duckRows: any[]) {
-    const merged: any[] = [];
-
-    for (const row of [...appleRows.map(normalizeApple), ...duckRows.map(normalizeDuck)]) {
-        if (!row) continue;
-        const nameKey = row.name.toLowerCase().replace(/[^a-z0-9]+/g, "");
-        const existing = merged.find((place) => {
-            const existingKey = place.name.toLowerCase().replace(/[^a-z0-9]+/g, "");
-            return nameKey === existingKey && distanceMeters(place, row) < 180;
-        });
-
-        if (!existing) {
-            merged.push(row);
-            continue;
-        }
-
-        existing.sources = [...new Set([...existing.sources, ...row.sources])];
-        existing.source = existing.sources.join(" · ");
-        existing.address = existing.address || row.address;
-        existing.category = existing.category || row.category;
-        existing.rating = existing.rating ?? row.rating;
-        existing.reviewsCount = existing.reviewsCount ?? row.reviewsCount;
-        existing.phone = existing.phone || row.phone;
-        existing.website = existing.website || row.website;
-        existing.openState = existing.openState || row.openState;
-        existing.photo = existing.photo || row.photo;
-        existing.photos = [...new Set([...(existing.photos || []), ...(row.photos || [])])].slice(0, 5);
-        existing.applePlaceId = existing.applePlaceId || row.applePlaceId;
-        existing.yelpPlaceId = existing.yelpPlaceId || row.yelpPlaceId;
-        existing.appleUrl = existing.appleUrl || row.appleUrl;
-        existing.yelpUrl = existing.yelpUrl || row.yelpUrl;
-        existing.previewReviews = existing.previewReviews || row.previewReviews;
-    }
-
-    return merged.slice(0, 40);
-}
 
 async function searchPlaces(body: Record<string, unknown>) {
     const query = clean(body.query, 160);
     const center = clean(body.center, 80);
     const span = clean(body.span, 80);
     const bbox = clean(body.bbox, 180);
-    if (!query || !center || !span || !bbox) {
-        throw new Error("A query and map bounds are required for place search.");
-    }
-
+    const category = clean(body.category, 40);
+    if (!query || !center || !span || !bbox) throw new Error("A query and map bounds are required for place search.");
     const [lat, lon] = center.split(",").map(Number);
-    if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
-        throw new Error("The map center is invalid.");
+    const [north, west, south, east] = bbox.split(",").map(Number);
+    const [spanLat, spanLon] = span.split(",").map(Number);
+    if (![lat, lon, north, west, south, east, spanLat, spanLon].every(Number.isFinite) || lat < -90 || lat > 90 || lon < -180 || lon > 180 || north <= south) throw new Error("The map bounds are invalid.");
+    const calls: Array<{id: string; run: () => Promise<any[]>}> = [];
+    if (SERP_API_KEY) {
+        calls.push({ id: "apple_maps", run: async () => { const data = await serp("apple_maps", { query, center, span }); return Array.isArray(data?.local_results) ? data.local_results : []; } });
+        calls.push({ id: "duckduckgo_maps", run: async () => { const data = await serp("duckduckgo_maps", { q: query, bbox, strict_bbox: "1" }); return Array.isArray(data?.local_results) ? data.local_results : []; } });
+        calls.push({ id: "bing_maps", run: async () => flattenBingResults(await serp("bing_maps", { q: query, cp: lat + "~" + lon, count: "25" })) });
     }
-
-    const cacheKey = "places:" + JSON.stringify({ query: query.toLowerCase(), center, span, bbox });
-    const hit = cached<any>(cacheKey);
-    if (hit) return hit;
-
-    const results = await Promise.allSettled([
-        serp("apple_maps", { query, center, span }),
-        serp("duckduckgo_maps", { q: query, bbox, strict_bbox: "1" }),
-    ]);
-
-    const appleData = results[0].status === "fulfilled" ? results[0].value : null;
-    const duckData = results[1].status === "fulfilled" ? results[1].value : null;
-    const places = mergePlaces(
-        Array.isArray(appleData?.local_results) ? appleData.local_results : [],
-        Array.isArray(duckData?.local_results) ? duckData.local_results : [],
-    );
-
-    const providers = {
-        apple_maps: appleData ? "ok" : "unavailable",
-        duckduckgo_maps: duckData ? "ok" : "unavailable",
+    if (FOURSQUARE_API_KEY) calls.push({ id: "foursquare", run: () => foursquarePlaces(query, north, west, south, east) });
+    if (MAPBOX_API_KEY) calls.push({ id: "mapbox", run: () => mapboxPlaces(query, center, bbox) });
+    if (GEOAPIFY_API_KEY && GEOAPIFY_CATEGORIES[category]) calls.push({ id: "geoapify", run: () => geoapifyPlaces(category, center, bbox) });
+    const settled = await Promise.allSettled(calls.map((call) => call.run()));
+    const providers: Record<string, string> = {
+        apple_maps: SERP_API_KEY ? "unavailable" : "not_configured",
+        duckduckgo_maps: SERP_API_KEY ? "unavailable" : "not_configured",
+        bing_maps: SERP_API_KEY ? "unavailable" : "not_configured",
+        foursquare: FOURSQUARE_API_KEY ? "unavailable" : "not_configured",
+        mapbox: MAPBOX_API_KEY ? "unavailable" : "not_configured",
+        geoapify: GEOAPIFY_API_KEY && GEOAPIFY_CATEGORIES[category] ? "unavailable" : "not_applicable",
     };
-    const errors = results.map((result, index) => result.status === "rejected"
-        ? (index === 0 ? "Apple Maps" : "DuckDuckGo Maps") + " could not be reached."
-        : "");
-
-    if (!appleData && !duckData) throw new Error(errors.filter(Boolean).join(" "));
-    const value = { places, providers, warnings: errors.filter(Boolean) };
-    saveCache(cacheKey, value, 60_000);
-    return value;
+    const groups: any[][] = [];
+    const warnings: string[] = [];
+    settled.forEach((result, index) => {
+        const id = calls[index].id;
+        if (result.status === "rejected") { providers[id] = "unavailable"; warnings.push(id.replace(/_/g, " ") + " could not be reached."); return; }
+        providers[id] = "ok";
+        if (id === "apple_maps") groups.push(result.value.map(normalizeApple).filter(Boolean));
+        else if (id === "duckduckgo_maps") groups.push(result.value.map(normalizeDuck).filter(Boolean));
+        else if (id === "bing_maps") groups.push(result.value.map(normalizeBing).filter(Boolean));
+        else if (id === "foursquare") groups.push(result.value.map(normalizeFoursquare).filter(Boolean));
+        else if (id === "mapbox") groups.push(result.value.map(normalizeMapbox).filter(Boolean));
+        else if (id === "geoapify") groups.push(result.value.map(normalizeGeoapify).filter(Boolean));
+    });
+    if (!calls.length || !settled.some((result) => result.status === "fulfilled")) {
+        throw new Error("No map listing providers are configured or available. Check SerpApi, Foursquare, Mapbox and Geoapify keys.");
+    }
+    const places = mergeNormalizedPlaces(groups);
+    return { places, providers, warnings };
 }
-
 function normalizeWebResults(data: any, engine: string) {
     const rows = data?.organic_results
         || data?.organic
@@ -398,7 +539,6 @@ async function glassdoorReviews(companyName: string) {
 Deno.serve(async (req: Request) => {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
-    if (!SERP_API_KEY) return json({ error: "SERP_API_KEY is not configured in Supabase." }, 503);
 
     let body: Record<string, unknown>;
     try {
@@ -408,12 +548,13 @@ Deno.serve(async (req: Request) => {
     }
 
     const action = clean(body.action, 40);
-    if (!["places", "search", "yelp-reviews", "glassdoor-reviews"].includes(action)) {
+    if (!["places", "search", "yelp-reviews", "glassdoor-reviews", "locate"].includes(action)) {
         return json({ error: "Unsupported maps search action." }, 400);
     }
     if (!rateAllowed(req, action)) return json({ error: "Too many searches. Please try again shortly." }, 429);
 
     try {
+        if (action === "locate") return json(await approximateLocation(req));
         if (action === "places") return json(await searchPlaces(body));
 
         if (action === "search") {
