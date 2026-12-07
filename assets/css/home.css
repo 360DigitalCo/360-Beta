@@ -447,3 +447,16 @@ body.dark .settings-input {
 @media (prefers-reduced-motion: reduce) {
     .party-balloon, .party-confetti { animation: none !important; }
 }
+
+
+.logo-stage--celebration .logo-main[role="button"]:focus-visible {
+    outline: 2px solid var(--a);
+    outline-offset: 5px;
+}
+
+
+/* Snowstorm flakes should never intercept homepage interaction. */
+.snowstorm-flake {
+    pointer-events: none !important;
+    user-select: none !important;
+}
