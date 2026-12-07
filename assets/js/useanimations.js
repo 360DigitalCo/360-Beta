@@ -58,54 +58,8 @@
     'phone-off': 'click-replay'
   };
 
-  const blockedWords = /\b(github|google|microsoft|apple|supabase|discord|youtube|facebook|instagram|linkedin|tiktok|twitter|spotify|brand|wordmark|oauth|provider|logo)\b/i;
-  const rules = [
-    [/\b(microphone|mic|voice|voice note|speech input|dictation|mute|unmute|audio)\b/i, 'microphone'],
-    [/\b(clear search|clear query|clear input|search clear)\b/i, 'search-to-x'],
-    [/\b(settings|preferences|configuration|gear)\b/i, 'settings'],
-    [/\b(menu|hamburger|sidebar[- ]toggle|navigation menu)\b/i, 'menu-v2'],
-    [/\b(notification|notifications|bell)\b/i, 'notification-v3'],
-    [/\b(delete|trash|remove|bin)\b/i, 'trash'],
-    [/\b(edit|rename|pencil|write)\b/i, 'edit-2'],
-    [/\b(download|export)\b/i, 'download'],
-    [/\b(attach|attachment|paperclip|attach a file)\b/i, 'paperclip'],
-    [/\b(share|sharing|share screen)\b/i, 'share'],
-    [/\b(send|submit message)\b/i, 'send'],
-    [/\b(log out|sign out|logout)\b/i, 'log-out'],
-    [/\b(leave meeting|end call|hang up|decline call)\b/i, 'phone-off'],
-    [/\b(next|forward|continue)\b/i, 'arrow-right'],
-    [/\b(back|previous|return)\b/i, 'arrow-left'],
-    [/\b(screen|screen share|monitor|desktop)\b/i, 'monitor'],
-    [/\b(chat|message|conversation|thread|reply|direct message)\b/i, 'message-circle'],
-    [/\b(participants|users|members|attendees|people)\b/i, 'users'],
-    [/\b(profile|account|person|user)\b/i, 'user'],
-    [/\bfolder\b/i, 'folder'],
-    [/\b(play|pause|media playback)\b/i, 'play-pause'],
-    [/\b(camera off|turn camera off|turn off camera|cameras off|turn off cameras)\b/i, 'camera-off'],
-    [/\b(video off|turn video off)\b/i, 'video-off'],
-    [/\b(video|camera|webcam)\b/i, 'video'],
-    [/\b(refresh|reload)\b/i, 'refresh'],
-    [/\b(bookmark|saved item)\b/i, 'bookmark'],
-    [/\b(copy|duplicate|clipboard|copy link)\b/i, 'copy'],
-    [/\b(lock|unlock|password|security)\b/i, 'lock'],
-    [/\b(home|homepage|dashboard)\b/i, 'home'],
-    [/\b(mail|email|envelope|inbox)\b/i, 'mail'],
-    [/\b(library|scholar|book|docs|document|documentation)\b/i, 'book-open'],
-    [/\b(health|pulse|activity)\b/i, 'activity'],
-    [/\b(location|place|map pin|pin place)\b/i, 'map-pin'],
-    [/\b(navigate|navigation|directions|route)\b/i, 'navigation'],
-    [/\b(add|new item|new chat|new conversation)\b/i, 'plus-square'],
-    [/\b(like|favorite|favourite)\b/i, 'heart'],
-    [/\b(check|success|complete|verified)\b/i, 'checkmark'],
-    [/\b(alert|warning|error)\b/i, 'alert-circle'],
-  ];
-
   function safeString(value){
     return typeof value === 'string' ? value.trim() : '';
-  }
-
-  function className(element){
-    return element && typeof element.className === 'string' ? element.className : '';
   }
 
   function findControl(svg){
@@ -114,56 +68,13 @@
     );
   }
 
-  function metadata(svg, control){
-    const values = [
-      svg.getAttribute('data-useanimations'),
-      svg.getAttribute('aria-label'),
-      svg.getAttribute('title'),
-      svg.id,
-      className(svg)
-    ];
-
-    if (control) {
-      values.push(
-        control.getAttribute('data-useanimations'),
-        control.getAttribute('aria-label'),
-        control.getAttribute('title'),
-        control.id,
-        className(control),
-        control.getAttribute('data-action'),
-        control.getAttribute('data-act'),
-        control.getAttribute('data-tab'),
-        control.getAttribute('href')
-      );
-
-      // Only the owning control's own label is considered, never surrounding
-      // form, card, or page text.
-      if (control.textContent) values.push(control.textContent.trim().slice(0, 80));
-    }
-
-    const title = svg.querySelector('title');
-    if (title) values.push(title.textContent);
-
-    return values.map(safeString).filter(Boolean).join(' ')
-      .replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
-  }
-
+  /* Only animate icons that explicitly opt in. Never guess from labels,
+     surrounding text, IDs, or CSS classes: existing SVGs must stay intact. */
   function chooseIcon(svg, control){
-    const explicit = safeString(
+    return safeString(
       svg.getAttribute('data-useanimations') ||
       (control && control.getAttribute('data-useanimations'))
     ).toLowerCase();
-
-    if (explicit) return explicit;
-
-    const text = metadata(svg, control);
-    if (!text || blockedWords.test(text)) return null;
-
-    for (const entry of rules) {
-      if (entry[0].test(text)) return entry[1];
-    }
-
-    return null;
   }
 
   function getInteraction(svg, control, id){
@@ -248,7 +159,7 @@
 
     if (state === 'end' || state === 'off' || state === 'muted' || state === 'closed') return true;
     if (state === 'start' || state === 'on' || state === 'unmuted' || state === 'open') return false;
-    if (owner && owner.classList && owner.classList.contains('off')) return true;
+    if (owner && owner.classList && (owner.classList.contains('off') || owner.classList.contains('active-toggle'))) return true;
 
     const pressed = owner && owner.getAttribute('aria-pressed');
     if (pressed === 'true') return true;
