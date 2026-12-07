@@ -349,6 +349,11 @@ body.dark .settings-input {
         padding-inline: 34px;
     }
 }
+
+/* Keep the BETA logo's box radius identical to the master logo in every mode. */
+.home-inner .logo-stage--celebration > .logo-main {
+    border-radius: 18px !important;
+}
 .logo-party-decor {
     position: absolute;
     inset: -28px -50px -24px;
