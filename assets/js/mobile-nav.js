@@ -3,6 +3,35 @@
    Renders a bottom tab bar on ≤600px, marks the active tab
    based on the current URL, and wires up the sidebar for the
    "More" tab. */
+
+/* Load Lucide Animated only on pages that actually use inline SVG icons. */
+(function loadLucideAnimated() {
+  if (window.__360LucideAnimatedLoading) return;
+  window.__360LucideAnimatedLoading = true;
+
+  const load = () => {
+    const script = document.createElement("script");
+    script.type = "module";
+    script.src = "/assets/js/lucide-animated.js";
+    script.onerror = () => {
+      window.__360LucideAnimatedLoading = false;
+      console.warn("360 Lucide Animated runtime did not load.");
+    };
+    document.head.appendChild(script);
+  };
+
+  if (document.querySelector("svg")) {
+    load();
+    return;
+  }
+
+  const watcher = new MutationObserver(() => {
+    if (!document.querySelector("svg")) return;
+    watcher.disconnect();
+    load();
+  });
+  watcher.observe(document.documentElement, { childList: true, subtree: true });
+})();
 (function() {
   'use strict';
 
