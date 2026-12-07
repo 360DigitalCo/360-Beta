@@ -122,7 +122,7 @@
   }
 
   function renderSearchResults(query, places, webResults, warnings) {
-    S.searchPlaceResults = places || [];
+    S.searchPlaceResults = (places || []).map((place) => Object.assign({ label: place.name, address: place.address || '' }, place));
     clearPoi();
     S.poiType = 'search';
     S.searchPlaceResults.forEach((place, index) => {
@@ -397,6 +397,8 @@
         </section>
         <div class="meta">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</div>
       </div>`);
+    const placePhoto = safeHttpUrl(p.photo);
+    if (placePhoto) $('dPhoto').innerHTML = `<img class="photo" src="${esc(placePhoto)}" alt=""/>`;
     $('dBack').onclick = closePlace;
     $('dDir').onclick = () => openDirections();
     $('dSave').onclick = openSave;
@@ -527,7 +529,7 @@
       if (!hit) return;
       const s = await (await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(hit.title))).json();
       if (S.place !== p || !$('dWiki') || !s.extract) return;
-      if (s.thumbnail && s.thumbnail.source) $('dPhoto').innerHTML = `<img class="photo" src="${esc(s.thumbnail.source)}" alt=""/>`;
+      if (s.thumbnail && s.thumbnail.source && !$('dPhoto img')) $('dPhoto').innerHTML = `<img class="photo" src="${esc(s.thumbnail.source)}" alt=""/>`;
       $('dWiki').innerHTML = `<p class="sum">${esc(s.extract)}</p><div class="meta">From Wikipedia</div>`;
     } catch (_) {}
   }
@@ -956,8 +958,9 @@
     document.querySelectorAll('#chips button').forEach((b) => b.classList.remove('on'));
   }
   function renderPoiRows(rows, type, sourceNote) {
-    const center = S.me || S.map.getCenter();
-    rows.forEach((place) => { place.d = haversine({ lat: center.lat, lon: center.lng }, place); });
+    const mapCenter = S.map.getCenter();
+    const origin = S.me || { lat: mapCenter.lat, lon: mapCenter.lng };
+    rows.forEach((place) => { place.d = haversine(origin, place); });
     rows.sort((a, b) => a.d - b.d);
     rows.forEach((place) => {
       L.marker([place.lat, place.lon], {
