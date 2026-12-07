@@ -549,6 +549,7 @@
 
   function sharePlace() {
     const p = S.place;
+    if (p && p.temporaryData) return toast('This temporary Mapbox result cannot be saved or shared.');
     const url = location.origin + location.pathname + '?place=' + p.lat.toFixed(6) + ',' + p.lon.toFixed(6) + ',' + encodeURIComponent(shortName(p.label));
     (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('Link copied'), () => toast(url));
   }
