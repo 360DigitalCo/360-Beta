@@ -116,6 +116,7 @@ const ICONS = {
     P("M22 21v-2a4 4 0 0 0-3-3.87"),
     P("M16 3.13a4 4 0 0 1 0 7.75")
   ],
+  user: [C(12, 8, 5), P("M20 21a8 8 0 0 0-16 0")],
   "users-round": [P("M18 21a8 8 0 0 0-16 0"), C(10, 8, 5), P("M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3")],
   "monitor-check": [
     R(2, 3, 20, 14, { rx: 2 }),
@@ -203,6 +204,11 @@ const BRAND_WORDS = /\b(github|google|microsoft|apple|supabase|discord|youtube|f
 const BRAND_CLASSES = /(^|[\s_-])(logo|brand|wordmark|social|oauth)([\s_-]|$)/i;
 const EXCLUDED_CONTEXT = /stick.figure|error.character|map.art|map.layer|map.renderer|chart.svg|sparkline|game.art|game.scene|game.board|game.canvas|scene.svg|zg.lens|ai.logo/i;
 const RULES = [
+  [/\b(ai|assistant|artificial intelligence)\b/, "bot"],
+  [/\b(calendar|date|schedule|appointment)\b/, "calendar-days"],
+  [/\b(theme|appearance|color palette)\b/, "palette"],
+  [/\b(system info|device info|system|device)\b/, "monitor-check"],
+  [/\b(privacy|legal|policy|terms)\b/, "shield-check"],
   [/\b(search options|filter|refine|adjust)\b/, "sliders-horizontal"],
   [/\b(search|find)\b/, "search"],
   [/\b(sign[ -]?in|log[ -]?in|login|authenticate)\b/, "login"],
@@ -255,7 +261,7 @@ const RULES = [
 
 function getContext(svg) {
   const interactive = svg.closest(
-    "button,a,[role='button'],[role='menuitem'],[data-tab],[data-action],[data-act],.tbi,.st-nav-item,.nav-item,.nas-icon-button,.rail-discover,.desk-rail-link"
+    "button,a,label,summary,[onclick],[role='button'],[role='menuitem'],[role='tab'],[role='checkbox'],[role='switch'],[data-tab],[data-action],[data-act],.tbi,.st-nav-item,.st-nav-icon,.nav-item,.nas-icon-button,.nas-search-options,.rail-discover,.desk-rail-link"
   );
   const parts = [];
   const add = value => {
