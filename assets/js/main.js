@@ -1,5 +1,5 @@
 /* ============================================================
-   360 — MAIN.JS V.3.6.2
+   360 — MAIN.JS V.4.0!!
       ____    __   ___  
      |___ \  / /  / _ \ 
        __) |/ /_ | | | |
@@ -9,7 +9,7 @@
    ============================================================ */
 
 //CHANGE THE FOLLOWING TO CHANGE ALL THE PAGE'S VERSION!!
-const version = "3.6.2";
+const version = "4.0";
 
 /* 360 Zero-G (experimental): auto-load its CSS + JS on every page.
    The visual stays OFF unless switched on from /zerog.html. */
@@ -1816,4 +1816,4 @@ initZeroGSettings();
 polishSettingsPanel();
 initAppsPagePinButtons();
 
-console.log("%c360 V.3.6.2 — main.js loaded.", "color:#4ade80;font-weight:bold;font-size:14px;");
+console.log("%c360 V.4.0 (!! YAY) - main.js loaded.", "color:#4ade80;font-weight:bold;font-size:14px;");
