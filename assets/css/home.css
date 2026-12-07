@@ -460,24 +460,3 @@ body.dark .settings-input {
     pointer-events: none !important;
     user-select: none !important;
 }
-
- 
-/* Keep the celebration wordmark rounded instead of looking like a square tile. */
-.home-inner .logo-stage--celebration > .logo-main {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: auto;
-    height: auto;
-    min-width: 0;
-    padding: 8px 30px !important;
-    border-radius: 9999px !important;
-    line-height: 1;
-    box-sizing: border-box;
-}
-
-@media (max-width: 600px) {
-    .home-inner .logo-stage--celebration > .logo-main {
-        padding: 6px 22px !important;
-    }
-}
