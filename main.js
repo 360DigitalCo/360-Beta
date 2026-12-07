@@ -11,34 +11,21 @@
 //CHANGE THE FOLLOWING TO CHANGE ALL THE PAGE'S VERSION!!
 const version = "3.6.2";
 
-/* Load Lucide Animated only on pages that actually use inline SVG icons. */
-(function loadLucideAnimated() {
-  if (window.__360LucideAnimatedLoading) return;
-  window.__360LucideAnimatedLoading = true;
+/* Load animated interface icons from UseAnimations. */
+(function loadUseAnimations360() {
+  if (window.__useAnimations360Loader) return;
+  window.__useAnimations360Loader = true;
 
-  const load = () => {
-    const script = document.createElement("script");
-    script.type = "module";
-    script.src = "/assets/js/lucide-animated.js";
-    script.onerror = () => {
-      window.__360LucideAnimatedLoading = false;
-      console.warn("360 Lucide Animated runtime did not load.");
-    };
-    document.head.appendChild(script);
+  const script = document.createElement('script');
+  script.src = '/assets/js/useanimations.js';
+  script.async = true;
+  script.onerror = () => {
+    window.__useAnimations360Loader = false;
+    console.warn('360 UseAnimations runtime did not load.');
   };
-
-  if (document.querySelector("svg")) {
-    load();
-    return;
-  }
-
-  const watcher = new MutationObserver(() => {
-    if (!document.querySelector("svg")) return;
-    watcher.disconnect();
-    load();
-  });
-  watcher.observe(document.documentElement, { childList: true, subtree: true });
+  document.head.appendChild(script);
 })();
+
 
 // Apply the site-wide bold font preference before the rest of the page initializes.
 // Load Electron game detector client when running inside the desktop app
