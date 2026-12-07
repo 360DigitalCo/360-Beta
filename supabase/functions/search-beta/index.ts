@@ -269,12 +269,12 @@ function productPrice(item:any) {
   return clean(item?.price_text||'');
 }
 function ebayIdFromUrl(value:string) {
-  try{const url=new URL(value);if(!/(^|\\.)ebay\\.com$/i.test(url.hostname))return '';const match=url.pathname.match(/\\/itm\\/(?:[^/]+\\/)?(\\d{8,})/i);return match?match[1]:'';}catch{return '';}
+  try{const url=new URL(value);if(!/(^|\.)ebay\.com$/i.test(url.hostname))return '';const match=url.pathname.match(/\/itm\/(?:[^/]+\\/)?(\d{8,})/i);return match?match[1]:'';}catch{return '';}
 }
 function normalizeShoppingItem(item:any,provider:string,label:string) {
   const url=clean(item?.product_link||item?.link||item?.product_url||item?.url||'');
   const title=clean(item?.title||item?.name||item?.product_name||'');
-  if(!title||!/^https?:\\/\\//i.test(url))return null;
+  if(!title||!/^https?:\/\//i.test(url))return null;
   const id=clean(item?.product_id||item?.asin||item?.sku_id||item?.tcin||'')||(provider==='ebay'?ebayIdFromUrl(url):'');
   const rating=item?.rating??item?.reviews?.rating??null;
   const reviews=item?.reviews_count??item?.reviews??item?.ratings_total??null;
@@ -303,7 +303,7 @@ async function serpapiShopping(q:string) {
   const value={shopping:products,shoppingProviders};saveSerpCache(cacheKey,value,90_000);return value;
 }
 async function serpapiEbayProduct(productId:string) {
-  const id=clean(productId,100);if(!/^\\d{8,20}$/.test(id))throw new Error('A valid eBay item ID is required.');
+  const id=clean(productId,100);if(!/^\d{8,20}$/.test(id))throw new Error('A valid eBay item ID is required.');
   const cacheKey='ebay-product:'+id;const hit=cachedSerp<any>(cacheKey);if(hit)return hit;
   const data=await serpapiRequest('ebay_product',{product_id:id,ebay_domain:'ebay.com'});
   const product=data?.product_results||data?.product_result||data?.product||{};
@@ -314,7 +314,7 @@ async function serpapiEbayProduct(productId:string) {
 }
 function normalizeSerpWeb(data:any,engine:string) {
   const rows=data?.organic_results||data?.web_results||data?.results||[];const label=engine==='brave'?'Brave':engine==='bing'?'Bing':'Google';
-  return (Array.isArray(rows)?rows:[]).slice(0,15).map((row:any)=>{const url=clean(row?.link||row?.url||'');return {title:clean(row?.title||url),url,desc:clean(row?.snippet||row?.description||row?.content||''),thumb:clean(row?.thumbnail||row?.image||''),favicon:row?.favicon||fav(url),source:(hostnameOf(url)||clean(row?.source||''))+' · '+label,age:clean(row?.date||row?.published||row?.age||'')};}).filter(row=>row.title&&/^https?:\\/\\//i.test(row.url));
+  return (Array.isArray(rows)?rows:[]).slice(0,15).map((row:any)=>{const url=clean(row?.link||row?.url||'');return {title:clean(row?.title||url),url,desc:clean(row?.snippet||row?.description||row?.content||''),thumb:clean(row?.thumbnail||row?.image||''),favicon:row?.favicon||fav(url),source:(hostnameOf(url)||clean(row?.source||''))+' · '+label,age:clean(row?.date||row?.published||row?.age||'')};}).filter(row=>row.title&&/^https?:\/\//i.test(row.url));
 }
 async function serpapiWeb(q:string) {
   if(!SERPAPI_KEY)return [];const engines=['brave','bing','google'];
