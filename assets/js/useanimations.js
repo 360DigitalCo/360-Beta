@@ -55,7 +55,7 @@
     users: 'hover-replay',
     paperclip: 'hover-replay',
     share: 'hover',
-    'phone-off': 'click-toggle'
+    'phone-off': 'click-replay'
   };
 
   const blockedWords = /\b(github|google|microsoft|apple|supabase|discord|youtube|facebook|instagram|linkedin|tiktok|twitter|spotify|brand|wordmark|oauth|provider|logo)\b/i;
@@ -216,9 +216,9 @@
       '.ua-icon-wrap { display:inline-flex; position:relative; flex:0 0 auto; align-items:center; justify-content:center; vertical-align:middle; line-height:0; }',
       '.ua-icon-player { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }',
       '.ua-icon-player svg { display:block; width:100% !important; height:100% !important; overflow:visible; }',
-      '.ua-icon-player path[stroke^="rgb"] { stroke:currentColor !important; }',
-      '.ua-icon-player path[fill="rgb(0, 0, 0)"] { fill:currentColor !important; }',
-      '.ua-icon-player path[fill="rgb(255, 255, 255)"] { fill:var(--ua-knockout) !important; }',
+      '.ua-icon-player svg [fill]:not([fill="none"]) { fill:currentColor !important; }',
+      '.ua-icon-player svg [stroke]:not([stroke="none"]) { stroke:currentColor !important; }',
+      '.ua-icon-player svg [fill="rgb(255, 255, 255)"], .ua-icon-player svg [fill="#fff"], .ua-icon-player svg [fill="#ffffff"] { fill:var(--ua-knockout) !important; }',
       '.ua-icon-fallback { visibility:hidden !important; }',
       '@media (prefers-reduced-motion: reduce) { .ua-icon-player { animation:none !important; } }'
     ].join('\n');
