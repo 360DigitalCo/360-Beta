@@ -4,9 +4,9 @@
 // React and Motion are loaded as pinned browser ESM dependencies. The rest
 // of the site remains vanilla HTML/CSS/JS.
 
-import React from "https://cdn.jsdelivr.net/npm/react@19.2.9/+esm";
-import { createRoot } from "https://cdn.jsdelivr.net/npm/react-dom@19.2.9/client/+esm";
-import motion from "https://cdn.jsdelivr.net/npm/motion@13.1.1/react/+esm";
+import React from "https://esm.sh/react@19.2.9";
+import { createRoot } from "https://esm.sh/react-dom@19.2.9/client?deps=react@19.2.9";
+import { motion } from "https://esm.sh/motion@13.1.1/react?deps=react@19.2.9,react-dom@19.2.9";
 
 const h = React.createElement;
 const P = (d, extra = {}) => ({ tag: "path", props: { d, ...extra } });
@@ -326,11 +326,9 @@ function chooseIcon(svg) {
 
   const widthAttr = svg.getAttribute("width") || "";
   const heightAttr = svg.getAttribute("height") || "";
-  if (widthAttr.includes("%") || heightAttr.includes("%")) return null;
-  if (widthAttr === "0" || heightAttr === "0") return null;
-
   const box = svg.getBoundingClientRect();
-  // Use rendered dimensions first so 1em/1rem icons are measured in pixels.
+  // Use rendered dimensions first so em/rem/percentage icons are measured in pixels.
+  if ((widthAttr === "0" && !box.width) || (heightAttr === "0" && !box.height)) return null;
   const width = box.width || parseFloat(widthAttr) || 24;
   const height = box.height || parseFloat(heightAttr) || 24;
   if (width > 72 || height > 72 || width < 7 || height < 7) return null;
@@ -366,14 +364,17 @@ function mountIcon(svg, name) {
   const children = shapes.map((shape, index) =>
     h(motion[shape.tag], { ...shape.props, key: name + "-" + index })
   );
+  const reducedMotion = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const animation = HOVER[name] || HOVER.default;
   const root = createRoot(svg);
-  root.render(
-    h(motion.g, {
-      whileHover: animation,
-      transition: { duration: 0.34, ease: "easeInOut" },
-      style: { transformOrigin: "center", transformBox: "fill-box" }
-    }, ...children)
+  root.render(reducedMotion
+    ? h("g", null, ...children)
+    : h(motion.g, {
+        whileHover: animation,
+        transition: { duration: 0.34, ease: "easeInOut" },
+        style: { transformOrigin: "center", transformBox: "fill-box" }
+      }, ...children)
   );
 }
 
