@@ -36,27 +36,50 @@
     bookmark: 'click-toggle',
     heart: 'click-toggle',
     checkmark: 'click-replay',
-    'alert-circle': 'loop'
+    'alert-circle': 'loop',
+    home: 'hover',
+    mail: 'hover',
+    book: 'hover-replay',
+    activity: 'loop',
+    'map-pin': 'hover-replay',
+    navigation: 'hover-replay',
+    camera: 'click-replay',
+    'camera-off': 'click-toggle',
+    video: 'click-toggle',
+    copy: 'hover',
+    lock: 'click-toggle',
+    'plus-square': 'click-replay'
   };
 
   const blockedWords = /\b(github|google|microsoft|apple|supabase|discord|youtube|facebook|instagram|linkedin|tiktok|twitter|spotify|brand|wordmark|oauth|provider|logo)\b/i;
   const rules = [
     [/\b(microphone|mic|voice|voice note|speech input|dictation)\b/i, 'microphone'],
     [/\b(clear search|clear query|clear input|search clear)\b/i, 'search-to-x'],
-    [/\b(menu|hamburger|sidebar toggle|navigation menu)\b/i, 'menu-v2'],
+    [/\b(menu|hamburger|sidebar[- ]toggle|navigation menu)\b/i, 'menu-v2'],
     [/\b(notification|notifications|bell)\b/i, 'notification'],
     [/\b(settings|preferences|configuration|gear)\b/i, 'settings'],
-    [/\b(delete|trash|remove item|remove message|bin)\b/i, 'trash'],
+    [/\b(delete|trash|remove|bin)\b/i, 'trash'],
     [/\b(edit|rename|pencil|write)\b/i, 'edit'],
     [/\b(download|export)\b/i, 'download'],
     [/\b(send|submit message)\b/i, 'send'],
-    [/\b(log out|sign out|logout)\b/i, 'log-out'],
+    [/\b(log out|sign out|logout|leave meeting)\b/i, 'log-out'],
     [/\b(next|forward|continue)\b/i, 'arrow-right'],
     [/\b(back|previous|return)\b/i, 'arrow-left'],
     [/\b(play|pause|media playback)\b/i, 'play-pause'],
-    [/\b(video off|camera off|turn camera off)\b/i, 'video-off'],
+    [/\b(camera off|turn camera off)\b/i, 'camera-off'],
+    [/\b(video off|turn video off)\b/i, 'video-off'],
+    [/\b(video|camera|webcam)\b/i, 'video'],
     [/\b(refresh|reload)\b/i, 'refresh'],
     [/\b(bookmark|saved item)\b/i, 'bookmark'],
+    [/\b(copy|duplicate|clipboard|copy link)\b/i, 'copy'],
+    [/\b(lock|unlock|password|security)\b/i, 'lock'],
+    [/\b(home|homepage|dashboard)\b/i, 'home'],
+    [/\b(mail|email|envelope|inbox)\b/i, 'mail'],
+    [/\b(library|scholar|book|docs|document|documentation)\b/i, 'book'],
+    [/\b(health|pulse|activity)\b/i, 'activity'],
+    [/\b(location|place|map pin|pin place)\b/i, 'map-pin'],
+    [/\b(navigate|navigation|directions|route)\b/i, 'navigation'],
+    [/\b(add|new item|new chat|new conversation)\b/i, 'plus-square'],
     [/\b(like|favorite|favourite)\b/i, 'heart'],
     [/\b(check|success|complete|verified)\b/i, 'checkmark'],
     [/\b(alert|warning|error)\b/i, 'alert-circle'],
@@ -73,7 +96,7 @@
 
   function findControl(svg){
     return svg.closest(
-      'button,a,[role="button"],[role="menuitem"],[role="tab"],[data-action],[data-act],.tbi,.st-nav-item,.nas-icon-button,.rail-discover'
+      'button,a,label,summary,[role="button"],[role="menuitem"],[role="tab"],[data-action],[data-act],.tbi,.st-nav-item,.nas-icon-button,.rail-discover'
     );
   }
 
