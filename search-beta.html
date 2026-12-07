@@ -5766,7 +5766,7 @@ THIS PROGRAM IS NOT FULLY RELIANT ON GOOGLE'S CSE RESULTS! WE USE MULTIPLE API'S
        #knowledge-panel + #custom-results-area) broke the layout into a
        mismatched narrow/wide split.
     ───────────────────────────────── */
-    const EDGE_SEARCH = 'https://wiswfpfsjiowtrdyqpxy.supabase.co/functions/v1/search';
+    const EDGE_SEARCH = 'https://wiswfpfsjiowtrdyqpxy.supabase.co/functions/v1/search-beta';
     let edgeWebFallback = null; // full last web-tab response, used to merge into GCSE results and as a fallback if GCSE never loads
 
     async function fetch360IndexResults(q) {
@@ -6214,6 +6214,8 @@ THIS PROGRAM IS NOT FULLY RELIANT ON GOOGLE'S CSE RESULTS! WE USE MULTIPLE API'S
         ${(p.rating !== null && p.rating !== undefined) ? `<div style="font-size:11px;color:var(--mut)">⭐ ${p.rating}${p.reviews ? ` (${p.reviews})` : ''}</div>` : ''}
         ${cleanPreviewText(p.desc) ? `<div style="font-size:12px;color:var(--mut);line-height:1.4">${escHtml(cleanPreviewText(p.desc).slice(0,100))}</div>` : ''}
         <a href="${escHtml(p.url)}" target="_blank" rel="noopener noreferrer" style="font-size:12px;color:var(--a);text-decoration:none;font-weight:600;margin-top:auto">View →</a>
+        <button type="button" data-ebay-id="${escHtml(p.productId || '')}" ${p.provider === 'ebay' && p.productId ? '' : 'hidden'} style="font:inherit;font-size:12px;padding:7px 10px;border-radius:8px;border:1px solid var(--glass-border);background:transparent;color:inherit;cursor:pointer">Product details</button>
+        <div data-ebay-details hidden></div>
       </div>`;
     }
 
@@ -6254,6 +6256,50 @@ THIS PROGRAM IS NOT FULLY RELIANT ON GOOGLE'S CSE RESULTS! WE USE MULTIPLE API'S
         : `<div style="grid-column:1/-1;padding:24px;text-align:center;color:var(--mut);">No products match this price range.</div>`;
     }
 
+    function bindEbayProductDetails() {
+      if (!resultsArea || resultsArea.dataset.ebayDetailsBound) return;
+      resultsArea.dataset.ebayDetailsBound = '1';
+      resultsArea.addEventListener('click', async event => {
+        const target = event.target;
+        const button = target && target.closest ? target.closest('[data-ebay-id]') : null;
+        if (!button || button.disabled || !button.dataset.ebayId) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const card = button.closest('.result-card');
+        const output = card && card.querySelector('[data-ebay-details]');
+        if (!card || !output) return;
+        button.disabled = true;
+        button.textContent = 'Loading…';
+        output.hidden = false;
+        output.textContent = 'Loading product details…';
+        try {
+          const response = await fetch(EDGE_SEARCH, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...SUPABASE_FN_HEADERS },
+            body: JSON.stringify({ tab: 'product-details', product_id: button.dataset.ebayId })
+          });
+          const data = await response.json();
+          if (!response.ok || data.error || !data.product_details) throw new Error(data.error || 'Product details are unavailable.');
+          const item = data.product_details;
+          let html = '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--glass-border);font-size:12px;line-height:1.5">';
+          if (item.image) html += '<img src="' + escHtml(item.image) + '" alt="" loading="lazy" style="width:100%;max-height:150px;object-fit:contain;margin-bottom:8px">';
+          if (item.price) html += '<strong>' + escHtml(item.price) + '</strong>';
+          if (item.condition) html += '<span> · ' + escHtml(item.condition) + '</span>';
+          if (item.seller) html += '<div>Seller: ' + escHtml(item.seller) + '</div>';
+          if (item.brand) html += '<div>Brand: ' + escHtml(item.brand) + '</div>';
+          if (item.description) html += '<p>' + escHtml(item.description.slice(0,700)) + '</p>';
+          if (Array.isArray(item.features) && item.features.length) html += '<ul>' + item.features.map(feature => '<li>' + escHtml(feature) + '</li>').join('') + '</ul>';
+          if (item.link) html += '<a href="' + escHtml(item.link) + '" target="_blank" rel="noopener noreferrer" style="color:var(--a)">Open on eBay</a>';
+          html += '</div>';
+          output.innerHTML = html;
+          button.hidden = true;
+        } catch (error) {
+          output.textContent = error.message || 'Product details are unavailable.';
+          button.disabled = false;
+          button.textContent = 'Try product details again';
+        }
+      });
+    }
     function renderShoppingResults(products) {
       if (!products.length) { renderNoResults(); return; }
       lastShoppingProducts = products;
@@ -6280,6 +6326,7 @@ THIS PROGRAM IS NOT FULLY RELIANT ON GOOGLE'S CSE RESULTS! WE USE MULTIPLE API'S
       html += products.map((p, i) => shoppingCardHtml(p, i)).join('');
       html += `</div>`;
       resultsArea.innerHTML = html;
+      bindEbayProductDetails();
 
       const sortSel = document.getElementById('shop-sort');
       const minEl = document.getElementById('shop-min-price');
