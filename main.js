@@ -929,7 +929,7 @@ async function buildUserChip(user) {
       <div class="ucd-divider"></div>
       <a class="ucd-item" href="/settings"><span><img style="height: 1em; width: auto;" src="/assets/images/accounts.png"></img></span> My Account</a>
       <a class="ucd-item ucd-notifications" href="/notifications">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+        <svg data-useanimations="notification-v3" data-useanimations-interaction="hover-replay" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
         Notifications
         <span class="user-chip-notif-dot" hidden></span>
       </a>
