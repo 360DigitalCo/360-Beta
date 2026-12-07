@@ -269,7 +269,7 @@ function productPrice(item:any) {
   return clean(item?.price_text||'');
 }
 function ebayIdFromUrl(value:string) {
-  try{const url=new URL(value);if(!/(^|\.)ebay\.com$/i.test(url.hostname))return '';const match=url.pathname.match(/\/itm\/(?:[^/]+\\/)?(\d{8,})/i);return match?match[1]:'';}catch{return '';}
+  try{const url=new URL(value);if(!/(^|\.)ebay\.com$/i.test(url.hostname))return '';const match=url.pathname.match(/\/itm\/(?:[^/]+\/)?(\d{8,})/i);return match?match[1]:'';}catch{return '';}
 }
 function normalizeShoppingItem(item:any,provider:string,label:string) {
   const url=clean(item?.product_link||item?.link||item?.product_url||item?.url||'');
