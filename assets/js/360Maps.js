@@ -814,8 +814,7 @@
 
     try {
       const pos = await getApproximatePosition();
-      centerOnPosition(pos, true);
-      if (permissionState === 'denied') toast('Browser location is blocked. Showing an approximate network location instead.');
+      centerOnPosition(pos, false);
     } catch (_) {
       if (permissionState === 'denied') toast('Location is blocked. Use your browser site settings to allow precise location.');
     }
