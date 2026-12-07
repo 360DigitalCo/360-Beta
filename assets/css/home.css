@@ -340,13 +340,13 @@ body.dark .settings-input {
 
 @media (min-width: 601px) and (max-width: 1024px) {
     .logo-stage--celebration .logo-main {
-        padding-inline: 26px;
+        padding-inline: 38px;
     }
 }
 
 @media (max-width: 600px) {
     .logo-stage--celebration .logo-main {
-        padding-inline: 22px;
+        padding-inline: 34px;
     }
 }
 .logo-party-decor {
