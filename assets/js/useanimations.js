@@ -17,13 +17,12 @@
 
   const defaults = {
     microphone: 'click-toggle',
-    'mic-off': 'click-toggle',
-    'search-to-x': 'click-replay',
+    'search-to-x': 'click-toggle',
     'menu-v2': 'click-toggle',
-    'notification-v2': 'click-toggle',
+    'notification-v3': 'click-replay',
     settings: 'hover',
     trash: 'hover',
-    edit: 'hover',
+    'edit-2': 'click-replay',
     download: 'click-replay',
     send: 'click-replay',
     'arrow-right': 'hover-replay',
@@ -44,7 +43,6 @@
     'map-pin': 'hover-replay',
     navigation: 'hover-replay',
     camera: 'click-replay',
-    'camera-off': 'click-toggle',
     video: 'click-toggle',
     copy: 'hover',
     lock: 'click-toggle',
@@ -65,7 +63,7 @@
     [/\b(microphone|mic|voice|voice note|speech input|dictation)\b/i, 'microphone'],
     [/\b(clear search|clear query|clear input|search clear)\b/i, 'search-to-x'],
     [/\b(menu|hamburger|sidebar[- ]toggle|navigation menu)\b/i, 'menu-v2'],
-    [/\b(notification|notifications|bell)\b/i, 'notification-v2'],
+    [/\b(notification|notifications|bell)\b/i, 'notification-v3'],
     [/\b(settings|preferences|configuration|gear)\b/i, 'settings'],
     [/\b(delete|trash|remove|bin)\b/i, 'trash'],
     [/\b(edit|rename|pencil|write)\b/i, 'edit-2'],
@@ -73,7 +71,8 @@
     [/\b(attach|attachment|paperclip|attach a file)\b/i, 'paperclip'],
     [/\b(share|sharing|share screen)\b/i, 'share'],
     [/\b(send|submit message)\b/i, 'send'],
-    [/\b(log out|sign out|logout|leave meeting)\b/i, 'log-out'],
+    [/\b(log out|sign out|logout)\b/i, 'log-out'],
+    [/\b(leave meeting|end call|hang up|decline call)\b/i, 'phone-off'],
     [/\b(next|forward|continue)\b/i, 'arrow-right'],
     [/\b(back|previous|return)\b/i, 'arrow-left'],
     [/\b(screen|screen share|monitor|desktop)\b/i, 'monitor'],
@@ -99,7 +98,6 @@
     [/\b(like|favorite|favourite)\b/i, 'heart'],
     [/\b(check|success|complete|verified)\b/i, 'checkmark'],
     [/\b(alert|warning|error)\b/i, 'alert-circle'],
-    [/\b(search|find)\b/i, 'search-to-x']
   ];
 
   function safeString(value){
