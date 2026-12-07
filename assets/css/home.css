@@ -335,6 +335,19 @@ body.dark .settings-input {
 .logo-stage--celebration .logo-main {
     position: relative;
     z-index: 1;
+    padding-inline: 32px;
+}
+
+@media (min-width: 601px) and (max-width: 1024px) {
+    .logo-stage--celebration .logo-main {
+        padding-inline: 26px;
+    }
+}
+
+@media (max-width: 600px) {
+    .logo-stage--celebration .logo-main {
+        padding-inline: 22px;
+    }
 }
 .logo-party-decor {
     position: absolute;
