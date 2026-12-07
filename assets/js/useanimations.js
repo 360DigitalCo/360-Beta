@@ -18,7 +18,7 @@
   const defaults = {
     microphone: 'click-toggle',
     'mic-off': 'click-toggle',
-    'search-to-x': 'click-toggle',
+    'search-to-x': 'click-replay',
     'menu-v2': 'click-toggle',
     notification: 'click-toggle',
     settings: 'hover',
@@ -300,7 +300,8 @@
       animation: null,
       atEnd: initialAtEnd(owner || explicitHost, svg),
       resetAfterReplay: (owner || explicitHost).getAttribute('data-useanimations-reset') === 'true' ||
-        (svg && svg.getAttribute('data-useanimations-reset') === 'true'),
+        (svg && svg.getAttribute('data-useanimations-reset') === 'true') ||
+        (id === 'search-to-x' && interaction === 'click-replay'),
       listeners: [],
       ready: false
     };
@@ -364,12 +365,18 @@
       });
 
       animation.addEventListener('data_failed', () => {
-        if (fallback) fallback.classList.remove('ua-icon-fallback');
+        if (fallback) {
+          fallback.classList.remove('ua-icon-fallback');
+          wrapper.parentNode && wrapper.parentNode.insertBefore(fallback, wrapper);
+        }
         wrapper.remove();
         dispose(key);
       });
     } catch (error) {
-      if (fallback) fallback.classList.remove('ua-icon-fallback');
+      if (fallback) {
+        fallback.classList.remove('ua-icon-fallback');
+        wrapper.parentNode && wrapper.parentNode.insertBefore(fallback, wrapper);
+      }
       wrapper.remove();
       dispose(key);
       console.warn('360 UseAnimations icon "' + id + '" could not be loaded.');
