@@ -60,7 +60,7 @@
 
   const blockedWords = /\b(github|google|microsoft|apple|supabase|discord|youtube|facebook|instagram|linkedin|tiktok|twitter|spotify|brand|wordmark|oauth|provider|logo)\b/i;
   const rules = [
-    [/\b(microphone|mic|voice|voice note|speech input|dictation)\b/i, 'microphone'],
+    [/\b(microphone|mic|voice|voice note|speech input|dictation|mute|unmute|audio)\b/i, 'microphone'],
     [/\b(clear search|clear query|clear input|search clear)\b/i, 'search-to-x'],
     [/\b(menu|hamburger|sidebar[- ]toggle|navigation menu)\b/i, 'menu-v2'],
     [/\b(notification|notifications|bell)\b/i, 'notification-v3'],
@@ -135,6 +135,10 @@
         control.getAttribute('data-tab'),
         control.getAttribute('href')
       );
+
+      // Only the owning control's own label is considered, never surrounding
+      // form, card, or page text.
+      if (control.textContent) values.push(control.textContent.trim().slice(0, 80));
     }
 
     const title = svg.querySelector('title');
