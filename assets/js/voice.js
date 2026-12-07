@@ -493,7 +493,11 @@ window.Voice = (function () {
         if (voiceSeconds >= 120) stopVoiceNote();
       }, 1000);
       const btn = document.getElementById('voice-note-btn');
-      if (btn) { btn.textContent = '⏹️'; btn.classList.add('recording'); }
+      if (btn) {
+        btn.classList.add('recording');
+        btn.setAttribute('aria-label', 'Stop voice note recording');
+        btn.title = 'Recording 0s — click to stop';
+      }
       showToast('🎤 Recording… tap 🎤 to stop');
     } catch(e) { showToast('❌ Microphone access denied'); }
   }
@@ -505,7 +509,11 @@ window.Voice = (function () {
     clearInterval(voiceTimer);
     isRecording = false;
     const btn = document.getElementById('voice-note-btn');
-    if (btn) { btn.textContent = '🎤'; btn.classList.remove('recording'); }
+    if (btn) {
+      btn.classList.remove('recording');
+      btn.setAttribute('aria-label', 'Record voice note');
+      btn.title = 'Voice note';
+    }
   }
 
   async function uploadVoiceNote() {

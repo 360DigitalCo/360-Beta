@@ -1,16 +1,17 @@
-/* Load animated UI icons on the standalone Maps page. */
-(function loadLucideAnimated() {
-  if (window.__360LucideAnimatedLoading) return;
-  window.__360LucideAnimatedLoading = true;
-  const script = document.createElement("script");
-  script.type = "module";
-  script.src = "/assets/js/lucide-animated.js";
+/* Load animated interface icons from UseAnimations. */
+(function loadUseAnimations360() {
+  if (window.__useAnimations360Loader) return;
+  window.__useAnimations360Loader = true;
+  const script = document.createElement('script');
+  script.src = '/assets/js/useanimations.js';
+  script.async = true;
   script.onerror = () => {
-    window.__360LucideAnimatedLoading = false;
-    console.warn("360 Lucide Animated runtime did not load.");
+    window.__useAnimations360Loader = false;
+    console.warn('360 UseAnimations runtime did not load.');
   };
   document.head.appendChild(script);
 })();
+
 
 (function () {
   'use strict';

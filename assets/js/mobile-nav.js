@@ -4,34 +4,21 @@
    based on the current URL, and wires up the sidebar for the
    "More" tab. */
 
-/* Load Lucide Animated only on pages that actually use inline SVG icons. */
-(function loadLucideAnimated() {
-  if (window.__360LucideAnimatedLoading) return;
-  window.__360LucideAnimatedLoading = true;
+/* Load animated interface icons from UseAnimations. */
+(function loadUseAnimations360() {
+  if (window.__useAnimations360Loader) return;
+  window.__useAnimations360Loader = true;
 
-  const load = () => {
-    const script = document.createElement("script");
-    script.type = "module";
-    script.src = "/assets/js/lucide-animated.js";
-    script.onerror = () => {
-      window.__360LucideAnimatedLoading = false;
-      console.warn("360 Lucide Animated runtime did not load.");
-    };
-    document.head.appendChild(script);
+  const script = document.createElement('script');
+  script.src = '/assets/js/useanimations.js';
+  script.async = true;
+  script.onerror = () => {
+    window.__useAnimations360Loader = false;
+    console.warn('360 UseAnimations runtime did not load.');
   };
-
-  if (document.querySelector("svg")) {
-    load();
-    return;
-  }
-
-  const watcher = new MutationObserver(() => {
-    if (!document.querySelector("svg")) return;
-    watcher.disconnect();
-    load();
-  });
-  watcher.observe(document.documentElement, { childList: true, subtree: true });
+  document.head.appendChild(script);
 })();
+
 (function() {
   'use strict';
 
@@ -41,7 +28,7 @@
       label: 'Home',
       href: '/',
       match: /^\/$/,
-      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>'
+      svg: '<svg data-useanimations="home" data-useanimations-interaction="hover" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>'
     },
     {
       id: 'search',
@@ -55,7 +42,7 @@
       label: 'Mail',
       href: '/360mail',
       match: /360mail/,
-      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 8 10 6 10-6"/></svg>',
+      svg: '<svg data-useanimations="mail" data-useanimations-interaction="hover-replay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 8 10 6 10-6"/></svg>',
       badge: true
     },
     {
@@ -70,7 +57,7 @@
       label: 'More',
       href: null, // opens sidebar
       match: null,
-      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>'
+      svg: '<svg data-useanimations="menu-v2" data-useanimations-interaction="click-toggle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>'
     },
   ];
 
