@@ -78,7 +78,8 @@
       right: 0;
       z-index: 200;
       display: none;
-      overflow: hidden;
+      max-height: min(420px, calc(100vh - 120px));
+      overflow-y: auto;
       border: 1px solid var(--glass-border, var(--br));
       border-radius: 18px;
       background: var(--glass-light-high, rgba(255,255,255,.96));
