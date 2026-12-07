@@ -44,7 +44,7 @@
     nav: false, stepIdx: 0, lastReroute: 0,
     poiLayer: null, poiType: null, incLayer: null,
     measuring: false, mPts: [], mLine: null, mDots: [],
-    sugTimer: null, sugSeq: 0, sugIdx: -1, sugItems: [], searchSeq: 0, saveCat: 'Other',
+    sugTimer: null, sugSeq: 0, sugIdx: -1, sugItems: [], searchSeq: 0, locationPromise: null, saveCat: 'Other',
   };
 
   function toast(msg) {
@@ -206,6 +206,8 @@
     const q = String(query || '').trim();
     if (!q) return;
     const seq = ++S.searchSeq;
+    if (S.locationPromise) await S.locationPromise;
+    if (seq !== S.searchSeq) return;
     hideSuggest();
     clearPoi();
     showTabs(false);
@@ -1070,6 +1072,8 @@
     S.poiType = type;
     document.querySelector(`#chips button[data-poi="${type}"]`).classList.add('on');
     if (S.map.getZoom() < 13) S.map.setZoom(14);
+    if (S.locationPromise) await S.locationPromise;
+    if (S.poiType !== type) return;
     showTabs(false);
     setBody('<div class="empty">Finding nearby places…</div>');
 
@@ -1225,7 +1229,10 @@
     await loadUser();
     showHome();
     openFromUrl();
-    if (!new URLSearchParams(location.search).has('place')) await initLocation();
+    if (!new URLSearchParams(location.search).has('place')) {
+      S.locationPromise = initLocation();
+      await S.locationPromise;
+    }
     loadIncidents();
     setInterval(loadIncidents, 5 * 60 * 1000);
   }
