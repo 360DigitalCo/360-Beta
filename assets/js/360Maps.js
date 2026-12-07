@@ -370,12 +370,13 @@
         <div id="dPhoto"></div>
         <h2>${esc(title)}</h2>
         <div class="addr">${esc(addr)}</div>
+        ${p.temporaryData ? '<div class="maps-place-facts">Mapbox Search Box results are temporary and cannot be saved to trips or favorites.</div>' : ''}
         ${placeRating(p) ? `<div class="maps-place-facts">${esc(placeRating(p))}</div>` : ''}
         ${p.openState ? `<div class="maps-place-facts">${esc(p.openState)}</div>` : ''}
         <div class="acts">
           <button class="ui-btn primary" id="dDir">Directions</button>
-          <button class="ui-btn" id="dSave">Save</button>
-          <button class="ui-btn" id="dTrip">Add to trip</button>
+          <button class="ui-btn" id="dSave" ${p.temporaryData ? 'disabled title="Temporary Mapbox results cannot be saved"' : ''}>Save</button>
+          <button class="ui-btn" id="dTrip" ${p.temporaryData ? 'disabled title="Temporary Mapbox results cannot be added to trips"' : ''}>Add to trip</button>
           <button class="ui-btn" id="dShare">Share</button>
         </div>
         <div class="maps-place-links">
@@ -606,6 +607,7 @@
   }
 
   function openSave() {
+    if (S.place && S.place.temporaryData) return toast('This temporary Mapbox result cannot be saved.');
     if (!S.user) return toast('Sign in to save places');
     $('saveLabel').value = shortName(S.place.label);
     $('saveNote').value = '';
@@ -619,6 +621,7 @@
     $('saveLabel').focus();
   }
   async function doSave() {
+    if (!S.place || S.place.temporaryData) return toast('This temporary Mapbox result cannot be saved.');
     const label = $('saveLabel').value.trim();
     if (!label) return;
     $('saveGo').disabled = true;
@@ -722,6 +725,7 @@
     } catch (err) { toast(err.message); }
   }
   async function openTripPicker() {
+    if (S.place && S.place.temporaryData) return toast('This temporary Mapbox result cannot be added to a trip.');
     if (!S.user) return toast('Sign in to plan trips');
     const { data: mine } = await sb.from('maps_trips').select('id,title').eq('user_id', S.user.id).order('updated_at', { ascending: false });
     const list = mine || [];
@@ -1164,7 +1168,7 @@
   }
   async function reportIncident(type) {
     if (!S.user) { $('incidentModal').classList.remove('show'); return toast('Sign in to report incidents'); }
-    let pos = S.me;
+    let pos = S.me && !S.me.approximate ? S.me : null;
     try { pos = await getPosition(); setMe(pos); } catch (_) {}
     if (!pos) { const c = S.map.getCenter(); pos = { lat: c.lat, lon: c.lng }; }
     const { error } = await sb.from('map_incidents').insert({ type, lat: pos.lat, lng: pos.lon, reported_by: S.user.id, expires_at: new Date(Date.now() + 2 * 3600 * 1000).toISOString() });
