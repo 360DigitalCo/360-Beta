@@ -48,7 +48,16 @@
     video: 'click-toggle',
     copy: 'hover',
     lock: 'click-toggle',
-    'plus-square': 'click-replay'
+    'plus-square': 'click-replay',
+    'message-circle': 'hover-replay',
+    'message-square': 'hover-replay',
+    monitor: 'hover-replay',
+    folder: 'hover',
+    user: 'hover-replay',
+    users: 'hover-replay',
+    paperclip: 'hover-replay',
+    share: 'hover',
+    'phone-off': 'click-toggle'
   };
 
   const blockedWords = /\b(github|google|microsoft|apple|supabase|discord|youtube|facebook|instagram|linkedin|tiktok|twitter|spotify|brand|wordmark|oauth|provider|logo)\b/i;
@@ -61,10 +70,17 @@
     [/\b(delete|trash|remove|bin)\b/i, 'trash'],
     [/\b(edit|rename|pencil|write)\b/i, 'edit'],
     [/\b(download|export)\b/i, 'download'],
+    [/\b(attach|attachment|paperclip|attach a file)\b/i, 'paperclip'],
+    [/\b(share|sharing|share screen)\b/i, 'share'],
     [/\b(send|submit message)\b/i, 'send'],
     [/\b(log out|sign out|logout|leave meeting)\b/i, 'log-out'],
     [/\b(next|forward|continue)\b/i, 'arrow-right'],
     [/\b(back|previous|return)\b/i, 'arrow-left'],
+    [/\b(screen|screen share|monitor|desktop)\b/i, 'monitor'],
+    [/\b(chat|message|conversation|thread|reply|direct message)\b/i, 'message-circle'],
+    [/\b(participants|users|members|attendees|people)\b/i, 'users'],
+    [/\b(profile|account|person|user)\b/i, 'user'],
+    [/\bfolder\b/i, 'folder'],
     [/\b(play|pause|media playback)\b/i, 'play-pause'],
     [/\b(camera off|turn camera off)\b/i, 'camera-off'],
     [/\b(video off|turn video off)\b/i, 'video-off'],
