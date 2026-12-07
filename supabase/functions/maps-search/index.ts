@@ -22,6 +22,7 @@ function clean(value: unknown, max = 300) {
 }
 
 function number(value: unknown) {
+    if (value === null || value === undefined || value === "") return null;
     const n = Number(value);
     return Number.isFinite(n) ? n : null;
 }
@@ -34,7 +35,7 @@ function rateAllowed(req: Request, action: string) {
     const now = Date.now();
     const limits: Record<string, number> = {
         places: 40,
-        search: 15,
+        search: 8,
         "yelp-reviews": 20,
         "glassdoor-reviews": 8,
     };
@@ -223,6 +224,9 @@ function mergePlaces(appleRows: any[], duckRows: any[]) {
         existing.photo = existing.photo || row.photo;
         existing.photos = [...new Set([...(existing.photos || []), ...(row.photos || [])])].slice(0, 5);
         existing.applePlaceId = existing.applePlaceId || row.applePlaceId;
+        existing.yelpPlaceId = existing.yelpPlaceId || row.yelpPlaceId;
+        existing.appleUrl = existing.appleUrl || row.appleUrl;
+        existing.yelpUrl = existing.yelpUrl || row.yelpUrl;
         existing.previewReviews = existing.previewReviews || row.previewReviews;
     }
 
@@ -292,6 +296,10 @@ function normalizeWebResults(data: any, engine: string) {
 }
 
 async function searchWeb(query: string) {
+    const cacheKey = "web:" + query.toLowerCase();
+    const hit = cached<any>(cacheKey);
+    if (hit) return hit;
+
     const engines = [
         { id: "brave", label: "Brave" },
         { id: "bing", label: "Bing" },
@@ -307,6 +315,7 @@ async function searchWeb(query: string) {
         }
     }));
 
+    saveCache(cacheKey, results, 60_000);
     return results;
 }
 
