@@ -218,9 +218,17 @@
   function dispose(owner){
     const state = states.get(owner);
     if (!state) return;
+    (state.listeners || []).forEach(entry => {
+      entry.element.removeEventListener(entry.name, entry.handler);
+    });
     try { state.animation && state.animation.destroy(); } catch (_) {}
     activeStates.delete(state);
     states.delete(owner);
+  }
+
+  function listen(state, element, name, handler){
+    element.addEventListener(name, handler);
+    state.listeners.push({ element, name, handler });
   }
 
   function moveToggle(state){
@@ -293,6 +301,7 @@
       atEnd: initialAtEnd(owner || explicitHost, svg),
       resetAfterReplay: (owner || explicitHost).getAttribute('data-useanimations-reset') === 'true' ||
         (svg && svg.getAttribute('data-useanimations-reset') === 'true'),
+      listeners: [],
       ready: false
     };
     states.set(key, state);
@@ -331,20 +340,20 @@
         if (!control) return;
 
         if (interaction === 'hover') {
-          control.addEventListener('mouseenter', () => playHover(state, 1));
-          control.addEventListener('mouseleave', () => playHover(state, -1));
-          control.addEventListener('focusin', () => playHover(state, 1));
-          control.addEventListener('focusout', () => playHover(state, -1));
+          listen(state, control, 'mouseenter', () => playHover(state, 1));
+          listen(state, control, 'mouseleave', () => playHover(state, -1));
+          listen(state, control, 'focusin', () => playHover(state, 1));
+          listen(state, control, 'focusout', () => playHover(state, -1));
         } else if (interaction === 'hover-replay') {
-          control.addEventListener('mouseenter', () => replay(state));
-          control.addEventListener('focusin', () => replay(state));
+          listen(state, control, 'mouseenter', () => replay(state));
+          listen(state, control, 'focusin', () => replay(state));
         } else if (interaction === 'click-toggle') {
-          control.addEventListener('click', () => {
+          listen(state, control, 'click', () => {
             state.atEnd = !state.atEnd;
             moveToggle(state);
           });
         } else if (interaction === 'click-replay') {
-          control.addEventListener('click', () => replay(state));
+          listen(state, control, 'click', () => replay(state));
         }
       });
 
