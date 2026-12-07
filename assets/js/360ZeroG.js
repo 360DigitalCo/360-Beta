@@ -65,7 +65,7 @@ void main(){
  vec2 P=gl_FragCoord.xy/uRes*2.-1.;P.y=-P.y;
  vec2 q=diskP(P);float xp=q.x,yp=q.y;
  vec2 dd=vec2(xp/1.15,yp/(1.15*.32));float rr=length(dd),th=atan(dd.y,dd.x);
- float om=.008/(.25+rr),thR=th+om*uT;                    /* slow differential rotation */
+ float om=.035/(.25+rr),thR=th+om*uT;                    /* slow differential rotation */
  vec2 fr=rr*vec2(cos(thR),sin(thR));
  float ph=thR+3.1*log(rr+.06)+.7,arm=mix(.5,.5+.5*cos(2.*ph),sm(.15,.45,rr));
  /* bulge + nucleus */
