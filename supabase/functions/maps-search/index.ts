@@ -403,11 +403,23 @@ Deno.serve(async (req: Request) => {
         if (action === "search") {
             const query = clean(body.query, 160);
             if (!query) return json({ error: "A search query is required." }, 400);
-            const [places, webResults] = await Promise.all([
+            const [placesResult, webResult] = await Promise.allSettled([
                 searchPlaces(body),
                 searchWeb(query),
             ]);
-            return json({ places: places.places, placeProviders: places.providers, placeWarnings: places.warnings, webResults });
+            const places = placesResult.status === "fulfilled" ? placesResult.value : null;
+            const webResults = webResult.status === "fulfilled" ? webResult.value : [];
+            if (!places && !webResults.length) throw new Error("Maps and web search providers are unavailable.");
+            return json({
+                places: places?.places || [],
+                placeProviders: places?.providers || {},
+                placeWarnings: [
+                    ...(places?.warnings || []),
+                    ...(placesResult.status === "rejected" ? ["Place listings could not be loaded."] : []),
+                    ...(webResult.status === "rejected" ? ["Web search could not be loaded."] : []),
+                ],
+                webResults,
+            });
         }
 
         if (action === "yelp-reviews") {
