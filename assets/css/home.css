@@ -335,7 +335,7 @@ body.dark .settings-input {
 .logo-stage--celebration .logo-main {
     position: relative;
     z-index: 1;
-    width: 100px;
+    width: 150px;
     box-sizing: border-box;
     padding-inline: 56px;
 }
