@@ -627,6 +627,13 @@
 </div>
 <button class="st-toggle" type="button" role="switch" aria-label="Bold font" aria-checked="false" id="boldFontToggle"></button>
 </div>
+<div class="st-row">
+<div>
+<div class="st-row-label">Winter Homepage</div>
+<div class="st-row-sub">Winter wordmark with a flannel texture, wreath sprigs, lights, snowflakes and falling leaves. Off shows the celebration logo.</div>
+</div>
+<button class="st-toggle" type="button" role="switch" aria-label="Winter homepage" aria-checked="true" id="winterHomeToggle"></button>
+</div>
 </div>
 <!-- Cursor -->
 <div class="st-card">
@@ -1379,6 +1386,24 @@
       const enabled = localStorage.getItem('360_bold_font') !== 'true';
       localStorage.setItem('360_bold_font', String(enabled));
       syncBoldFont();
+    });
+  }
+
+  // Winter homepage theme
+  const winterHomeToggle = document.getElementById('winterHomeToggle');
+  function syncWinterHome() {
+    const enabled = localStorage.getItem('360_winter_home') !== 'false';
+    if (winterHomeToggle) {
+      winterHomeToggle.classList.toggle('on', enabled);
+      winterHomeToggle.setAttribute('aria-checked', String(enabled));
+    }
+  }
+  syncWinterHome();
+  if (winterHomeToggle) {
+    winterHomeToggle.addEventListener('click', () => {
+      const enabled = localStorage.getItem('360_winter_home') === 'false';
+      localStorage.setItem('360_winter_home', String(enabled));
+      syncWinterHome();
     });
   }
 

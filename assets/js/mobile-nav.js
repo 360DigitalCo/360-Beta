@@ -19,6 +19,16 @@
   document.head.appendChild(script);
 })();
 
+/* Press motion for every icon (separate guard: 360Maps.js shares the loader flag above). */
+(function loadIconMotion360() {
+  if (window.__iconMotion360 || window.__iconMotion360Loader) return;
+  window.__iconMotion360Loader = true;
+  const motion = document.createElement('script');
+  motion.src = '/assets/js/icon-motion.js';
+  motion.async = true;
+  document.head.appendChild(motion);
+})();
+
 (function() {
   'use strict';
 

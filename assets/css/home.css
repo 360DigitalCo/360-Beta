@@ -403,3 +403,120 @@ body.dark .settings-input {
     pointer-events: none !important;
     user-select: none !important;
 }
+
+/* Quiet winter details for the homepage wordmark. */
+.logo-stage--winter {
+    position: relative;
+    display: inline-block;
+    isolation: isolate;
+    margin: 0 38px;
+}
+.logo-stage--winter .logo-main {
+    position: relative;
+    z-index: 1;
+}
+.logo-main--winter {
+    border: 1px solid rgba(232,226,210,.72);
+    box-shadow: 0 12px 30px rgba(12,25,19,.24), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.logo-main--winter span {
+    background: linear-gradient(120deg, #fff4dc, #e8d3a7);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 1px 1px rgba(0,0,0,.55));
+}
+.winter-sprig {
+    position: absolute;
+    top: -18px;
+    z-index: 2;
+    width: 68px;
+    height: 42px;
+    overflow: visible;
+    pointer-events: none;
+}
+.winter-sprig--left { left: -31px; transform: rotate(-8deg); }
+.winter-sprig--right { right: -31px; transform: scaleX(-1) rotate(-8deg); }
+.winter-lights {
+    position: absolute;
+    top: -8px;
+    left: 18px;
+    right: 18px;
+    z-index: 3;
+    height: 15px;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 8% 76%, #ffe8ad 0 2px, transparent 3px),
+        radial-gradient(circle at 27% 40%, #e9a5a0 0 2px, transparent 3px),
+        radial-gradient(circle at 48% 78%, #d9e8b8 0 2px, transparent 3px),
+        radial-gradient(circle at 69% 42%, #ffe0a0 0 2px, transparent 3px),
+        radial-gradient(circle at 91% 76%, #d9e3fa 0 2px, transparent 3px);
+    filter: drop-shadow(0 0 3px rgba(255,220,150,.4));
+    animation: winter-lights-glow 4.8s ease-in-out infinite;
+}
+.winter-lights::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 4px;
+    height: 8px;
+    border-top: 1px solid rgba(224,218,193,.72);
+    border-radius: 50%;
+}
+.winter-snowflake {
+    position: absolute;
+    z-index: 2;
+    width: 11px;
+    height: 11px;
+    pointer-events: none;
+    opacity: .85;
+}
+.winter-snowflake::before,
+.winter-snowflake::after {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 0;
+    width: 1px;
+    height: 11px;
+    border-radius: 2px;
+    background: #a9c4d8;
+}
+.winter-snowflake::after { transform: rotate(90deg); }
+.winter-snowflake--left { left: -43px; top: 39px; transform: rotate(45deg); }
+.winter-snowflake--right { right: -43px; top: 10px; transform: rotate(45deg) scale(.8); }
+@keyframes winter-lights-glow {
+    0%,100% { opacity: .78; }
+    50% { opacity: 1; }
+}
+@media (max-width: 600px) {
+    .logo-stage--winter { margin: 0 28px; }
+    .winter-sprig { width: 58px; height: 36px; }
+    .winter-sprig--left { left: -27px; }
+    .winter-sprig--right { right: -27px; }
+    .winter-snowflake--left { left: -34px; }
+    .winter-snowflake--right { right: -34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .winter-lights { animation: none !important; }
+}
+
+
+/* Use the actual woven flannel texture, not a CSS-drawn plaid. */
+.home-inner .logo-stage--winter > .logo-main.logo-main--winter {
+    border-radius: 18px !important;
+    background-image: url("/assets/images/winter-flannel.jpg?v=20261207") !important;
+    background-position: center center !important;
+    background-size: cover !important;
+    background-repeat: no-repeat !important;
+    border: 1px solid rgba(232,226,210,.8) !important;
+    box-shadow: 0 12px 30px rgba(12,25,19,.3), inset 0 1px 0 rgba(255,255,255,.16) !important;
+}
+.home-inner .logo-stage--winter > .logo-main.logo-main--winter > span {
+    position: relative;
+    z-index: 1;
+    background: linear-gradient(120deg, #fff4dc, #e8d3a7);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 1px 1px rgba(0,0,0,.72));
+}

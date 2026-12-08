@@ -22,7 +22,7 @@
 <link href="/assets/css/main.css" rel="stylesheet"/>
 <link href="/assets/css/wide.css" rel="stylesheet"/>
 <link href="/assets/css/gallium.css" rel="stylesheet"/>
-<link href="/assets/css/home.css?v=20261207-balloons-js-v5" rel="stylesheet"/>
+<link href="/assets/css/home.css?v=20261208-winter-theme" rel="stylesheet"/>
 <link href="/assets/css/responsive.css" rel="stylesheet"/>
 <link href="/assets/css/cursor.css" rel="stylesheet"/>
 <!-- Supabase -->
@@ -576,6 +576,29 @@
     </div>
     <div class="logo-main" role="button" tabindex="0" aria-label="Celebrate 360"><span>360</span></div>
 </div>
+<script>
+/* Winter home theme (from 360). On by default; turn it off in Settings > Appearance to get the celebration logo back.
+   Runs before first paint so the logo never flashes. The celebration scripts below skip themselves when it is active. */
+(function applyWinterHomeTheme(){
+    var on = true;
+    try { on = localStorage.getItem("360_winter_home") !== "false"; } catch (e) {}
+    if (!on) return;
+    var stage = document.querySelector(".logo-stage--celebration");
+    if (!stage) return;
+    var sprig = '<path d="M4 36C20 22 37 14 64 6" fill="none" stroke="#315d40" stroke-width="2.2" stroke-linecap="round"/>' +
+        '<path d="M12 30 7 19M18 26 15 13M25 22 25 9M32 18 36 6M39 15 48 5M47 11 60 4M20 25 10 30M30 19 23 33M42 13 41 27M52 9 55 20" fill="none" stroke="#477b52" stroke-width="2" stroke-linecap="round"/>' +
+        '<circle cx="17" cy="31" r="2.4" fill="#a82f3f"/><circle cx="45" cy="27" r="2.2" fill="#a82f3f"/><circle cx="55" cy="13" r="2" fill="#bd4650"/>';
+    stage.className = "logo-stage logo-stage--winter";
+    stage.innerHTML =
+        '<svg class="winter-sprig winter-sprig--left" viewBox="0 0 68 42" aria-hidden="true">' + sprig + '</svg>' +
+        '<svg class="winter-sprig winter-sprig--right" viewBox="0 0 68 42" aria-hidden="true">' + sprig + '</svg>' +
+        '<span class="winter-lights" aria-hidden="true"></span>' +
+        '<span class="winter-snowflake winter-snowflake--left" aria-hidden="true"></span>' +
+        '<span class="winter-snowflake winter-snowflake--right" aria-hidden="true"></span>' +
+        '<div class="logo-main logo-main--winter"><span>360</span></div>';
+    document.documentElement.classList.add("winter-home");
+})();
+</script>
 <div class="weather-chip" id="weatherChip">--°C</div>
 <!-- Search bar with Bob canvas slot -->
 <div class="search-shell">
@@ -1080,6 +1103,20 @@
         launchBalloons();
     });
 })();
+</script>
+<script type="module">
+    import { FallingLeaves } from "https://cdn.jsdelivr.net/npm/falling-leaves@0.1.0/+esm";
+
+    if (document.documentElement.classList.contains("winter-home") && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        // The library's normal full-page fall starts above the viewport.
+        window.winterLeaves = new FallingLeaves({
+            count: 24,
+            shapes: ["birch", "oval"],
+            colors: ["#315d40", "#477b52", "#a7bc9a", "#d7e3e8", "#e6e0d1"],
+            opacity: 0.78,
+            zIndex: 4
+        });
+    }
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Snowstorm/20131208/snowstorm-min.js"></script>
 <script>

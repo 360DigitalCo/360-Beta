@@ -34,6 +34,7 @@
     "customBG":           "customBG",
     "bg":                 "customBG",      // settings.js alias
     "360_bold_font":      "boldFont",
+    "360_winter_home":    "winterHome",
     /* Glass modes */
     "360_wide_mode":      "wideMode",
     "360_gallium_mode":   "galliumMode",
