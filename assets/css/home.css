@@ -365,72 +365,6 @@ body.dark .settings-input {
     z-index: 0;
     pointer-events: none;
 }
-.party-balloon {
-    position: absolute;
-    width: 22px;
-    height: 29px;
-    border-radius: 52% 48% 48% 52% / 48% 48% 52% 52%;
-    box-shadow: inset 4px 3px 0 rgba(255,255,255,.36), 0 3px 8px rgba(15,23,42,.14);
-    transform-origin: 50% 100%;
-}
-.party-balloon::before {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: -2px;
-    width: 5px;
-    height: 5px;
-    transform: translateX(-50%) rotate(45deg);
-    border-radius: 0 0 2px;
-    background: inherit;
-}
-.party-balloon::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: -22px;
-    width: 1px;
-    height: 22px;
-    transform: translateX(-50%);
-    border-radius: 50%;
-    background: rgba(100,116,139,.55);
-}
-.party-balloon--coral {
-    left: 1px;
-    top: 23px;
-    background: radial-gradient(circle at 30% 23%, rgba(255,255,255,.9), transparent 23%), linear-gradient(145deg,#ff8791,#e43f59);
-    animation: party-balloon-drift-a 5.2s ease-in-out infinite;
-}
-.party-balloon--blue {
-    left: 30px;
-    top: -8px;
-    width: 19px;
-    height: 25px;
-    background: radial-gradient(circle at 30% 23%, rgba(255,255,255,.9), transparent 23%), linear-gradient(145deg,#72c7ff,#3975e8);
-    animation: party-balloon-drift-b 5.8s ease-in-out infinite;
-}
-.party-balloon--gold {
-    right: 25px;
-    top: -13px;
-    width: 20px;
-    height: 27px;
-    background: radial-gradient(circle at 30% 23%, rgba(255,255,255,.9), transparent 23%), linear-gradient(145deg,#ffe18a,#f0a928);
-    animation: party-balloon-drift-c 5.5s ease-in-out infinite;
-}
-.party-balloon--mint {
-    right: 0;
-    top: 26px;
-    background: radial-gradient(circle at 30% 23%, rgba(255,255,255,.9), transparent 23%), linear-gradient(145deg,#8be4c5,#2ca98e);
-    animation: party-balloon-drift-b 5.1s ease-in-out infinite;
-}
-.party-balloon--violet {
-    left: 50%;
-    top: -27px;
-    width: 17px;
-    height: 23px;
-    background: radial-gradient(circle at 30% 23%, rgba(255,255,255,.9), transparent 23%), linear-gradient(145deg,#c1a6ff,#8063dc);
-    animation: party-balloon-drift-a 6s ease-in-out infinite;
-}
 .party-confetti {
     position: absolute;
     width: 5px;
@@ -445,18 +379,6 @@ body.dark .settings-input {
 .party-confetti--four { right: 24%; bottom: 4px; background: #568de8; transform: rotate(-24deg); animation-delay: .3s; }
 .party-confetti--five { left: 50%; bottom: -1px; width: 4px; height: 4px; border-radius: 50%; background: #f0a928; animation-delay: 1.5s; }
 
-@keyframes party-balloon-drift-a {
-    0%,100% { transform: translateY(0) rotate(-8deg); }
-    50% { transform: translateY(-5px) rotate(-3deg); }
-}
-@keyframes party-balloon-drift-b {
-    0%,100% { transform: translateY(0) rotate(7deg); }
-    50% { transform: translateY(-4px) rotate(2deg); }
-}
-@keyframes party-balloon-drift-c {
-    0%,100% { transform: translateY(0) rotate(-3deg); }
-    50% { transform: translateY(-6px) rotate(4deg); }
-}
 @keyframes party-confetti-glint {
     0%,100% { opacity: .55; }
     50% { opacity: 1; }
@@ -464,11 +386,9 @@ body.dark .settings-input {
 @media (max-width: 600px) {
     .logo-stage--celebration { margin: 0 34px; }
     .logo-party-decor { inset: -26px -34px -22px; }
-    .party-balloon--blue { left: 20px; }
-    .party-balloon--gold { right: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .party-balloon, .party-confetti { animation: none !important; }
+    .party-confetti { animation: none !important; }
 }
 
 
