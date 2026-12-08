@@ -22,7 +22,7 @@
 <link href="/assets/css/main.css" rel="stylesheet"/>
 <link href="/assets/css/wide.css" rel="stylesheet"/>
 <link href="/assets/css/gallium.css" rel="stylesheet"/>
-<link href="/assets/css/home.css?v=20261207-logo-width-v4" rel="stylesheet"/>
+<link href="/assets/css/home.css?v=20261207-balloons-js-v5" rel="stylesheet"/>
 <link href="/assets/css/responsive.css" rel="stylesheet"/>
 <link href="/assets/css/cursor.css" rel="stylesheet"/>
 <!-- Supabase -->
@@ -568,11 +568,6 @@
 <div class="clock-pill" id="clock">--:--</div>
 <div class="logo-stage logo-stage--celebration">
     <div class="logo-party-decor" aria-hidden="true">
-        <span class="party-balloon party-balloon--coral"></span>
-        <span class="party-balloon party-balloon--blue"></span>
-        <span class="party-balloon party-balloon--gold"></span>
-        <span class="party-balloon party-balloon--mint"></span>
-        <span class="party-balloon party-balloon--violet"></span>
         <span class="party-confetti party-confetti--one"></span>
         <span class="party-confetti party-confetti--two"></span>
         <span class="party-confetti party-confetti--three"></span>
@@ -1044,6 +1039,45 @@
         if (event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
         burstFromLogo(48);
+    });
+})();
+</script>
+<!-- balloons-js 0.0.3 (MIT) -->
+<script type="module">
+(function setupHomepageBalloons(){
+    const logo = document.querySelector(".logo-stage--celebration .logo-main");
+    if (!logo) return;
+
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let running = false;
+    let releaseBalloons = null;
+
+    async function launchBalloons(){
+        if (motionQuery.matches || running) return;
+        running = true;
+
+        try {
+            if (!releaseBalloons) {
+                const module = await import("https://cdn.jsdelivr.net/npm/balloons-js@0.0.3/dist/index.esm.js");
+                releaseBalloons = module.balloons;
+            }
+
+            if (typeof releaseBalloons === "function") {
+                await releaseBalloons();
+            }
+        } catch (error) {
+            console.warn("360 homepage balloon effect could not load.", error);
+        } finally {
+            running = false;
+        }
+    }
+
+    window.addEventListener("load", launchBalloons, { once: true });
+    logo.addEventListener("click", launchBalloons);
+    logo.addEventListener("keydown", event => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        launchBalloons();
     });
 })();
 </script>
