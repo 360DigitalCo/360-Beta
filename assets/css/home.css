@@ -335,21 +335,21 @@ body.dark .settings-input {
 .logo-stage--celebration .logo-main {
     position: relative;
     z-index: 1;
-    width: 238px;
+    width: 228px;
     box-sizing: border-box;
     padding-inline: 56px;
 }
 
 @media (min-width: 601px) and (max-width: 1024px) {
     .logo-stage--celebration .logo-main {
-        width: 218px;
+        width: 208px;
         padding-inline: 50px;
     }
 }
 
 @media (max-width: 600px) {
     .logo-stage--celebration .logo-main {
-        width: 200px;
+        width: 190px;
         max-width: calc(100vw - 68px);
         padding-inline: 46px;
     }
