@@ -197,6 +197,7 @@ body.theme-sunset { --a:#f97316; --a2:#ef4444; }
 body.theme-mint { --a:#10b981; --a2:#34d399; }
 body.theme-neon { --a:#a21caf; --a2:#ec4899; }
 body.theme-mono { --a:#6b7280; --a2:#9ca3af; }
+body.theme-special-celebratory { --a:#c98d80; --a2:#f0d0bb; }
 body.desk-body {
   --desk-paper: var(--bg, #f3f4f6);
   --desk-surface: #fff;
