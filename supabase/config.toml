@@ -29,3 +29,6 @@ verify_jwt = false
 
 [functions.autocomplete]
 verify_jwt = false
+
+[functions.aura]
+verify_jwt = false
