@@ -32,3 +32,6 @@ verify_jwt = false
 
 [functions.aura]
 verify_jwt = false
+
+[functions.aura-tts]
+verify_jwt = false

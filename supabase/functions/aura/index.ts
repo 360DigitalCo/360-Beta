@@ -37,13 +37,16 @@ const clamp01 = (v: unknown) => Math.min(1, Math.max(0, num(v)));
 const SYSTEM = `You are AURA, the visual search engine inside 360. You look at one photo and say what is in it.
 Reply with ONE JSON object and nothing else. Schema:
 {
- "title": short name of the main subject,
+ "title": short name of the main subject (the item name),
  "kind": one of "product","plant","animal","landmark","food","text","person-free-object","artwork","vehicle","screen","other",
+ "brand_or_species": brand and model for products, species for plants and animals, else "",
+ "visual_attributes": up to 6 short attributes (colour, material, shape, pattern),
+ "place": name of the storefront, monument, landmark or street sign if the photo shows one, else "",
  "summary": one or two plain sentences about it,
  "confidence": number 0-1,
  "objects": [{"label": string, "box": [x, y, w, h], "confidence": number 0-1}],
  "text": visible text read from the image, or "",
- "queries": up to 4 web search queries that would find this exact thing,
+ "queries": 2 to 3 web search queries that would find this exact thing,
  "spoken": one short sentence to read aloud
 }
 Boxes are normalized 0-1 with x,y the top-left corner. Give at most 8 objects.
@@ -92,7 +95,7 @@ Deno.serve(async (req: Request) => {
     fx ? `focus: [${clamp01(fx.x).toFixed(3)}, ${clamp01(fx.y).toFixed(3)}]` : "",
   ].filter(Boolean).join("\n");
 
-  try {
+  const askModel = async () => {
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -103,7 +106,10 @@ Deno.serve(async (req: Request) => {
       },
       body: JSON.stringify({
         model: "openrouter/free",
-        max_tokens: 700,
+        provider: { ignore: ["Google", "Google AI Studio"] },
+        // Some free models think before answering; keep that short and leave room for the JSON.
+        reasoning: { effort: "low" },
+        max_tokens: 3000,
         temperature: 0.2,
         messages: [
           { role: "system", content: SYSTEM },
@@ -113,17 +119,35 @@ Deno.serve(async (req: Request) => {
           ] },
         ],
       }),
-      signal: AbortSignal.timeout(40_000),
+      signal: AbortSignal.timeout(50_000),
     });
-
     const result = await response.json().catch(() => ({}));
+    return { response, result };
+  };
+
+  try {
+    let { response, result } = await askModel();
     if (!response.ok) {
+      console.log("aura upstream", response.status, JSON.stringify(result).slice(0, 400));
       const limited = response.status === 429;
       return json({ error: limited ? "The free vision models are busy. Try again shortly." : "The vision service is unavailable right now." }, limited ? 429 : 502);
     }
 
-    const parsed = extractJson(String(result.choices?.[0]?.message?.content ?? ""));
-    if (!parsed || typeof parsed !== "object") return json({ error: "AURA could not read that picture. Try again." }, 502);
+    let msg = result.choices?.[0]?.message ?? {};
+    let parsed = extractJson(String(msg.content ?? "") || String(msg.reasoning ?? ""));
+    if (!parsed || typeof parsed !== "object") {
+      console.log("aura unparsable, retrying", result.model, result.choices?.[0]?.finish_reason);
+      const again = await askModel();
+      if (again.response.ok) {
+        result = again.result;
+        msg = result.choices?.[0]?.message ?? {};
+        parsed = extractJson(String(msg.content ?? "") || String(msg.reasoning ?? ""));
+      }
+    }
+    if (!parsed || typeof parsed !== "object") {
+      console.log("aura unparsable", result.model, result.choices?.[0]?.finish_reason);
+      return json({ error: "AURA could not read that picture. Try again." }, 502);
+    }
 
     const objects = Array.isArray(parsed.objects) ? parsed.objects.slice(0, 8).map((o: Record<string, unknown>) => {
       const b = Array.isArray(o.box) ? o.box : [];
@@ -138,11 +162,14 @@ Deno.serve(async (req: Request) => {
     return json({
       title: text(parsed.title, 90) || "Unknown",
       kind: text(parsed.kind, 30) || "other",
+      brand_or_species: text(parsed.brand_or_species, 90),
+      visual_attributes: (Array.isArray(parsed.visual_attributes) ? parsed.visual_attributes : []).map((q: unknown) => text(q, 40)).filter(Boolean).slice(0, 6),
+      place: text(parsed.place, 120),
       summary: text(parsed.summary, 500),
       confidence: clamp01(parsed.confidence),
       objects,
       text: text(parsed.text, 1200),
-      queries: (Array.isArray(parsed.queries) ? parsed.queries : []).map((q: unknown) => text(q, 120)).filter(Boolean).slice(0, 4),
+      queries: (Array.isArray(parsed.queries) ? parsed.queries : []).map((q: unknown) => text(q, 120)).filter(Boolean).slice(0, 3),
       spoken: text(parsed.spoken, 220),
       model: text(result.model, 80),
     });
