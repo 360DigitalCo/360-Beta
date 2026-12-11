@@ -41,6 +41,14 @@
   .aura-btn[disabled]{opacity:.45;cursor:not-allowed}
   .aura-btn svg,.aura-q svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
   .aura-btn[aria-pressed=true]{border-color:var(--a)}
+  .aura-modes{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+  .aura-mode{border:1px solid var(--line);background:var(--surf);color:inherit;font:inherit;font-size:14px;padding:7px 14px;border-radius:999px;cursor:pointer}
+  .aura-mode[aria-pressed="true"]{background:var(--a);border-color:var(--a);color:#fff}
+  .aura-mode:focus-visible,.aura-lang:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+  .aura-lang{border:1px solid var(--line);background:var(--surf);color:inherit;font:inherit;font-size:14px;padding:7px 12px;border-radius:999px;width:130px}
+  .aura-lang[hidden]{display:none}
+  .aura-steps{margin:6px 0 0;padding-left:22px;font-size:15px;line-height:1.5}
+  .aura-ans{font-size:20px;font-weight:700;margin:6px 0 0}
   .aura-ask{display:flex;gap:8px;margin-top:12px}
   .aura-ask input{flex:1;min-width:0;border:1px solid var(--line);background:var(--surf);color:inherit;font:inherit;font-size:15px;padding:11px 14px;border-radius:12px}
   .aura-card{background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:18px}
@@ -109,10 +117,19 @@
         <button class="aura-btn" id="talkBtn" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>Talk</button>
       </div>
 
+      <div class="aura-modes" id="modes" role="group" aria-label="What to do with the picture">
+        <button class="aura-mode" type="button" data-m="identify" aria-pressed="true">Identify</button>
+        <button class="aura-mode" type="button" data-m="translate" aria-pressed="false">Translate</button>
+        <button class="aura-mode" type="button" data-m="homework" aria-pressed="false">Homework</button>
+        <button class="aura-mode" type="button" data-m="shopping" aria-pressed="false">Shopping</button>
+        <label class="sr" for="langIn">Translate into</label>
+        <input id="langIn" class="aura-lang" value="English" maxlength="30" hidden/>
+      </div>
+
       <form class="aura-ask" id="askForm" autocomplete="off">
-        <label class="sr" for="askIn">Ask about the picture</label>
-        <input id="askIn" maxlength="300" placeholder="Ask about it: what is this, where is it from…" type="text"/>
-        <button class="aura-btn" type="submit" id="askBtn" disabled>Ask</button>
+        <label class="sr" for="askIn">Ask about the picture, or ask the web</label>
+        <input id="askIn" maxlength="300" placeholder="Ask about the picture, or ask anything" type="text"/>
+        <button class="aura-btn" type="submit" id="askBtn">Ask</button>
       </form>
     </section>
 
@@ -164,7 +181,7 @@
   function setMode(m){
     mode=m; empty.hidden=m!=="none";
     vid.hidden=m!=="cam"; pic.hidden=m!=="pic";
-    snapBtn.disabled=m==="none"; askBtn.disabled=m==="none"; cropBtn.disabled=m==="none";
+    snapBtn.disabled=m==="none"; cropBtn.disabled=m==="none";
     flipBtn.hidden=!(m==="cam"&&!isScreen);
     if(m==="none") setCrop(false,true);
     camBtn.querySelector("#camLbl").textContent=(m==="cam"&&!isScreen)?"Close camera":"Open camera";
@@ -300,9 +317,17 @@
   /* ---------- place lookup on OpenStreetMap (Nominatim) ---------- */
   async function lookupPlace(name){
     try{
-      var r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=0&q="+encodeURIComponent(name),{headers:{Accept:"application/json"}});
-      var j=await r.json(); if(!j||!j[0]) return null;
-      return {lat:+j[0].lat,lon:+j[0].lon,label:j[0].display_name,type:(j[0].type||"").replace(/_/g," ")};
+      var r=await fetch("https://photon.komoot.io/api/?limit=1&lang=en&q="+encodeURIComponent(name));
+      var f=((await r.json()).features||[])[0];
+      if(f&&f.geometry){
+        var p=f.properties||{}, st=[p.housenumber,p.street].filter(Boolean).join(" "), parts=[p.name,st,p.city||p.town||p.village,p.state,p.country].filter(Boolean);
+        return {lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],label:parts.filter(function(x,i,a){return a.indexOf(x)===i}).join(", ")};
+      }
+    }catch(e){}
+    try{
+      var r2=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=0&q="+encodeURIComponent(name),{headers:{Accept:"application/json"}});
+      var j=await r2.json(); if(!j||!j[0]) return null;
+      return {lat:+j[0].lat,lon:+j[0].lon,label:j[0].display_name};
     }catch(e){ return null; }
   }
 
@@ -314,7 +339,7 @@
     say("Looking…");
     stopSpeech();
 
-    var hash=dhash(c), hit=ask?null:await cacheFind(hash);
+    var hash=dhash(c), hit=(ask||amode!=="identify")?null:await cacheFind(hash);
     if(hit){
       last=remap(JSON.parse(JSON.stringify(hit.data)),true); selected=pickSelected(last); render(last,true); startTrackFromSelection();
       if(talk&&last.spoken) speak(last.spoken);
@@ -324,6 +349,7 @@
     var codeP=scanCode(c), textP=scanText(c);
     var body={image:c.toDataURL("image/jpeg",0.82)};
     if(ask) body.ask=ask;
+    if(amode!=="identify"){ body.mode=amode; body.lang=langIn.value.trim()||"English"; }
     if(focus){
       var fx=crop?(focus.x-crop.x)/crop.w:focus.x, fy=crop?(focus.y-crop.y)/crop.h:focus.y;
       if(fx>=0&&fx<=1&&fy>=0&&fy<=1) body.focus={x:fx,y:fy};
@@ -336,7 +362,7 @@
         if(localCode){ last=null; render({title:"Code found",kind:"code",summary:"",confidence:1,objects:[],queries:[],text:""}); }
         else say(j.error||"Something went wrong. Try again.",true);
       } else {
-        if(!ask) cachePut(hash,JSON.parse(JSON.stringify(j)));
+        if(!ask&&amode==="identify") cachePut(hash,JSON.parse(JSON.stringify(j)));
         last=remap(j,true); selected=pickSelected(last); render(last); startTrackFromSelection();
         if(talk&&j.spoken) speak(j.spoken);
       }
@@ -344,7 +370,7 @@
     finish();
     textP.then(function(t){ localText=t; if(last&&t){ var el=document.getElementById("txt"); if(el) el.textContent=t; else { last.text=last.text||t; render(last); } } });
   }
-  function finish(){ busy=false; scan.classList.remove("on"); snapBtn.disabled=mode==="none"; askBtn.disabled=mode==="none"; }
+  function finish(){ busy=false; scan.classList.remove("on"); snapBtn.disabled=mode==="none"; askBtn.disabled=false; }
 
   /* model boxes are relative to the cropped region: map them to the full frame */
   function remap(j,fresh){
@@ -368,6 +394,9 @@
     var h='<h2>'+esc(j.title)+'</h2><div class="aura-chips"><span class="aura-chip">'+esc(j.kind)+'</span><span class="aura-chip">'+Math.round((j.confidence||0)*100)+'% sure</span></div>';
     if(j.brand_or_species) h+='<div class="aura-chips"><span class="aura-chip">'+esc(j.brand_or_species)+'</span>'+(j.visual_attributes||[]).map(function(a){return '<span class="aura-chip">'+esc(a)+'</span>'}).join("")+'</div>';
     else if(j.visual_attributes&&j.visual_attributes.length) h+='<div class="aura-chips">'+j.visual_attributes.map(function(a){return '<span class="aura-chip">'+esc(a)+'</span>'}).join("")+'</div>';
+    if(j.translation) h+='<div class="aura-lbl">'+(j.source_language?esc(j.source_language)+' → ':'')+esc(langIn.value||"English")+'</div><div class="aura-text">'+esc(j.translation)+'</div><div class="aura-bar"><button class="aura-btn" id="cpyT" type="button">Copy translation</button></div>';
+    if(j.answer) h+='<div class="aura-lbl">Answer</div><p class="aura-ans">'+esc(j.answer)+'</p>';
+    if(j.steps&&j.steps.length) h+='<div class="aura-lbl">Working</div><ol class="aura-steps">'+j.steps.map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'</ol>';
     if(j.summary) h+='<p>'+esc(j.summary)+'</p>';
     if(localCode){
       var cv=localCode.value, isUrl=/^https?:\/\//i.test(cv);
@@ -390,6 +419,7 @@
     Array.prototype.forEach.call(res.querySelectorAll(".aura-obj"),function(b){
       b.onclick=function(){ selected=+b.dataset.i; Array.prototype.forEach.call(res.querySelectorAll(".aura-obj"),function(x){x.setAttribute("aria-pressed",x===b)}); startTrackFromSelection(); draw(); };
     });
+    var cpT=$("cpyT"); if(cpT) cpT.onclick=function(){ try{navigator.clipboard.writeText(j.translation); cpT.textContent="Copied";}catch(e){} };
     var cp=$("cpy"); if(cp) cp.onclick=function(){ try{navigator.clipboard.writeText(j.text); cp.textContent="Copied";}catch(e){} };
   }
 
@@ -529,7 +559,25 @@
     identify();
   });
   snapBtn.onclick=function(){ focus=null; tr.on=false; ret.classList.remove("on"); identify(); };
-  $("askForm").onsubmit=function(e){ e.preventDefault(); var q=askIn.value.trim(); if(q) identify(q); };
+  var amode="identify", langIn=$("langIn");
+  Array.prototype.forEach.call(document.querySelectorAll(".aura-mode"),function(b){
+    b.onclick=function(){ amode=b.dataset.m; Array.prototype.forEach.call(document.querySelectorAll(".aura-mode"),function(x){x.setAttribute("aria-pressed",x===b)}); langIn.hidden=amode!=="translate"; };
+  });
+  // A question with no picture is answered from live web results (aura-ask, which uses 360's own search).
+  async function webAsk(q){
+    if(busy) return; busy=true; askBtn.disabled=true; say("Searching the web…");
+    try{
+      var r=await fetch(FN+"-ask",{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY,Authorization:"Bearer "+KEY},body:JSON.stringify({q:q})});
+      var j=await r.json().catch(function(){return {}});
+      if(!r.ok||!j.answer){ say(j.error||"Couldn't get an answer. Try again.",true); return; }
+      var h='<h2>'+esc(q)+'</h2><p>'+esc(String(j.answer).replace(/\s?\[\d+\]/g,""))+'</p>';
+      if(j.sources&&j.sources.length){ h+='<div class="aura-lbl">Sources</div><ul class="aura-steps">'+j.sources.slice(0,4).map(function(x){return '<li><a href="'+esc(x.url)+'" rel="noopener noreferrer">'+esc(x.title||x.url)+'</a></li>'}).join("")+'</ul>'; }
+      res.innerHTML=h;
+      if(talk&&j.spoken) speak(j.spoken);
+    }catch(e){ say("Couldn't reach AURA. Check your connection.",true); }
+    finally{ busy=false; askBtn.disabled=false; }
+  }
+  $("askForm").onsubmit=function(e){ e.preventDefault(); var q=askIn.value.trim(); if(!q) return; if(mode==="none") webAsk(q); else identify(q); };
   window.addEventListener("pagehide",stopCam);
   window.__aura={setImage:loadFile};
 })();

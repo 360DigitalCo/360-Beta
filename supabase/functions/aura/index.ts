@@ -54,6 +54,13 @@ Never identify real people from their faces; describe them as "a person" and des
 If you are unsure, say so in the summary and lower the confidence. Do not invent brands, prices or places.
 If the user pointed at a spot, "focus" gives that point as normalized x,y: the main subject is what sits there.`;
 
+const MODES: Record<string, string> = {
+  identify: "",
+  translate: `MODE translate: find all readable text in the image and translate it into the language given as "target". Add these fields: "source_language" (name of the language you read), "translation" (the full translation, keep line breaks). Put the original text in "text". Title should be "Translation".`,
+  homework: `MODE homework: the image shows a question, equation or exercise. Solve it. Add these fields: "steps" (array of up to 8 short step strings that show the working) and "answer" (the final answer, short). Put the problem as written in "text". Title should name the topic, for example "Quadratic equation".`,
+  shopping: `MODE shopping: treat the main object as something to buy. Make "queries" read like shopping searches (brand, model, colour, material). Fill "brand_or_species" with the best guess of brand and model, and say in "summary" what to compare when buying it.`,
+};
+
 function extractJson(raw: string) {
   const s = raw.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
   try { return JSON.parse(s); } catch { /* fall through */ }
@@ -85,13 +92,17 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Send a JPEG, PNG or WebP image as a data URL." }, 400);
   }
   const ask = text(body.ask, 300);
+  const mode = typeof body.mode === "string" && body.mode in MODES ? body.mode : "identify";
+  const lang = text(body.lang, 40) || "English";
   const fx = body.focus && typeof body.focus === "object" ? body.focus as Record<string, unknown> : null;
 
   const apiKey = Deno.env.get("AURA_PRO_KEY");
   if (!apiKey) return json({ error: "AURA is not set up yet (AURA_PRO_KEY missing)." }, 503);
 
   const userText = [
-    ask ? `Question from the user: ${ask}` : "Identify what is in this image.",
+    MODES[mode],
+    mode === "translate" ? `target: ${lang}` : "",
+    ask ? `Question from the user: ${ask}` : mode === "identify" ? "Identify what is in this image." : "Do the task for this image.",
     fx ? `focus: [${clamp01(fx.x).toFixed(3)}, ${clamp01(fx.y).toFixed(3)}]` : "",
   ].filter(Boolean).join("\n");
 
@@ -171,6 +182,11 @@ Deno.serve(async (req: Request) => {
       text: text(parsed.text, 1200),
       queries: (Array.isArray(parsed.queries) ? parsed.queries : []).map((q: unknown) => text(q, 120)).filter(Boolean).slice(0, 3),
       spoken: text(parsed.spoken, 220),
+      mode,
+      source_language: text(parsed.source_language, 40),
+      translation: text(parsed.translation, 2000),
+      steps: (Array.isArray(parsed.steps) ? parsed.steps : []).map((q: unknown) => text(q, 300)).filter(Boolean).slice(0, 8),
+      answer: text(parsed.answer, 300),
       model: text(result.model, 80),
     });
   } catch (error) {
