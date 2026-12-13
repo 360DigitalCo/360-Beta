@@ -33,7 +33,7 @@ The templates deliberately use the existing shared files:
 
 1. `/assets/css/main.css`
 2. `/assets/css/wide.css`
-3. `/assets/css/gallium.css`
+3. `/assets/css/gallium.css` — legacy asset path, now the Liquid Glass fallback stylesheet.
 4. `/assets/css/responsive.css`
 5. `/assets/css/cursor.css`
 6. `/assets/css/mobile-nav.css`
@@ -45,7 +45,7 @@ The templates deliberately use the existing shared files:
 3. `/assets/js/main.js` — injects the shared sidebar and wires account controls, theme, dark mode, background, and global navigation.
 4. `/assets/js/auth.js` — optional convenience globals `authReady`, `authSession`, and `authSignOut`; included in these templates for pages that need them.
 5. `/assets/js/auth-fix.js` — routes legacy `openAuth()` calls to the current sign-in/sign-up pages.
-6. `/assets/js/wide.js` and `/assets/js/gallium.js` — add the two optional appearance modes to the settings panel.
+6. `/assets/js/wide.js` and `/assets/js/gallium.js` — add the optional appearance modes to the settings panel. `gallium.js` is the compatibility loader for 360 Liquid Glass; it loads the pinned upstream WebGL component from `assets/js/liquid-glass-runtime.js` only when enabled.
 7. `/assets/js/cookie.js` — shared cookie/local-storage notice.
 8. `/assets/js/cursor.js` — shared cursor preferences and cursor behavior.
 9. Page-specific scripts, if any.
