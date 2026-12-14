@@ -138,7 +138,7 @@ async function loadContacts(){
     ids=[...new Set((convs||[]).flatMap(c=>c.participant_ids.filter(i=>i!==me.id)))];
   }
   if(!ids.length){contacts=[];return;}
-  const {data:profs}=await sb.from('profiles').select('id,username,avatar_url').in('id',ids);
+  const {data:profs}=await sb.from('profiles_public').select('id,username,avatar_url').in('id',ids);
   contacts=(profs||[]).map(p=>({id:p.id,name:p.username||'User',avatar:p.avatar_url}));
 }
 
@@ -221,7 +221,7 @@ async function startCall(c,video){
 async function dialName(raw,video){
   const name=String(raw||'').trim().replace(/^@/,'');
   if(!name){toast('Enter a username');return;}
-  const {data}=await sb.from('profiles').select('id,username,avatar_url').ilike('username',name.replace(/[%_]/g,m=>'\\'+m)).limit(5);
+  const {data}=await sb.rpc('search_public_profiles',{p_query:name,p_limit:5});
   const exact=(data||[]).filter(p=>(p.username||'').toLowerCase()===name.toLowerCase());
   if(!exact.length){toast('No user named @'+name);return;}
   if(exact.length>1){toast('Several users share that name, call them from your contacts');return;}
@@ -238,8 +238,8 @@ let deb=null;
 $('addSearch').addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(async()=>{
   const q=$('addSearch').value.trim().replace(/[%_,()]/g,'');
   if(q.length<2){$('addResults').innerHTML='';return;}
-  const {data}=await sb.from('profiles').select('id,username,avatar_url').ilike('username','%'+q+'%').neq('id',me.id).limit(8);
-  const list=data||[];
+  const {data}=await sb.rpc('search_public_profiles',{p_query:q,p_limit:8});
+  const list=(data||[]).filter(p=>p.id!==me.id);
   $('addResults').innerHTML=list.map(u=>`<div class="res" data-id="${u.id}" data-name="${esc(u.username)}">
     <div class="ui-avatar" style="width:30px;height:30px;font-size:12px">${esc(ini(u.username))}</div><span>${esc(u.username)}</span></div>`).join('')||'<div class="empty">No users found.</div>';
   $('addResults').querySelectorAll('.res').forEach(r=>r.onclick=async()=>{
