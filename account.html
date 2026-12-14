@@ -1242,8 +1242,8 @@ function captchaReset(sel){
         if(!/^[a-zA-Z0-9_]{3,32}$/.test(v)){ setHint(uHint,'3–32 chars, letters/numbers/underscores.','err'); uInp.classList.add('invalid'); return; }
         setHint(uHint,'Checking…','');
         utimer = setTimeout(async()=>{
-          const { data } = await sb.from('profiles').select('id').eq('username',v).maybeSingle();
-          if(data){ setHint(uHint,'Username already taken.','err'); uInp.classList.add('invalid'); }
+          const { data, error } = await sb.rpc('username_available',{p_username:v});
+          if(error || data!==true){ setHint(uHint,'Username already taken.','err'); uInp.classList.add('invalid'); }
           else { setHint(uHint,'✓ Available','ok'); uInp.classList.remove('invalid'); usernameOk=true; }
         }, 500);
       });
@@ -1279,8 +1279,8 @@ function captchaReset(sel){
       if(password.length<6){ setMsg(msg,'Password must be at least 6 characters.','err'); return; }
       if(password!==confirm){ setMsg(msg,'Passwords do not match.','err'); return; }
       if(!usernameOk){
-        const { data } = await sb.from('profiles').select('id').eq('username',username).maybeSingle();
-        if(data){ setMsg(msg,'That username is already taken.','err'); return; }
+        const { data, error } = await sb.rpc('username_available',{p_username:username});
+        if(error || data!==true){ setMsg(msg,'That username is already taken.','err'); return; }
       }
       btn.disabled=true; btn.textContent='Creating your 360ID…'; setMsg(msg,'','');
       const avatarUrl = monogramSVG(SU.letter, SU.bg, 200);
@@ -1295,14 +1295,12 @@ function captchaReset(sel){
       if(signUpErr){ captchaReset('#tsSignUp'); setMsg(msg,signUpErr.message,'err'); btn.disabled=false; btn.textContent='Create 360ID'; return; }
       const userId = signUpData?.user?.id;
       if(userId){
-        const { error: upsertErr } = await sb.from('profiles').upsert({
-          id:userId, username, email,
-          first_name:SU.firstName, last_name:SU.lastName||null, birthdate:SU.birthdate,
+        const { error: avatarSaveError } = await sb.from('profiles').update({
           avatar_url: signUpData?.avatar_url || avatarUrl,
           avatar_style: signUpData?.avatar_url ? 'url' : 'monogram',
           avatar_seed: signUpData?.avatar_url ? null : SU.letter+'|'+SU.bg,
-        },{ onConflict:'id' });
-        if(upsertErr) console.warn('Profile upsert failed (non-fatal):', upsertErr.message);
+        }).eq('id',userId);
+        if(avatarSaveError) console.warn('Profile avatar update failed (non-fatal):', avatarSaveError.message);
       }
       // If the session already exists (email confirmation disabled in project), redirect now
       const immediateSession = await authReady;
@@ -1508,8 +1506,10 @@ function captchaReset(sel){
         if(!birthdate){ setMsg(msg,'Birthdate is required.','err'); return; }
         btn.disabled=true; btn.textContent='Saving…';
         const keepUrl = urlSet;
+        const {error:birthdateError}=await sb.rpc('update_my_birthdate',{p_birthdate:birthdate});
+        if(birthdateError){ setMsg(msg,birthdateError.message,'err'); btn.disabled=false; btn.textContent=isEdit?'Save changes':'Finish setup'; return; }
         const fields = {
-          first_name:firstName, last_name:lastName||null, date_of_birth:birthdate||null, updated_at:new Date().toISOString(),
+          first_name:firstName, last_name:lastName||null, updated_at:new Date().toISOString(),
         };
         if(!keepUrl){
           fields.avatar_url = monogramSVG(avState.letter, avState.bg, 200);
@@ -1812,7 +1812,7 @@ function captchaReset(sel){
       document.getElementById('deleteAccountBtn').onclick = async()=>{
         const conf = await acPrompt('Delete account permanently?', 'This cannot be undone. Type DELETE to confirm.', 'DELETE');
         if(conf !== 'DELETE') return;
-        const {error} = await sb.from('profiles').update({account_deleted:true, account_deleted_at:new Date().toISOString()}).eq('id',user.id);
+        const {error} = await sb.rpc('request_account_deletion');
         if(error){ await acConfirm('Could not delete account', error.message, 'OK', false); return; }
         await sb.auth.signOut();
         location.href='/';
