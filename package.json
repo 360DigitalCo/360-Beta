@@ -5,13 +5,8 @@
   "author": "360 Digital, Co. <admin@360-search.com>",
   "homepage": "https://360-search.com",
   "scripts": {
-    "start": "node server.js",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build"
-  },
-  "dependencies": {
-    "express": "^4.18.2",
-    "cors": "^2.8.5"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.0.0"
