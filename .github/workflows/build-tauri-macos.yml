@@ -11,6 +11,7 @@ on:
       - 'src-tauri/**'
       - 'package.json'
       - 'package-lock.json'
+      - 'icon-512.png'
       - '.github/workflows/build-tauri-macos.yml'
 
 jobs:
@@ -24,6 +25,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Install JavaScript dependencies
         run: npm install
+      - name: Generate Tauri icons
+        run: npx tauri icon icon-512.png --output src-tauri/icons
       - name: Build Tauri app
         run: npm run tauri:build
       - uses: actions/upload-artifact@v4
@@ -31,3 +34,4 @@ jobs:
           name: 360-macos
           path: src-tauri/target/release/bundle/dmg/*.dmg
           if-no-files-found: error
+          retention-days: 1
