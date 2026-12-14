@@ -28,12 +28,11 @@ jobs:
       - name: Generate Tauri icons
         run: npx tauri icon icon-512.png --output src-tauri/icons
       - name: Build Tauri app
-        run: npm run tauri:build
+        run: npm run tauri:build -- --bundles nsis
       - uses: actions/upload-artifact@v4
         with:
           name: 360-windows
           path: |
             src-tauri/target/release/bundle/nsis/*.exe
-            src-tauri/target/release/bundle/msi/*.msi
           if-no-files-found: error
           retention-days: 1
