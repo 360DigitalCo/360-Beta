@@ -93,3 +93,6 @@ electron-builder-cache/
 
 *.pid
 *.seed
+
+# Tauri
+src-tauri/target/
