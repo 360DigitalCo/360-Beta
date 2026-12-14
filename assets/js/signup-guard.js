@@ -31,7 +31,7 @@
     if (out.session && out.session.access_token) {
       await sb.auth.setSession({ access_token: out.session.access_token, refresh_token: out.session.refresh_token });
     }
-    return { data: { user: out.user, session: out.session, avatar_url: out.avatar_url || null, avatar_warning: out.avatar_warning || null }, error: null };
+    return { data: { user: out.user, session: out.session, avatar_url: out.avatar_url || null, avatar_warning: out.avatar_warning || null, age_warning: out.age_warning || null }, error: null };
   }
 
   async function pixabaySearch(sb, query) {
