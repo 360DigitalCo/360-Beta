@@ -443,8 +443,8 @@
       }
       setHint(userHint, "Checking…", "");
       usernameTimer = setTimeout(async () => {
-        const { data } = await sb.from("profiles").select("id").eq("username", v).maybeSingle();
-        if (data) { setHint(userHint, "Username already taken.", "err"); suUser.classList.add("invalid"); }
+        const { data, error } = await sb.rpc("username_available",{p_username:v});
+        if (error || data !== true) { setHint(userHint, "Username already taken.", "err"); suUser.classList.add("invalid"); }
         else { setHint(userHint, '<span data-octicon="check-circle"></span> Username available', "ok"); suUser.classList.remove("invalid"); usernameOk = true; }
       }, 500);
     });
@@ -504,9 +504,6 @@
       if (password.length < 6) { setMsg(suMsg, "Password must be at least 6 characters.", "err"); return; }
       if (password !== confirm) { setMsg(suMsg, "Passwords do not match.", "err"); return; }
 
-      const { data: existing } = await sb.from("profiles").select("id").eq("username", username).maybeSingle();
-      if (existing) { setMsg(suMsg, "That username is already taken.", "err"); return; }
-
       suBtn.disabled = true; suBtn.textContent = "Creating account…"; setMsg(suMsg, "", "");
 
       const { data: signUpData, error: signUpErr } = await SignupGuard.signUp(sb, {
@@ -515,25 +512,8 @@
       });
       if (signUpErr) { setMsg(suMsg, signUpErr.message, "err"); suBtn.disabled = false; suBtn.textContent = "Create Account"; return; }
 
-      const userId = signUpData?.user?.id;
-      if (userId) {
-          const dobVal    = document.getElementById("suDob")?.value || null;
-          const dobDate   = dobVal ? new Date(dobVal) : null;
-          const now       = new Date();
-          let age = 0;
-          if (dobDate) {
-            age = now.getFullYear() - dobDate.getFullYear();
-            const m = now.getMonth() - dobDate.getMonth();
-            if (m < 0 || (m === 0 && now.getDate() < dobDate.getDate())) age--;
-          }
-          await sb.from("profiles").upsert({
-            id: userId, username, email,
-            first_name:    document.getElementById("suFirst")?.value?.trim() || "",
-            last_name:     document.getElementById("suLast")?.value?.trim()  || null,
-            date_of_birth: dobVal,
-            age_verified:  age >= 13,
-          }, { onConflict: "id" });
-        }
+      // The auth trigger creates the profile. signup-guard sets age_verified
+      // only after the server validates the submitted age challenge.
 
       setMsg(suMsg, 'Account created! Check your email to confirm, then <a href="/signin" style="color:var(--a)">sign in</a>.', "ok");
       suBtn.textContent = "Check your email";
