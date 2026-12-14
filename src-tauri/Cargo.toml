@@ -1,5 +1,5 @@
 [package]
-name = "360"
+name = "app360"
 version = "3.6.0"
 description = "360 desktop webview"
 authors = ["360 Digital, Co."]
