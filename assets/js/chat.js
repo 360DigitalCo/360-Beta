@@ -2523,7 +2523,8 @@ async function manageChannelPosters(channelId,channelName){
       await sb.from('channel_post_permissions').delete().eq('channel_id',channelId);
       const usernames=input.split(',').map(s=>s.trim()).filter(Boolean);
       for(const un of usernames){
-        const{data:p}=await sb.from('profiles').select('id').ilike('username',un).maybeSingle();
+        const{data:matches}=await sb.rpc('search_public_profiles',{p_query:un,p_limit:1});
+        const p=matches?.[0];
         if(p) await sb.from('channel_post_permissions').insert({channel_id:channelId,user_id:p.id,granted_by:currentUserId});
       }
     }
@@ -2754,7 +2755,7 @@ function showDMNotification(msg) {
     sb.from('direct_messages').select('*').eq('id', msg.dm_id).maybeSingle().then(({data:dm})=>{
       if (!dm) return;
       const otherId = dm.user1_id === currentUserId ? dm.user2_id : dm.user1_id;
-      sb.from('profiles').select('username').eq('id', otherId).maybeSingle().then(({data:p})=>{
+      sb.from('profiles_public').select('username').eq('id', otherId).maybeSingle().then(({data:p})=>{
         showingDMs=true; setActiveServer(null); buildSidebar(null);
         switchRoom({type:'dm',id:dm.id,name:p?.username||'DM',icon:'@',serverId:null,serverName:'Direct Messages',otherId});
       });
