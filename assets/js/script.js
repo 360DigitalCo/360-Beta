@@ -118,7 +118,7 @@ const sendButton = $("#send-button");
 ------------------------- */
 async function getUserProfile(userId) {
   const { data, error } = await supabase
-    .from("profiles")
+    .from("profiles_public")
     .select("username, avatar_url, role, tag")
     .eq("id", userId)
     .single();
@@ -280,13 +280,19 @@ async function runCommand(text) {
   }
 
   if (cmd === "/promote") {
-    await supabase.from("profiles").update({ role: "mod" }).eq("username", args[0]);
+    const { error } = await supabase.rpc("moderate_profile", {
+      p_target_username: args[0], p_action: "promote", p_reason: "Admin promotion", p_duration_minutes: 5
+    });
+    if (error) { alert(error.message); return; }
     alert(`Promoted ${args[0]} to mod.`);
     return;
   }
 
   if (cmd === "/demote") {
-    await supabase.from("profiles").update({ role: "user" }).eq("username", args[0]);
+    const { error } = await supabase.rpc("moderate_profile", {
+      p_target_username: args[0], p_action: "demote", p_reason: "Admin demotion", p_duration_minutes: 5
+    });
+    if (error) { alert(error.message); return; }
     alert(`Demoted ${args[0]} to user.`);
     return;
   }
@@ -294,7 +300,8 @@ async function runCommand(text) {
   if (cmd === "/tag") {
     const target = args[0];
     const tag = args.slice(1).join(" ");
-    await supabase.from("profiles").update({ tag }).eq("username", target);
+    const { error } = await supabase.rpc("set_profile_tag", { p_target_username: target, p_tag: tag });
+    if (error) { alert(error.message); return; }
     alert(`Set tag for ${target}: ${tag}`);
     return;
   }
