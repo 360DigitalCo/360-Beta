@@ -186,6 +186,17 @@ Deno.serve(async (req) => {
   });
   if (error) return json({ error: error.message }, error.status && error.status < 500 ? error.status : 400);
 
+  let age_warning: string | undefined;
+  if (out.user?.id) {
+    const { error: ageSaveError } = await admin.from('profiles')
+      .update({ age_verified: true })
+      .eq('id', out.user.id);
+    if (ageSaveError) {
+      console.error('[signup-guard] age status save:', ageSaveError.message);
+      age_warning = 'Your account was created, but age verification must be completed after sign-in.';
+    }
+  }
+
   await admin.rpc('record_signup', { p_ip_hash: ipHash });
 
   let avatar_url: string | undefined;
@@ -201,5 +212,5 @@ Deno.serve(async (req) => {
     }
   }
 
-  return json({ user: out.user, session: out.session, avatar_url, avatar_warning });
+  return json({ user: out.user, session: out.session, avatar_url, avatar_warning, age_warning });
 });
