@@ -447,17 +447,27 @@ function showEphemeral(text, icon='🤖', label='Only visible to you'){
 
 /* ── Profile cache ────────────────────────────────────── */
 async function getProfile(uid){
-  if(!uid) return{username:'Unknown',avatar_url:null,role:'user',banned:false,muted_until:null,warn_count:0};
+  const fallback={username:'Unknown',avatar_url:null,role:'user',banned:false,muted_until:null,warn_count:0};
+  if(!uid) return fallback;
   if(profileCache[uid]) return profileCache[uid];
   try{
-    const{data}=await sb.from('profiles')
-      .select('username,avatar_url,role,tag,email,first_name,last_name,banned,muted_until,warn_count')
-      .eq('id',uid).single();
-    const p=data||{username:'Unknown',avatar_url:null,role:'user'};
-    if(!p.username) p.username=[p.first_name,p.last_name].filter(Boolean).join(' ')||'Unknown';
+    const{data,error}=await sb.from('profiles_public')
+      .select('username,display_name,avatar_url,role,tag,bio')
+      .eq('id',uid).maybeSingle();
+    if(error) throw error;
+    const p=data||{...fallback};
+    if(uid===currentUserId){
+      const{data:self}=await sb.from('profiles')
+        .select('banned,muted_until,warn_count,age_verified,age_exception')
+        .eq('id',uid).maybeSingle();
+      Object.assign(p,self||{});
+    }
     p.warn_count=p.warn_count||0;
-    profileCache[uid]=p; return p;
-  }catch{return{username:'Unknown',avatar_url:null,role:'user',banned:false,muted_until:null,warn_count:0};}
+    profileCache[uid]=p;
+    return p;
+  }catch{
+    return fallback;
+  }
 }
 function isMuted(p){return p?.muted_until&&new Date(p.muted_until)>new Date();}
 function muteExpiryText(p){
@@ -2124,18 +2134,51 @@ async function runCommand(text,p){
   }
 }
 async function runModCmd(cmd,args,p,payload){
-  const target=args.split(' ')[0].replace(/^@/,'');
-  const{data:tgt}=target?await sb.from('profiles').select('id,username,role,warn_count').ilike('username',target).maybeSingle():{data:null};
-  if(cmd!=='/announce'&&!tgt){showToast('❌ User not found');return;}
-  switch(cmd){
-    case '/warn':{const reason=args.split(' ').slice(1).join(' ')||'No reason';const nc=(tgt.warn_count||0)+1;await sb.from('profiles').update({warn_count:nc}).eq('id',tgt.id);let ex='';if(nc>=5){await sb.from('profiles').update({banned:true}).eq('id',tgt.id);ex=' (auto-banned)';}else if(nc>=3){const mu=new Date(Date.now()+60*60000).toISOString();await sb.from('profiles').update({muted_until:mu}).eq('id',tgt.id);ex=' (auto-muted 1h)';}await logAutomod(tgt.id,tgt.username,'warn',reason);payload.text=`⚠️ **Warning ${nc}/5** to @${tgt.username}: ${reason}${ex}`;await insertMsg(payload);break;}
-    case '/mute':{const mins=parseInt(args.split(' ')[1])||5;const reason=args.split(' ').slice(2).join(' ')||'No reason';const mu=new Date(Date.now()+mins*60000).toISOString();await sb.from('profiles').update({muted_until:mu}).eq('id',tgt.id);await logAutomod(tgt.id,tgt.username,'mute',`${mins}m — ${reason}`,mu);payload.text=`🔇 @${tgt.username} muted ${mins}m: ${reason}`;await insertMsg(payload);break;}
-    case '/unmute': await sb.from('profiles').update({muted_until:null}).eq('id',tgt.id);await logAutomod(tgt.id,tgt.username,'unmute','');showToast('✅ Unmuted');break;
-    case '/ban':{const reason=args.split(' ').slice(1).join(' ')||'No reason';if(tgt.role==='admin'){showToast('❌ Cannot ban admin');break;}await sb.from('profiles').update({banned:true}).eq('id',tgt.id);await logAutomod(tgt.id,tgt.username,'ban',reason);payload.text=`🚫 @${tgt.username} banned: ${reason}`;await insertMsg(payload);break;}
-    case '/unban': await sb.from('profiles').update({banned:false,warn_count:0}).eq('id',tgt.id);await logAutomod(tgt.id,tgt.username,'unban','');showToast('✅ Unbanned');break;
-    case '/promote': if(p.role!=='admin'){showToast('❌ Admins only');break;}await sb.from('profiles').update({role:'mod'}).eq('id',tgt.id);showToast('✅ Promoted to mod');break;
-    case '/demote': if(p.role!=='admin'){showToast('❌ Admins only');break;}await sb.from('profiles').update({role:'user'}).eq('id',tgt.id);showToast('✅ Demoted');break;
-    case '/announce': payload.text=`📢 **${args}**`;await insertMsg(payload);break;
+  if(cmd==='/announce'){
+    payload.text=`📢 **${args}**`;
+    await insertMsg(payload);
+    return;
+  }
+  const parts=args.trim().split(/\s+/);
+  const target=(parts.shift()||'').replace(/^@/,'');
+  if(!target){showToast('❌ Add a username');return;}
+  const action=({
+    '/warn':'warn','/mute':'mute','/unmute':'unmute','/ban':'ban',
+    '/unban':'unban','/promote':'promote','/demote':'demote'
+  })[cmd];
+  if(!action)return;
+  const reason=(action==='mute'?parts.slice(1):parts).join(' ')||'No reason';
+  const duration=action==='mute'?(parseInt(parts[0],10)||5):5;
+  const{data:result,error}=await sb.rpc('moderate_profile',{
+    p_target_username:target,
+    p_action:action,
+    p_reason:reason,
+    p_duration_minutes:duration
+  });
+  if(error){showToast(error.message||'❌ Moderation action failed');return;}
+  const user=result.username;
+  const expiresAt=result.muted_until||null;
+  await logAutomod(result.id,user,action,reason,expiresAt);
+  if(action==='warn'){
+    let extra='';
+    if(result.banned)extra=' (auto-banned)';
+    else if(result.warn_count>=3 && expiresAt && new Date(expiresAt)>new Date())extra=' (auto-muted 1h)';
+    payload.text=`⚠️ **Warning ${result.warn_count}/5** to @${user}: ${reason}${extra}`;
+    await insertMsg(payload);
+  }else if(action==='mute'){
+    payload.text=`🔇 @${user} muted ${duration}m: ${reason}`;
+    await insertMsg(payload);
+  }else if(action==='ban'){
+    payload.text=`🚫 @${user} banned: ${reason}`;
+    await insertMsg(payload);
+  }else if(action==='promote'){
+    showToast('✅ Promoted to mod');
+  }else if(action==='demote'){
+    showToast('✅ Demoted');
+  }else if(action==='unmute'){
+    showToast('✅ Unmuted');
+  }else if(action==='unban'){
+    showToast('✅ Unbanned');
   }
 }
 
@@ -2298,11 +2341,11 @@ async function showProfilePopup(userId,anchorEl){
   document.getElementById('pp-name').textContent=p.username||'Unknown';
   document.getElementById('pp-tag').textContent=p.tag?`[${p.tag}]`:'';
   const re=document.getElementById('pp-role'); re.textContent=p.role||'user'; re.style.background=bc[p.role||'user']||'#3b82f6';
-  document.getElementById('pp-email').textContent=p.email||'';
+  document.getElementById('pp-email').textContent='';
   const chatP=await loadChatProfile(userId);
   renderProfileExtras(userId,p,chatP,popup);
   const dmBtn=document.getElementById('pp-dm-btn'); dmBtn.style.display=userId===currentUserId?'none':'block';
-  dmBtn.onclick=async()=>{popup.classList.add('hidden');if(p.username||p.email)await openDMWithProfile({id:userId,username:p.username||p.email});};
+  dmBtn.onclick=async()=>{popup.classList.add('hidden');if(p.username)await openDMWithProfile({id:userId,username:p.username});};
   await renderProfileActions(userId,p,popup,dmBtn);
   const rect=anchorEl.getBoundingClientRect();
   popup.style.top=Math.min(rect.bottom+6,window.innerHeight-380)+'px';
@@ -2317,14 +2360,9 @@ document.addEventListener('click',e=>{if(!document.getElementById('profile-popup
 async function findDMTargets(query){
   const q=query.trim().replace(/^@/,'');
   if(!q) return [];
-  const cols='id,username,email,is_bot,account_deleted';
-  if(q.includes('@')){
-    const{data}=await sb.from('profiles').select(cols).ilike('email',q.replace(/[%_\\]/g,m=>'\\'+m)).limit(5);
-    if(data?.length) return data;
-  }
-  const esc_=q.replace(/[%_\\]/g,m=>'\\'+m);
-  const{data}=await sb.from('profiles').select(cols).ilike('username',esc_).limit(8);
-  return (data||[]).filter(p=>!p.account_deleted);
+  const{data,error}=await sb.rpc('search_public_profiles',{p_query:q,p_limit:8});
+  if(error){console.warn('[chat] profile search failed:',error.message);return[];}
+  return (data||[]).map(p=>({...p,email:null,account_deleted:false}));
 }
 function maskEmail(e){
   if(!e||!e.includes('@')) return '';
@@ -2338,7 +2376,7 @@ function showDMPicker(matches){
   box.innerHTML='';
   matches.forEach(m=>{
     const b=document.createElement('button');b.type='button';b.className='dc-btn-sec';b.style.cssText='text-align:left;padding:8px 10px;';
-    b.textContent=m.username+(m.is_bot?' (bot)':'')+(maskEmail(m.email)?'  '+maskEmail(m.email):'');
+    b.textContent=m.username+(m.is_bot?' (bot)':'');
     b.onclick=()=>openDMWithProfile(m);
     box.appendChild(b);
   });
@@ -2602,11 +2640,9 @@ function renderDMChips(){
   document.getElementById('dm-group-name-field').style.display=pendingDMRecipients.length>1?'':'none';
 }
 async function resolveUserByEmailOrUsername(q){
-  const{data:byEmail}=await sb.from('profiles').select('id,username,email').ilike('email',q).maybeSingle();
-  if(byEmail) return byEmail;
-  const un=q.replace(/^@/,'');
-  const{data:byUser}=await sb.from('profiles').select('id,username,email').ilike('username',un).maybeSingle();
-  return byUser||null;
+  const{data,error}=await sb.rpc('search_public_profiles',{p_query:q.trim().replace(/^@/,''),p_limit:1});
+  if(error){console.warn('[chat] recipient lookup failed:',error.message);return null;}
+  return data?.[0]||null;
 }
 async function addDMRecipient(){
   const input=document.getElementById('dm-target'); const q=input.value.trim(); if(!q) return;
@@ -3115,22 +3151,7 @@ function localDateValue(){
     }
 
     const savedDob=profile.birthdate || profile.date_of_birth;
-    if(savedDob){
-      const savedAge=chatAgeFromDate(savedDob);
-      if(savedAge!==null && savedAge>=13){
-        const {error:saveError}=await sb.from('profiles').update({
-          birthdate:savedDob,
-          date_of_birth:savedDob,
-          age_verified:true
-        }).eq('id',window.currentUserId);
-        if(!saveError){
-          window.currentProfile={...window.currentProfile,age_verified:true,birthdate:savedDob,date_of_birth:savedDob};
-          try{localStorage.setItem('360_age_ok_'+window.currentUserId,'1');}catch(e){}
-          finishGate();
-          return;
-        }
-      }
-    }
+    if(savedDob && dobInput) dobInput.value=savedDob;
 
     showGate();
 
@@ -3168,11 +3189,12 @@ function localDateValue(){
           return;
         }
 
-        const {error:saveError}=await sb.from('profiles').update({
-          birthdate:dob,
-          date_of_birth:dob,
-          age_verified:true
-        }).eq('id',window.currentUserId);
+        const {error:saveError}=await sb.rpc('verify_my_age',{
+          p_birthdate:dob,
+          p_year_answer:a1,
+          p_age_answer:a2,
+          p_month_answer:a3
+        });
         if(saveError){
           window.showToast?.('Could not save your age verification. Please try again.');
           console.error('[age-verification] save failed:',saveError.message);
@@ -3230,12 +3252,8 @@ window.grantAgeException = async function(userId, reason) {
   if (!window.currentProfile || !['admin','mod'].includes(window.currentProfile.role)) {
     window.showToast?.('❌ Admins only'); return;
   }
-  await sb.from('profiles').update({
-    age_exception: true,
-    age_exception_reason: reason,
-    age_exception_granted_by: window.currentUserId,
-    age_exception_granted_at: new Date().toISOString()
-  }).eq('id', userId);
+  const {error}=await sb.rpc('grant_age_exception',{p_target_user_id:userId,p_reason:reason});
+  if(error){window.showToast?.(error.message||'Could not grant age exception');return;}
   window.showToast?.('✅ Age exception granted');
 };
 
