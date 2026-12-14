@@ -76,7 +76,7 @@ Unlike many modern browsers and search platforms, 360 is designed to give users 
 
 - 🎨 **[Themes](https://360-search.com/settings?tab=preference)** — 6 color themes, dark mode, and custom cursor styles | <em>Personalize 360 to match your style.</em>
 
-- 🖥️ **[Desktop App](https://github.com/360DigitalCo/360/releases)** — Native app for Windows and Linux | <em>Enjoy the full 360 experience outside your browser.</em>
+- 🖥️ **[Desktop App](https://github.com/360DigitalCo/360-Beta/releases)** — Lightweight Tauri app that opens 360 in the platform's native webview.
 
 ---
 
@@ -103,34 +103,17 @@ Explore 360 and work efficiently in the 360Suite!
 
 ### Web
 
-Just visit https://360-search.com; there's no install needed.
+Visit https://360-search.com.
 
-### Windows
+### Desktop
 
-1. Download `360-windows.v360.zip` from [Releases](https://github.com/360DigitalCo/360/releases).
-2. Double-click and it installs silently.
-3. 360 launches automatically when finished.
+The desktop app uses Tauri 2 and loads https://360-search.com directly in a native system webview. It does not bundle a copy of the website, run a local server, inspect running processes, or change system proxy settings.
 
-### Linux (Ubuntu/Debian/Zorin/Mint/Pop!_OS)
-
-1. Download `360-linux.v360.zip` from Releases.
-
-```bash
-sudo apt update
-sudo dpkg -i 360-desktop_3.0.0_amd64.deb
-```
-
-Or install GDebi:
-
-```bash
-sudo apt install gdebi -y
-```
-### Updated `Linux` and `macOS` installation guide coming soon!
-
+Windows, macOS, and Linux builds are produced by the repository's GitHub Actions workflows. Download the installer for your platform from [360-Beta Releases](https://github.com/360DigitalCo/360-Beta/releases).
 
 ### Android
 
-Coming soon via the Samsung Galaxy Store.
+See the [360ForAndroid repository](https://github.com/360DigitalCo/360ForAndroid).
 
 ---
 
