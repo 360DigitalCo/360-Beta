@@ -741,16 +741,25 @@ function captchaReset(sel){
       const msg = document.getElementById('siMsg');
       if(!loginVal||!passVal){ setMsg(msg,'Email/username and password are required.','err'); return; }
       btn.disabled=true; btn.textContent='Signing in…'; setMsg(msg,'','');
-      let emailToUse = loginVal;
-      if(!loginVal.includes('@')){
-        const { data: prof } = await sb.from('profiles').select('email').eq('username',loginVal).maybeSingle();
-        if(!prof?.email){ setMsg(msg,'No account found with that username.','err'); btn.disabled=false; btn.textContent='Sign In'; return; }
-        emailToUse = prof.email;
-      }
       const cap = captchaToken('#tsSignIn');
       if(cap===null){ setMsg(msg,'Complete the verification check first.','err'); btn.disabled=false; btn.textContent='Sign In'; return; }
-      const { error } = await sb.auth.signInWithPassword({ email:emailToUse, password:passVal, options:{ captchaToken:cap } });
-      if(error){ captchaReset('#tsSignIn'); setMsg(msg,error.message,'err'); btn.disabled=false; btn.textContent='Sign In'; return; }
+      let error = null;
+      if(loginVal.includes('@')){
+        ({error}=await sb.auth.signInWithPassword({email:loginVal,password:passVal,options:{captchaToken:cap}}));
+      }else{
+        const res=await fetch('https://wiswfpfsjiowtrdyqpxy.supabase.co/functions/v1/username-login',{
+          method:'POST',
+          headers:{'Content-Type':'application/json',apikey:sb.supabaseKey},
+          body:JSON.stringify({username:loginVal,password:passVal,captchaToken:cap})
+        });
+        const out=await res.json().catch(()=>({}));
+        if(!res.ok||!out.session) error=new Error(out.error||'Invalid username or password.');
+        else{
+          const saved=await sb.auth.setSession({access_token:out.session.access_token,refresh_token:out.session.refresh_token});
+          error=saved.error||null;
+        }
+      }
+      if(error){ captchaReset('#tsSignIn'); setMsg(msg,error.message||'Invalid username or password.','err'); btn.disabled=false; btn.textContent='Sign In'; return; }
 
       // If this account has 2FA enabled, the session is only aal1 so far —
       // prompt for the authenticator code before letting them in.
