@@ -34,6 +34,13 @@
     ],
     "category": "Network",
     "shortDescription": "360",
-    "longDescription": "The 360 website in a lightweight desktop webview."
+    "longDescription": "The 360 website in a lightweight desktop webview.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
   }
 }
