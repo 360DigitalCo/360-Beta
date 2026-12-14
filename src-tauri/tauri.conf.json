@@ -32,7 +32,7 @@
       "deb",
       "appimage"
     ],
-    "category": "Network",
+    "category": "Utility",
     "shortDescription": "360",
     "longDescription": "The 360 website in a lightweight desktop webview.",
     "icon": [
