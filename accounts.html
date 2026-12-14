@@ -574,20 +574,26 @@
       const msg = document.getElementById("siMsg");
       if (!loginVal || !passVal) { setMsg(msg,"Username/email and password are required.","err"); return; }
       btn.disabled = true; btn.textContent = "Signing in…"; setMsg(msg,"","");
-      let emailToUse = loginVal;
-      if (!loginVal.includes("@")) {
-        const { data: profile } = await sb.from("profiles").select("email").eq("username", loginVal).single();
-        if (!profile?.email) {
-          setMsg(msg,"No account found with that username.","err");
-          btn.disabled=false; btn.textContent="Sign In"; return;
+      let error = null;
+      if(loginVal.includes("@")){
+        ({error}=await sb.auth.signInWithPassword({email:loginVal,password:passVal}));
+      }else{
+        const res=await fetch("https://wiswfpfsjiowtrdyqpxy.supabase.co/functions/v1/username-login",{
+          method:"POST",
+          headers:{"Content-Type":"application/json",apikey:sb.supabaseKey},
+          body:JSON.stringify({username:loginVal,password:passVal})
+        });
+        const out=await res.json().catch(()=>({}));
+        if(!res.ok||!out.session) error=new Error(out.error||"Invalid username or password.");
+        else{
+          const saved=await sb.auth.setSession({access_token:out.session.access_token,refresh_token:out.session.refresh_token});
+          error=saved.error||null;
         }
-        emailToUse = profile.email;
       }
-      const { error } = await sb.auth.signInWithPassword({ email: emailToUse, password: passVal });
-      if (error) {
-        setMsg(msg, error.message, "err");
+      if(error){
+        setMsg(msg,error.message||"Invalid username or password.","err");
         btn.disabled=false; btn.textContent="Sign In";
-      } else {
+      }else{
         setMsg(msg,"Signed in! Redirecting…","ok");
         setTimeout(() => location.href="/", 800);
       }
@@ -817,8 +823,8 @@
         if (!/^[a-zA-Z0-9_]{3,32}$/.test(v)) { setHint(userHint,"3–32 characters, letters/numbers/underscores only.","err"); suUser.classList.add("invalid"); return; }
         setHint(userHint,"Checking…","");
         usernameTimer = setTimeout(async () => {
-          const { data } = await sb.from("profiles").select("id").eq("username",v).maybeSingle();
-          if (data) { setHint(userHint,"Username already taken.","err"); suUser.classList.add("invalid"); }
+          const { data, error } = await sb.rpc("username_available",{p_username:v});
+          if (error || data !== true) { setHint(userHint,"Username already taken.","err"); suUser.classList.add("invalid"); }
           else { setHint(userHint,'<span data-octicon="check-circle"></span> Username available',"ok"); suUser.classList.remove("invalid"); usernameOk=true; }
         }, 500);
       });
@@ -865,8 +871,6 @@
       if (age > 120) { setMsg(msg,"Please enter a valid date of birth.","err"); return; }
       if (age < 13) { SignupGuard.lock(); setMsg(msg,"You must be 13 or older to create an account.","err"); return; }
       if (verifiedBirthdate !== birthdate || !ageVerification) { showSignupAgeQuiz(birthdate); return; }
-      const { data: existing } = await sb.from("profiles").select("id").eq("username",username).maybeSingle();
-      if (existing) { setMsg(msg,"That username is already taken.","err"); return; }
       btn.disabled=true; btn.textContent="Creating account…"; setMsg(msg,"","");
       const { data: signUpData, error: signUpErr } = await SignupGuard.signUp(sb, {
         email,
