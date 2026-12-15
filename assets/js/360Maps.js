@@ -1,3 +1,17 @@
+/* 360 Zero-G (experimental): auto-load its CSS + JS on the Maps page. Stays OFF unless enabled in Settings. */
+(function load360ZeroG() {
+  if (!document.querySelector('link[href*="360ZeroG.css"]')) {
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = "/assets/css/360ZeroG.css";
+    document.head.appendChild(l);
+  }
+  if (!document.querySelector('script[src*="360ZeroG.js"]')) {
+    const s = document.createElement("script");
+    s.src = "/assets/js/360ZeroG.js";
+    document.head.appendChild(s);
+  }
+})();
 /* Load animated interface icons from UseAnimations. */
 (function loadUseAnimations360() {
   if (window.__useAnimations360Loader) return;

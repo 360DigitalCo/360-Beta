@@ -207,7 +207,13 @@ void main(){
     }
     /* intentionally static */
   }
-  const rgba = (c) => { const m = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,/\s]+([\d.]+))?/.exec(c); return m ? (m[4] === undefined ? 1 : +m[4]) : 0; };
+  const rgba = (c) => {
+    let m = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,/\s]+([\d.]+))?/.exec(c);
+    if (m) return m[4] === undefined ? 1 : +m[4];
+    m = /color\(\s*[\w-]+\s+[\d.\-]+\s+[\d.\-]+\s+[\d.\-]+(?:\s*\/\s*([\d.]+%?))?/.exec(c);   /* color-mix() results etc. */
+    if (m) return m[1] === undefined ? 1 : (m[1].slice(-1) === "%" ? parseFloat(m[1]) / 100 : +m[1]);
+    return 0;
+  };
   function autoGlass() {
     const vw = innerWidth, vh = innerHeight;
     const els = document.querySelectorAll("div,section,aside,header,nav,main,article,form,dialog,footer,ul,details");
@@ -215,13 +221,18 @@ void main(){
     for (let i = 0; i < lim; i++) {
       const el = els[i];
       if (seen.has(el) || el.closest("#zg-space,#zg-lens-svg")) continue;
-      seen.add(el);
-      if (el.matches(SEL) || el.matches(".leaflet-container,.leaflet-pane")) continue;
-      if (el.querySelector(":scope > canvas, :scope > video, :scope > iframe")) continue;
+      if (el.matches(SEL) || el.matches(".leaflet-container,.leaflet-pane")) { seen.add(el); continue; }
+      if (el.querySelector(":scope > canvas, :scope > video, :scope > iframe")) { seen.add(el); continue; }
       const cs = getComputedStyle(el);
-      if (cs.display === "none" || cs.backgroundImage !== "none" || rgba(cs.backgroundColor) < 0.45) continue;
+      if (cs.display === "none" || cs.visibility === "hidden") continue;         /* re-checked on the next scan */
+      const bi = cs.backgroundImage, grad = bi !== "none" && bi.indexOf("gradient") > -1 && bi.indexOf("url(") < 0;
+      if (bi !== "none" && !grad) continue;                          /* photos / url() backgrounds are left alone */
+      if (!grad && rgba(cs.backgroundColor) < 0.3) continue;
       const r = el.getBoundingClientRect();
-      if (r.width < 70 || r.height < 30) continue;
+      if (r.width === 0 || r.height === 0) continue;                    /* not laid out yet — try again later */
+      seen.add(el);
+      if (grad && r.width * r.height < 20000) continue;              /* gradient buttons/chips stay as they are */
+      if (r.width < 40 || r.height < 28 || r.width * r.height < 3500) continue;
       if (r.width >= vw * 0.96 && r.height >= vh * 0.88 && cs.position !== "fixed") { el.classList.add("zg-clear"); continue; }
       const nested = el.parentElement && el.parentElement.closest(".zg-auto," + SEL);
       el.classList.add(nested ? "zg-flatA" : "zg-auto");
@@ -253,13 +264,15 @@ void main(){
     if (EXCLUDED) v = false;
     on = v;
     document.body.classList.toggle(CLS, v);
+    document.documentElement.classList.toggle("zg-root", v);
     if (v) {
       syncTheme(); applySun(); buildSpace(); bgWatch();
       scan();
       if (!mo) {
         let t = 0;
-        mo = new MutationObserver(() => { clearTimeout(t); t = setTimeout(scan, 150); });
-        mo.observe(document.body, { childList: true, subtree: true });
+        mo = new MutationObserver(() => { if (!t) t = setTimeout(() => { t = 0; scan(); }, 600); });   /* throttled, never starved */
+        mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "hidden", "open"] });
+        [400, 1200, 3000, 6000].forEach((ms) => setTimeout(scan, ms));
       }
     } else {
       if (mo) { mo.disconnect(); mo = null; }

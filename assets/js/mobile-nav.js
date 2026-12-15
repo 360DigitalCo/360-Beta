@@ -1,3 +1,19 @@
+/* 360 Zero-G (experimental): auto-load its CSS + JS on every page that uses this file
+   (covers apps that don't load main.js). Stays OFF unless enabled in Settings. */
+(function load360ZeroG() {
+  if (!document.querySelector('link[href*="360ZeroG.css"]')) {
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = "/assets/css/360ZeroG.css";
+    document.head.appendChild(l);
+  }
+  if (!document.querySelector('script[src*="360ZeroG.js"]')) {
+    const s = document.createElement("script");
+    s.src = "/assets/js/360ZeroG.js";
+    document.head.appendChild(s);
+  }
+})();
+
 /* 360 — Mobile bottom nav injection
    Drop this script at the end of <body> on every page.
    Renders a bottom tab bar on ≤600px, marks the active tab
