@@ -30,6 +30,7 @@
       "app",
       "dmg",
       "deb",
+      "rpm",
       "appimage"
     ],
     "category": "Utility",
