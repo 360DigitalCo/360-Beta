@@ -504,9 +504,13 @@
           const candidateLeaf = candidateParts[candidateParts.length - 1] || "";
           const candidateParent = candidateParts.slice(0, -1).join("/");
           const sameParent = candidateParent === parent;
-          const comparable = sameParent || parts.length === 1;
-          const score = comparable ? distance(leaf, candidateLeaf) : 99;
-          const threshold = sameParent ? (leaf.length <= 6 ? 1 : 2) : 2;
+          const sameDepth = candidateParts.length === parts.length;
+          const comparable = sameParent || parts.length === 1 || sameDepth;
+          const score = !comparable ? 99
+            : sameParent || parts.length === 1
+              ? distance(leaf, candidateLeaf)
+              : distance(attempted, normalized);
+          const threshold = sameParent ? (leaf.length <= 6 ? 1 : 2) : parts.length === 1 ? 2 : 1;
           return { route, score, threshold };
         })
         .filter(item => item.score <= item.threshold)
