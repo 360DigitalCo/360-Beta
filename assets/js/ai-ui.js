@@ -312,12 +312,12 @@
   });
   $("ai-profile-auth-action")?.addEventListener("click", async () => {
     menuOpen(false);
-    if (!client) { location.href = "/signin?from=%2Fai%2F"; return; }
+    if (!client) { location.href = "/signin?from=" + encodeURIComponent(location.pathname + location.search + location.hash); return; }
     try {
       const { data } = await client.auth.getSession();
       if (data?.session) { await client.auth.signOut(); await updateProfile(null); }
-      else location.href = "/signin?from=%2Fai%2F";
-    } catch (_) { location.href = "/signin?from=%2Fai%2F"; }
+      else location.href = "/signin?from=" + encodeURIComponent(location.pathname + location.search + location.hash);
+    } catch (_) { location.href = "/signin?from=" + encodeURIComponent(location.pathname + location.search + location.hash); }
   });
   $("model-picker-btn")?.addEventListener("click", () => setTimeout(modelLabel, 100));
 

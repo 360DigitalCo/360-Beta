@@ -149,6 +149,7 @@
       transition: background .2s, transform .2s, color .2s;
       opacity: 0;
       transform: translateY(8px);
+      text-decoration: none;
       animation: fadeUp .45s cubic-bezier(.22,.68,0,1.1) forwards;
     }
     .nav-suggest-btn:hover {
@@ -187,7 +188,7 @@
     </div>
     <div class="msg">Page not found</div>
     <p class="sub">Looks like this page doesn't exist — or maybe it moved.<br>Head back to 360 and keep searching.</p>
-    <div class="nav-suggest" id="nav-suggest"></div>
+    <div class="nav-suggest" id="nav-suggest" role="status" aria-live="polite"></div>
     <a class="home-btn" href="/">← Back to 360</a>
   </div>
 
@@ -196,6 +197,7 @@
   <script src="/assets/js/wide.js"></script>
   <script src="/assets/js/gallium.js"></script>
   <script src="/assets/js/cursor.js"></script>
+  <script src="/assets/js/404-routes.js"></script>
   <script>
     (() => {
       // Tiny 404 easter eggs: intentionally different on each visit.
@@ -437,47 +439,97 @@
       const bubble = document.getElementById("error-nicknack");
       if (bubble) bubble.textContent = choices[Math.floor(Math.random() * choices.length)];
 
-      // Ask the existing AI-backed navigate-suggest edge function whether the
-      // broken path looks like a typo/shorthand for a real 360 destination.
-      const NAV_SUGGEST_URL = "https://wiswfpfsjiowtrdyqpxy.supabase.co/functions/v1/navigate-suggest-groq";
+      // Match against real public pages in the current 360 route index.
+      // This avoids the old, incomplete server-side suggestion list.
       const container = document.getElementById("nav-suggest");
-      if (!container) return;
-
+      const routeIndex = Array.isArray(window.SIXTY360_ROUTE_INDEX)
+        ? window.SIXTY360_ROUTE_INDEX
+        : [];
       const attemptedPath = location.pathname || "/";
-      if (attemptedPath === "/" || attemptedPath === "") return;
 
-      fetch(NAV_SUGGEST_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: attemptedPath }),
-      })
-        .then(res => res.json())
-        .then(data => {
-          if (!data || !data.match) return;
+      if (!container || attemptedPath === "/") return;
 
-          const btn = document.createElement("button");
-          btn.className = "nav-suggest-btn";
-          btn.type = "button";
-          btn.innerHTML = `
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
-            <span>Do you mean ${data.label ? escapeNavHtml(data.label) : data.match}? Navigate to it now!</span>
-          `;
-          btn.addEventListener("click", () => {
-            window.location.href = data.match;
-          });
-
-          container.innerHTML = "";
-          container.appendChild(btn);
-        })
-        .catch(() => {});
-
-      function escapeNavHtml(s) {
-        return String(s || "")
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
+      function normalizeRoute(value) {
+        let decoded = String(value || "/");
+        try { decoded = decodeURIComponent(decoded); } catch (_) {}
+        decoded = decoded.replace(/\/{2,}/g, "/").replace(/\/+$/, "") || "/";
+        decoded = decoded.replace(/\.html?$/i, "") || "/";
+        return decoded.toLowerCase();
       }
+
+      function distance(a, b) {
+        if (Math.abs(a.length - b.length) > 3) return 99;
+        const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+        for (let i = 1; i <= a.length; i++) {
+          let previous = row[0];
+          row[0] = i;
+          for (let j = 1; j <= b.length; j++) {
+            const old = row[j];
+            row[j] = Math.min(
+              row[j] + 1,
+              row[j - 1] + 1,
+              previous + (a[i - 1] === b[j - 1] ? 0 : 1)
+            );
+            previous = old;
+          }
+        }
+        return row[b.length];
+      }
+
+      const attempted = normalizeRoute(attemptedPath);
+      const exact = routeIndex.find(route => normalizeRoute(route.path) === attempted);
+
+      function routeUrl(path) {
+        return path + location.search + location.hash;
+      }
+
+      if (exact) {
+        const destination = exact.redirect || exact.path;
+        if (destination !== attemptedPath) {
+          window.location.replace(routeUrl(destination));
+        }
+        return;
+      }
+
+      const parts = attempted.split("/").filter(Boolean);
+      const leaf = parts[parts.length - 1] || "";
+      const parent = parts.slice(0, -1).join("/");
+      if (leaf.length < 3) return;
+
+      const candidates = routeIndex
+        .filter(route => !route.redirect)
+        .map(route => {
+          const normalized = normalizeRoute(route.path);
+          const candidateParts = normalized.split("/").filter(Boolean);
+          const candidateLeaf = candidateParts[candidateParts.length - 1] || "";
+          const candidateParent = candidateParts.slice(0, -1).join("/");
+          const sameParent = candidateParent === parent;
+          const sameDepth = candidateParts.length === parts.length;
+          const comparable = sameParent || parts.length === 1 || sameDepth;
+          const score = !comparable ? 99
+            : sameParent || parts.length === 1
+              ? distance(leaf, candidateLeaf)
+              : distance(attempted, normalized);
+          const threshold = sameParent ? (leaf.length <= 6 ? 1 : 2) : parts.length === 1 ? 2 : 1;
+          return { route, score, threshold };
+        })
+        .filter(item => item.score <= item.threshold)
+        .sort((a, b) => a.score - b.score || a.route.path.length - b.route.path.length);
+
+      const best = candidates[0];
+      const next = candidates[1];
+      if (!best || (next && next.score === best.score)) return;
+
+      const link = document.createElement("a");
+      link.className = "nav-suggest-btn";
+      link.href = routeUrl(best.route.path);
+      link.setAttribute("aria-label", "Go to " + best.route.label);
+      link.innerHTML = `
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+        <span></span>
+      `;
+      link.querySelector("span").textContent = "Did you mean " + best.route.label + "?";
+      container.replaceChildren(link);
     })();
   </script>
 <script src="/assets/js/mobile-nav.js" defer></script>

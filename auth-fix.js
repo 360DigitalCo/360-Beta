@@ -17,15 +17,17 @@
 
 (function patchAuth() {
   function fromParam() {
-    return encodeURIComponent(window.location.pathname + window.location.search);
+    return encodeURIComponent(window.location.pathname + window.location.search + window.location.hash);
   }
 
   // Persist current page as redirect target for after sign-in.
   // Skip auth pages themselves so we don't create a redirect loop.
-  const thisPage = window.location.pathname + window.location.search;
-  const authPages = ['/signin', '/signup', '/account', '/oauth/'];
-  if (!authPages.some(p => thisPage.startsWith(p))) {
-    sessionStorage.setItem('360_auth_redirect', thisPage);
+  const thisPage = window.location.pathname + window.location.search + window.location.hash;
+  const authPath = window.location.pathname.toLowerCase().replace(/\/+$/, '');
+  const authPages = ['/signin', '/signup', '/account', '/accounts', '/resetpassword', '/auth'];
+  const isAuthPage = authPages.some(p => authPath === p || authPath === p + '.html');
+  if (!isAuthPage && !document.getElementById('nav-suggest')) {
+    try { sessionStorage.setItem('360_auth_redirect', thisPage); } catch (_) {}
   }
 
   // Override the global openAuth used by sendMessage, chat, etc.

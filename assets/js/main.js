@@ -516,8 +516,14 @@ if (document.readyState === "loading") {
 /* ======================================================================================================================= */
 /* ======================================================================================================================= */
 
-//Get's the current page's URL (Not including domain)
+// Preserve the full current URL for sign-in/sign-up return navigation.
 let currentUrl = window.location.pathname + window.location.search + window.location.hash;
+const currentPath = window.location.pathname.toLowerCase().replace(/\/+$/, "") || "/";
+const isAuthPage = /^\/(signin|signup|account|accounts|resetpassword|auth)(\.html)?$/.test(currentPath);
+const isErrorPage = !!document.getElementById("nav-suggest");
+if (!isAuthPage && !isErrorPage) {
+  try { sessionStorage.setItem("360_auth_redirect", currentUrl); } catch (_) {}
+}
 
 const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);

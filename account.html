@@ -547,29 +547,18 @@ function captchaReset(sel){
 <script src="/assets/js/gallium.js"></script>
 <script src="/assets/js/cookie.js"></script>
 <script src="/assets/js/cursor.js"></script>
+<script src="/assets/js/auth-redirect.js"></script>
 <script>
     const sb = supabaseClient;
 
     const qs         = location.search.slice(1);
     const param      = qs.split('&')[0].toLowerCase();
-    const _fromParam = qs.match(/(?:^|&)from=([^&]*)/i);
-    const _storedRedirect = sessionStorage.getItem('360_auth_redirect') || '/';
-    const _redirectTo = _fromParam ? decodeURIComponent(_fromParam[1]) || _storedRedirect : _storedRedirect;;
+    const _redirectTo = window.AuthRedirect360.getReturnTo();
     const isLogout   = param === 'signout';
     const content    = document.getElementById('acContent');
 
-    // ── Persist redirect target so email-confirm links can still bounce back ──
-    // Written whenever the user arrives with a real ?from= destination.
-    // auth-fix.js (and our onAuthStateChange below) reads this.
-    if (_redirectTo && _redirectTo !== '/' && !isLogout) {
-      sessionStorage.setItem('360_auth_redirect', _redirectTo);
-    }
-
-    // Helper: get the best destination — URL param first, sessionStorage fallback
     function getBestRedirect() {
-      if (_redirectTo && _redirectTo !== '/') return _redirectTo;
-      const ss = sessionStorage.getItem('360_auth_redirect');
-      return (ss && !ss.includes('/account')) ? ss : '/';
+      return _redirectTo || '/';
     }
 
     const _signInBtn  = document.getElementById('signInBtn');
@@ -659,7 +648,7 @@ function captchaReset(sel){
     /* ─── OAuth ──────────────────────────────────── */
     async function oAuth(provider){
       // Preserve the existing return path for every OAuth provider.
-      const redirectUrl = location.origin+'/signin?from='+encodeURIComponent(_redirectTo);
+      const redirectUrl = new URL(window.AuthRedirect360.authUrl('/signin', _redirectTo), location.origin).href;
       const options = { redirectTo: redirectUrl };
       if(provider === 'google') options.scopes = 'profile email';
       if(provider === 'azure') options.scopes = 'email profile openid';
@@ -760,9 +749,10 @@ function captchaReset(sel){
         return;
       }
 
-      sessionStorage.removeItem('360_auth_redirect');
-      setMsg(msg,'Signed in! Redirecting…','ok');
-      setTimeout(()=>location.replace(getBestRedirect()), 600);
+      const destination = getBestRedirect();
+       window.AuthRedirect360.clear();
+       setMsg(msg,'Signed in! Redirecting…','ok');
+       setTimeout(()=>location.replace(destination), 600);
     }
 
     async function renderMfaChallenge(){
@@ -791,9 +781,10 @@ function captchaReset(sel){
         if(chErr){ setMsg(msg, chErr.message, 'err'); btn.disabled=false; btn.textContent='Verify'; return; }
         const { error: verErr } = await sb.auth.mfa.verify({ factorId: factor.id, challengeId: challenge.id, code });
         if(verErr){ setMsg(msg, verErr.message, 'err'); btn.disabled=false; btn.textContent='Verify'; return; }
-        sessionStorage.removeItem('360_auth_redirect');
-        setMsg(msg,'Verified! Redirecting…','ok');
-        setTimeout(()=>location.replace(getBestRedirect()), 500);
+        const destination = getBestRedirect();
+         window.AuthRedirect360.clear();
+         setMsg(msg,'Verified! Redirecting…','ok');
+         setTimeout(()=>location.replace(destination), 500);
       };
     }
 
@@ -1287,11 +1278,12 @@ function captchaReset(sel){
       const signUpCap = captchaToken('#tsSignUp');
       if(signUpCap===null){ setMsg(msg,'Complete the verification check first.','err'); btn.disabled=false; btn.textContent='Create 360ID'; return; }
       if(SignupGuard.locked()){ setMsg(msg,'You must be 13 or older to create a 360ID.','err'); btn.disabled=false; btn.textContent='Create 360ID'; return; }
-      const { data: signUpData, error: signUpErr } = await SignupGuard.signUp(sb, {
-        email, password, captchaToken: signUpCap,
-        data:{ username, first_name:SU.firstName, last_name:SU.lastName||null, birthdate:SU.birthdate,
-               avatar_style:'monogram', avatar_seed:SU.letter+'|'+SU.bg, pixabay_image_id:SU.pixabayImageId, age_verification:SU.ageVerification }
-      });
+      const emailRedirectTo = new URL(window.AuthRedirect360.authUrl('/signin', _redirectTo), location.origin).href;
+       const { data: signUpData, error: signUpErr } = await SignupGuard.signUp(sb, {
+         email, password, captchaToken: signUpCap, emailRedirectTo,
+         data:{ username, first_name:SU.firstName, last_name:SU.lastName||null, birthdate:SU.birthdate,
+                avatar_style:'monogram', avatar_seed:SU.letter+'|'+SU.bg, pixabay_image_id:SU.pixabayImageId, age_verification:SU.ageVerification }
+       });
       if(signUpErr){ captchaReset('#tsSignUp'); setMsg(msg,signUpErr.message,'err'); btn.disabled=false; btn.textContent='Create 360ID'; return; }
       const userId = signUpData?.user?.id;
       if(userId){
@@ -1305,11 +1297,12 @@ function captchaReset(sel){
         if(upsertErr) console.warn('Profile upsert failed (non-fatal):', upsertErr.message);
       }
       // If the session already exists (email confirmation disabled in project), redirect now
-      const immediateSession = await authReady;
-      if(immediateSession){
-        sessionStorage.removeItem('360_auth_redirect');
-        setMsg(msg,'Account created!'+(signUpData?.avatar_warning?' '+signUpData.avatar_warning:'')+' Redirecting…','ok');
-        setTimeout(()=>location.replace(getBestRedirect()), 800);
+      const { data: { session: immediateSession } } = await sb.auth.getSession();
+       if(immediateSession){
+         const destination = getBestRedirect();
+         window.AuthRedirect360.clear();
+         setMsg(msg,'Account created!'+(signUpData?.avatar_warning?' '+signUpData.avatar_warning:'')+' Redirecting…','ok');
+         setTimeout(()=>location.replace(destination), 800);
       } else {
         // Confirmation email sent — keep the redirect saved in sessionStorage so the
         // email-confirm link can bounce them back after they click it

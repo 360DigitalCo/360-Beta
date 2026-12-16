@@ -333,13 +333,12 @@
 <script src="/assets/js/gallium.js"></script>
 <script src="/assets/js/cookie.js"></script>
 <script src="/assets/js/cursor.js"></script>
+<script src="/assets/js/auth-redirect.js"></script>
 <script>
     const sb = supabaseClient;
 
-    // Parse redirect target
     const qs = location.search.slice(1);
-    const _fromParam = qs.match(/(?:^|&)from=([^&]*)/i);
-    const _redirectTo = _fromParam ? decodeURIComponent(_fromParam[1]) || "/" : "/";
+    const _redirectTo = window.AuthRedirect360.getReturnTo();
 
     // Set DOB max to today so future dates can't be picked
     const dobInput = document.getElementById("suDob");
@@ -358,7 +357,7 @@
     }
 
     // If already signed in, redirect away
-    authReady.then(session => { if (session) window.location.replace(_redirectTo); });
+    authReady.then(session => { if (session) window.AuthRedirect360.redirect(); });
 
     const suEmail   = document.getElementById("suEmail");
     const suUser    = document.getElementById("suUser");
@@ -477,7 +476,7 @@
     async function oAuth(provider) {
       const { error } = await sb.auth.signInWithOAuth({
         provider,
-        options: { redirectTo: window.location.origin + _redirectTo }
+        options: { redirectTo: new URL(window.AuthRedirect360.authUrl("/signin", _redirectTo), window.location.origin).href }
       });
       if (error) {
         const em=document.querySelector(".error,.auth-error,.msg-err,[id*=err],[id*=Err]");
@@ -509,8 +508,9 @@
 
       suBtn.disabled = true; suBtn.textContent = "Creating account…"; setMsg(suMsg, "", "");
 
+      const emailRedirectTo = new URL(window.AuthRedirect360.authUrl("/signin", _redirectTo), window.location.origin).href;
       const { data: signUpData, error: signUpErr } = await SignupGuard.signUp(sb, {
-        email, password,
+        email, password, emailRedirectTo,
         data: { username, birthdate: dobVal, age_verification: ageVerification, first_name: document.getElementById("suFirst")?.value?.trim() || "", last_name: document.getElementById("suLast")?.value?.trim() || null }
       });
       if (signUpErr) { setMsg(suMsg, signUpErr.message, "err"); suBtn.disabled = false; suBtn.textContent = "Create Account"; return; }
@@ -535,6 +535,13 @@
           }, { onConflict: "id" });
         }
 
+      const { data: { session: createdSession } } = await sb.auth.getSession();
+      if (createdSession) {
+        window.AuthRedirect360.clear();
+        setMsg(suMsg, "Account created! Redirecting…", "ok");
+        setTimeout(() => window.location.replace(_redirectTo), 800);
+        return;
+      }
       setMsg(suMsg, 'Account created! Check your email to confirm, then <a href="/signin" style="color:var(--a)">sign in</a>.', "ok");
       suBtn.textContent = "Check your email";
     }
