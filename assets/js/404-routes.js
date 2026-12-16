@@ -42,10 +42,6 @@ window.SIXTY360_ROUTE_INDEX = [
         "label": "AI"
     },
     {
-        "path": "/ai_fetch",
-        "label": "AI fetch"
-    },
-    {
         "path": "/Anchor",
         "label": "Anchor"
     },
@@ -152,10 +148,6 @@ window.SIXTY360_ROUTE_INDEX = [
     {
         "path": "/Current",
         "label": "Current"
-    },
-    {
-        "path": "/Dan",
-        "label": "Dan"
     },
     {
         "path": "/discover",
@@ -426,20 +418,12 @@ window.SIXTY360_ROUTE_INDEX = [
         "label": "invite"
     },
     {
-        "path": "/Jayden",
-        "label": "Jayden"
-    },
-    {
         "path": "/library",
         "label": "library"
     },
     {
         "path": "/minesweeper",
         "label": "minesweeper"
-    },
-    {
-        "path": "/Mingze",
-        "label": "Mingze"
     },
     {
         "path": "/new-tab",
@@ -560,10 +544,6 @@ window.SIXTY360_ROUTE_INDEX = [
     {
         "path": "/WebCell",
         "label": "Web Cell"
-    },
-    {
-        "path": "/Zaki",
-        "label": "Zaki"
     },
     {
         "path": "/apps/360Do",
