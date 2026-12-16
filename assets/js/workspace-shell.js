@@ -53,7 +53,7 @@
   document.addEventListener("keydown", e => { if (e.key === "Escape") setMenu(false); });
   authAction?.addEventListener("click", async () => {
     setMenu(false);
-    const from = encodeURIComponent(location.pathname + location.search);
+    const from = encodeURIComponent(location.pathname + location.search + location.hash);
     if (!client) { location.href = `/signin?from=${from}`; return; }
     try {
       const { data, error } = await client.auth.getSession();
