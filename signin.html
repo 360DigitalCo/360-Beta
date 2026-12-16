@@ -255,18 +255,14 @@
 <script src="/assets/js/gallium.js"></script>
 <script src="/assets/js/cookie.js"></script>
 <script src="/assets/js/cursor.js"></script>
+<script src="/assets/js/auth-redirect.js"></script>
 <script>
     const sb = supabaseClient;
 
-    // Parse redirect target
-    const qs = location.search.slice(1);
-    const _fromParam = qs.match(/(?:^|&)from=([^&]*)/i);
-    // Fall back to sessionStorage so pages that call openAuth() without a ?from= still work
-    const _storedRedirect = sessionStorage.getItem('360_auth_redirect') || '/';
-    const _redirectTo = _fromParam ? decodeURIComponent(_fromParam[1]) || _storedRedirect : _storedRedirect;
+    const _redirectTo = window.AuthRedirect360.getReturnTo();
 
-    // If already signed in, redirect away
-    authReady.then(session => { if (session) window.location.replace(_redirectTo); });
+    // If already signed in, return to the original page.
+    authReady.then(session => { if (session) window.AuthRedirect360.redirect(); });
 
     const siLogin = document.getElementById("siLogin");
     const siPass  = document.getElementById("siPass");
@@ -283,7 +279,7 @@
     async function oAuth(provider) {
       const { error } = await sb.auth.signInWithOAuth({
         provider,
-        options: { redirectTo: window.location.origin + _redirectTo }
+        options: { redirectTo: new URL(window.AuthRedirect360.authUrl("/signin", _redirectTo), window.location.origin).href }
       });
       if (error) { const em=document.querySelector(".error,.auth-error,.msg-err,[id*=err],[id*=Err]");if(em)em.textContent="OAuth error: "+error.message;else console.error("OAuth error:",error.message); }
     }
@@ -310,7 +306,7 @@
         siBtn.disabled = false; siBtn.textContent = "Sign In";
       } else {
         setMsg(siMsg, "Signed in! Redirecting…", "ok");
-        setTimeout(() => window.location.replace(_redirectTo), 600);
+        setTimeout(() => window.AuthRedirect360.redirect(), 600);
       }
     }
 
