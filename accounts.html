@@ -1009,7 +1009,7 @@
     ════════════════ */
     async function oAuth(provider) {
       const options = {
-        redirectTo: window.location.origin + "/accounts.html?signin"
+        redirectTo: new URL(window.AuthRedirect360.authUrl("/signin", _redirectTo), window.location.origin).href
       };
       if(provider === "azure") options.scopes = "email profile openid";
 
