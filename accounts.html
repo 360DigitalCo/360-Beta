@@ -376,11 +376,13 @@
 <script src="/assets/js/gallium.js"></script>
 <script src="/assets/js/cookie.js"></script>
 <script src="/assets/js/cursor.js"></script>
+<script src="/assets/js/auth-redirect.js"></script>
 <script>
     const sb = supabaseClient;
 
     const qs       = location.search.slice(1);
     const param    = qs.split("&")[0].toLowerCase();
+    const _redirectTo = window.AuthRedirect360.getReturnTo();
     const isLogout = param === "login" && qs.includes("from=logout");
     const content  = document.getElementById("acContent");
 
@@ -589,7 +591,11 @@
         btn.disabled=false; btn.textContent="Sign In";
       } else {
         setMsg(msg,"Signed in! Redirecting…","ok");
-        setTimeout(() => location.href="/", 800);
+        const destination = _redirectTo || "/";
+        setTimeout(() => {
+          window.AuthRedirect360.clear();
+          location.replace(destination);
+        }, 800);
       }
     }
 
@@ -868,9 +874,11 @@
       const { data: existing } = await sb.from("profiles").select("id").eq("username",username).maybeSingle();
       if (existing) { setMsg(msg,"That username is already taken.","err"); return; }
       btn.disabled=true; btn.textContent="Creating account…"; setMsg(msg,"","");
+      const emailRedirectTo = new URL(window.AuthRedirect360.authUrl("/signin", _redirectTo), location.origin).href;
       const { data: signUpData, error: signUpErr } = await SignupGuard.signUp(sb, {
         email,
         password,
+        emailRedirectTo,
         data: { username, birthdate, age_verification: ageVerification, pixabay_image_id: pixabayImageId }
       });
       if (signUpErr) { setMsg(msg,signUpErr.message,"err"); btn.disabled=false; btn.textContent="Create Account"; return; }
@@ -882,6 +890,13 @@
           avatar_seed: null
         }).eq("id",userId);
         if (avatarError) console.warn("Pixabay avatar profile update:",avatarError.message);
+      }
+      const { data: { session: createdSession } } = await sb.auth.getSession();
+      if (createdSession) {
+        window.AuthRedirect360.clear();
+        setMsg(msg,"Account created! Redirecting…","ok");
+        setTimeout(() => location.replace(_redirectTo), 800);
+        return;
       }
       const warning = signUpData?.avatar_warning ? " " + signUpData.avatar_warning : "";
       setMsg(msg,"Account created! Check your email to confirm, then sign in."+warning,"ok");
