@@ -18,7 +18,9 @@
         if(typeof value !== "string") return null;
         const raw = value.trim();
         if(!raw || raw.length > 2048 || /[\\\u0000-\u001f]/.test(raw)) return null;
-        if(!raw.startsWith("/") || raw.startsWith("//")) return null;
+        const isPath = raw.startsWith("/") && !raw.startsWith("//");
+        const isAbsoluteHttp = /^https?:\/\//i.test(raw);
+        if(!isPath && !isAbsoluteHttp) return null;
 
         let url;
         try{
