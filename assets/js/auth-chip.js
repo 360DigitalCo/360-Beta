@@ -8,7 +8,7 @@
 
   /* Redirect helper used by openAuth() and the Sign In / Sign Up buttons */
   function fromParam() {
-    return encodeURIComponent(window.location.pathname + window.location.search);
+    return encodeURIComponent(window.location.pathname + window.location.search + window.location.hash);
   }
 
   window.openAuth = function (mode) {
