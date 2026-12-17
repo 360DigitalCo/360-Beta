@@ -36,12 +36,20 @@
       desc: 'Search official Microsoft and Azure documentation.' },
     { id: 'cfdocs', name: 'Cloudflare Docs', cat: 'Developer', icon: 'cloud', url: 'https://docs.mcp.cloudflare.com/mcp', auth: 'none',
       desc: 'Search the Cloudflare developer documentation.' },
+    { id: 'cloudflare', name: 'Cloudflare', cat: 'Developer', icon: 'cloud', url: 'https://mcp.cloudflare.com/mcp', auth: 'oauth',
+      desc: 'Work with Cloudflare account resources through the official remote MCP server.' },
+    { id: 'gitlab', name: 'GitLab', cat: 'Developer', icon: 'code', url: 'https://gitlab.com/api/v4/mcp', auth: 'oauth',
+      desc: 'Projects, merge requests, issues, pipelines and repository tools.' },
     { id: 'vercel', name: 'Vercel', cat: 'Developer', icon: 'cloud', url: 'https://mcp.vercel.com', auth: 'oauth',
       desc: 'Projects, deployments and logs.' },
     { id: 'neon', name: 'Neon', cat: 'Data', icon: 'db', url: 'https://mcp.neon.tech/mcp', auth: 'oauth',
       desc: 'Serverless Postgres: branches, schemas and queries.' },
+    { id: 'supabase', name: 'Supabase', cat: 'Data', icon: 'db', url: 'https://mcp.supabase.com/mcp?read_only=true&features=docs,database,debugging,development,functions', auth: 'oauth', projectRefRequired: true, readOnly: true,
+      desc: 'Project-scoped database, logs, advisors, types and Edge Functions. Connected in read-only mode.' },
     { id: 'sentry', name: 'Sentry', cat: 'Developer', icon: 'alert', url: 'https://mcp.sentry.dev/mcp', auth: 'oauth',
       desc: 'Issues, stack traces and release health.' },
+    { id: 'posthog', name: 'PostHog', cat: 'Analytics', icon: 'search', url: 'https://mcp.posthog.com/mcp', auth: 'oauth',
+      desc: 'Product analytics, feature flags, experiments, replays and error investigation.' },
     { id: 'huggingface', name: 'Hugging Face', cat: 'AI', icon: 'ai', url: 'https://huggingface.co/mcp', auth: 'token',
       desc: 'Search models, datasets, papers and Spaces.',
       help: { label: 'Access token', link: 'https://huggingface.co/settings/tokens', linkText: 'Create a token on Hugging Face', ph: 'hf_…' } },
@@ -63,13 +71,15 @@
       desc: 'Invoices, orders and transactions.' },
     { id: 'intercom', name: 'Intercom', cat: 'Business', icon: 'chat', url: 'https://mcp.intercom.com/mcp', auth: 'oauth',
       desc: 'Customer conversations and contacts.' },
+    { id: 'resend', name: 'Resend', cat: 'Email', icon: 'chat', url: 'https://mcp.resend.com/mcp', auth: 'oauth',
+      desc: 'Email sending, domains, contacts, broadcasts and delivery logs.' },
     { id: 'exa', name: 'Exa Search', cat: 'Search', icon: 'search', url: 'https://mcp.exa.ai/mcp', auth: 'none',
       desc: 'Web search tuned for AI.' },
     { id: 'custom', name: 'Custom connector', cat: 'Custom', icon: 'link', url: '', auth: 'custom',
       desc: 'Add any remote MCP server by URL.' },
   ];
 
-  const CATS = ['All', 'Developer', 'Productivity', 'Data', 'Business', 'Design', 'AI', 'Search', 'Custom'];
+  const CATS = ['All', 'Developer', 'Productivity', 'Data', 'Analytics', 'Email', 'Business', 'Design', 'AI', 'Search', 'Custom'];
 
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (_) { return {}; } };
   const save = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (_) {} };
