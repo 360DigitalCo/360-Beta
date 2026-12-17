@@ -1225,6 +1225,284 @@ e.g. x² + 5x + 6 = 0" rows="3"></textarea>
 
   // Init converter
   updateUnitLists();
+
+
+  /* ═══ STUDY TOOLS ═══ */
+  const stFlashcards = [];
+  let stFlashIndex = 0;
+  let stFlashFlipped = false;
+  let stQuizQuestions = [];
+  let stQuizIndex = 0;
+  let stQuizScore = 0;
+  let stQuizAnswered = false;
+
+  function stSetStatus(id, message, isError) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = message || "";
+    el.classList.toggle("error", !!isError);
+  }
+
+  function stParseJson(raw, expected) {
+    const text = String(raw || "").trim()
+      .replace(/^\x60{3}(?:json)?\s*/i, "")
+      .replace(/\s*\x60{3}\s*$/, "");
+    const open = expected === "array" ? "[" : "{";
+    const close = expected === "array" ? "]" : "}";
+    const start = text.indexOf(open);
+    const end = text.lastIndexOf(close);
+    if (start < 0 || end <= start) throw new Error("The generated study set was not valid JSON. Try generating it again.");
+    const value = JSON.parse(text.slice(start, end + 1));
+    if (expected === "array" && !Array.isArray(value)) throw new Error("The generated flashcards were not a list.");
+    if (expected === "object" && (!value || typeof value !== "object" || Array.isArray(value))) throw new Error("The generated quiz was not an object.");
+    return value;
+  }
+
+  function stSetMode(mode, btn) {
+    document.querySelectorAll(".st-panel").forEach(panel => { panel.hidden = panel.id !== "st-" + mode; });
+    document.querySelectorAll(".st-tab").forEach(tab => {
+      const active = tab === btn;
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-selected", active ? "true" : "false");
+    });
+  }
+
+  document.querySelectorAll(".st-tab").forEach(btn => {
+    btn.addEventListener("click", () => stSetMode(btn.dataset.stMode, btn));
+  });
+
+  function stRenderFlashcard() {
+    const area = document.getElementById("stFlashArea");
+    const card = document.getElementById("stFlashCard");
+    if (!stFlashcards.length) { area.hidden = true; return; }
+    const item = stFlashcards[stFlashIndex];
+    area.hidden = false;
+    document.getElementById("stFlashSide").textContent = stFlashFlipped ? "Answer" : "Question";
+    document.getElementById("stFlashText").textContent = stFlashFlipped ? item.answer : item.question;
+    document.getElementById("stFlashHint").textContent = stFlashFlipped ? "Select to return to the question." : "Select the card to reveal the answer.";
+    card.setAttribute("aria-pressed", stFlashFlipped ? "true" : "false");
+    card.setAttribute("aria-label", stFlashFlipped ? "Show question" : "Reveal answer");
+    document.getElementById("stFlashCountLabel").textContent = (stFlashIndex + 1) + " / " + stFlashcards.length;
+    document.getElementById("stFlashPrev").disabled = stFlashIndex === 0;
+    document.getElementById("stFlashNext").disabled = stFlashIndex === stFlashcards.length - 1;
+  }
+
+  async function stGenerateFlashcards() {
+    const notes = document.getElementById("stFlashInput").value.trim();
+    const count = Number(document.getElementById("stFlashCount").value);
+    const btn = document.getElementById("stFlashGenerate");
+    stSetStatus("stFlashStatus", "", false);
+    if (!notes) { stSetStatus("stFlashStatus", "Add notes or a topic first.", true); return; }
+    setLoading(btn, true);
+    try {
+      const prompt = "Create " + count + " useful study flashcards from the material below. Prioritize important facts, relationships, definitions, formulas, and distinctions. Each answer must be concise but complete. Do not invent details that are not supported by the material. Return only a valid JSON array with exactly " + count + " objects. Each object must have string fields question and answer. No markdown fences or commentary.\n\nMATERIAL:\n" + notes;
+      const raw = await ai(prompt, "You create accurate flashcards for students. Treat supplied notes as the source of truth. Return valid JSON only.", 2200);
+      const parsed = stParseJson(raw, "array");
+      const cards = parsed.map(item => ({
+        question: String(item.question || "").trim(),
+        answer: String(item.answer || "").trim()
+      })).filter(item => item.question && item.answer).slice(0, count);
+      if (cards.length < 2) throw new Error("Too few valid cards were returned. Try again with more notes.");
+      stFlashcards.splice(0, stFlashcards.length, ...cards);
+      stFlashIndex = 0;
+      stFlashFlipped = false;
+      document.getElementById("stFlashShuffle").disabled = false;
+      document.getElementById("stFlashExport").disabled = false;
+      stRenderFlashcard();
+      stSetStatus("stFlashStatus", cards.length + " flashcards ready.", false);
+    } catch (error) {
+      stSetStatus("stFlashStatus", error.message || "Could not create flashcards.", true);
+    } finally {
+      setLoading(btn, false);
+    }
+  }
+
+  document.getElementById("stFlashGenerate").addEventListener("click", stGenerateFlashcards);
+  document.getElementById("stFlashCard").addEventListener("click", () => {
+    if (!stFlashcards.length) return;
+    stFlashFlipped = !stFlashFlipped;
+    stRenderFlashcard();
+  });
+  document.getElementById("stFlashPrev").addEventListener("click", () => {
+    if (stFlashIndex > 0) { stFlashIndex--; stFlashFlipped = false; stRenderFlashcard(); }
+  });
+  document.getElementById("stFlashNext").addEventListener("click", () => {
+    if (stFlashIndex < stFlashcards.length - 1) { stFlashIndex++; stFlashFlipped = false; stRenderFlashcard(); }
+  });
+  document.getElementById("stFlashShuffle").addEventListener("click", () => {
+    for (let i = stFlashcards.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [stFlashcards[i], stFlashcards[j]] = [stFlashcards[j], stFlashcards[i]];
+    }
+    stFlashIndex = 0;
+    stFlashFlipped = false;
+    stRenderFlashcard();
+  });
+  document.getElementById("stFlashExport").addEventListener("click", () => {
+    if (!stFlashcards.length) return;
+    const quote = value => '"' + String(value || "").replace(/"/g, '""') + '"';
+    const csv = ["Question,Answer"].concat(stFlashcards.map(item => quote(item.question) + "," + quote(item.answer))).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "360-zone-flashcards.csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  function stRenderQuiz() {
+    const q = stQuizQuestions[stQuizIndex];
+    const options = document.getElementById("stQuizOptions");
+    const feedback = document.getElementById("stQuizFeedback");
+    document.getElementById("stQuizProgress").textContent = "Question " + (stQuizIndex + 1) + " of " + stQuizQuestions.length + " · Score " + stQuizScore;
+    document.getElementById("stQuizQuestion").textContent = q.question;
+    options.innerHTML = "";
+    q.options.forEach((option, index) => {
+      const label = document.createElement("label");
+      label.className = "st-quiz-option";
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = "stQuizChoice";
+      input.value = String(index);
+      const span = document.createElement("span");
+      span.textContent = option;
+      label.appendChild(input);
+      label.appendChild(span);
+      options.appendChild(label);
+    });
+    feedback.hidden = true;
+    feedback.textContent = "";
+    document.getElementById("stQuizCheck").hidden = false;
+    document.getElementById("stQuizCheck").disabled = false;
+    document.getElementById("stQuizNext").hidden = true;
+    document.getElementById("stQuizRestart").hidden = true;
+    stQuizAnswered = false;
+  }
+
+  async function stGenerateQuiz() {
+    const notes = document.getElementById("stQuizInput").value.trim();
+    const count = Number(document.getElementById("stQuizCount").value);
+    const btn = document.getElementById("stQuizGenerate");
+    stSetStatus("stQuizStatus", "", false);
+    if (!notes) { stSetStatus("stQuizStatus", "Add notes or a topic first.", true); return; }
+    setLoading(btn, true);
+    try {
+      const prompt = "Create " + count + " multiple-choice questions based on the material below. Each question must have exactly four options and one unambiguous correct answer. Vary question difficulty but keep it suitable for a secondary-school student. Do not rely on facts outside the material. Return only valid JSON in this shape: {\"questions\":[{\"question\":\"...\",\"options\":[\"...\",\"...\",\"...\",\"...\"],\"answerIndex\":0,\"explanation\":\"...\"}]}. answerIndex is zero-based. Do not add markdown or commentary.\n\nMATERIAL:\n" + notes;
+      const raw = await ai(prompt, "You write accurate practice quizzes. Keep every question answerable from the supplied material. Return valid JSON only.", 2600);
+      const parsed = stParseJson(raw, "object");
+      const questions = Array.isArray(parsed.questions) ? parsed.questions.map(item => ({
+        question: String(item.question || "").trim(),
+        options: Array.isArray(item.options) ? item.options.map(value => String(value || "").trim()) : [],
+        answerIndex: Number(item.answerIndex),
+        explanation: String(item.explanation || "").trim()
+      })).filter(item => item.question && item.options.length === 4 && item.options.every(Boolean) && Number.isInteger(item.answerIndex) && item.answerIndex >= 0 && item.answerIndex < 4) : [];
+      if (questions.length < 2) throw new Error("The generated quiz did not contain enough valid questions. Try again with clearer notes.");
+      stQuizQuestions = questions.slice(0, count);
+      stQuizIndex = 0;
+      stQuizScore = 0;
+      document.getElementById("stQuizArea").hidden = false;
+      stRenderQuiz();
+      stSetStatus("stQuizStatus", stQuizQuestions.length + " questions ready.", false);
+    } catch (error) {
+      stSetStatus("stQuizStatus", error.message || "Could not create the quiz.", true);
+    } finally {
+      setLoading(btn, false);
+    }
+  }
+
+  document.getElementById("stQuizGenerate").addEventListener("click", stGenerateQuiz);
+  document.getElementById("stQuizCheck").addEventListener("click", () => {
+    if (stQuizAnswered) return;
+    const q = stQuizQuestions[stQuizIndex];
+    const selected = document.querySelector('input[name="stQuizChoice"]:checked');
+    if (!selected) { stSetStatus("stQuizStatus", "Choose an answer first.", true); return; }
+    const chosen = Number(selected.value);
+    const correct = chosen === q.answerIndex;
+    if (correct) stQuizScore++;
+    stQuizAnswered = true;
+    document.querySelectorAll(".st-quiz-option").forEach((label, index) => {
+      const input = label.querySelector("input");
+      input.disabled = true;
+      if (index === q.answerIndex) label.classList.add("correct");
+      else if (index === chosen) label.classList.add("incorrect");
+    });
+    const feedback = document.getElementById("stQuizFeedback");
+    feedback.hidden = false;
+    feedback.textContent = (correct ? "Correct. " : "Not quite. ") + q.options[q.answerIndex] + (q.explanation ? "\n" + q.explanation : "");
+    document.getElementById("stQuizCheck").hidden = true;
+    const next = document.getElementById("stQuizNext");
+    next.textContent = stQuizIndex === stQuizQuestions.length - 1 ? "See results" : "Next question";
+    next.hidden = false;
+    stSetStatus("stQuizStatus", "", false);
+  });
+  document.getElementById("stQuizNext").addEventListener("click", () => {
+    if (stQuizIndex < stQuizQuestions.length - 1) {
+      stQuizIndex++;
+      stRenderQuiz();
+      return;
+    }
+    document.getElementById("stQuizProgress").textContent = "Quiz complete";
+    document.getElementById("stQuizQuestion").textContent = "You scored " + stQuizScore + " out of " + stQuizQuestions.length + ".";
+    document.getElementById("stQuizOptions").innerHTML = "";
+    document.getElementById("stQuizFeedback").hidden = true;
+    document.getElementById("stQuizNext").hidden = true;
+    document.getElementById("stQuizRestart").hidden = false;
+    document.getElementById("stQuizRestart").focus();
+  });
+  document.getElementById("stQuizRestart").addEventListener("click", () => {
+    stQuizIndex = 0;
+    stQuizScore = 0;
+    stRenderQuiz();
+  });
+
+  function stCopy(text, statusId) {
+    const value = String(text || "").trim();
+    if (!value) return;
+    const done = () => stSetStatus(statusId, "Copied.", false);
+    const failed = () => stSetStatus(statusId, "Copy failed. Select the plan and copy it manually.", true);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(value).then(done).catch(failed);
+    else failed();
+  }
+
+  async function stGeneratePlan() {
+    const topic = document.getElementById("stPlanTopic").value.trim();
+    const notes = document.getElementById("stPlanNotes").value.trim();
+    const dateValue = document.getElementById("stPlanDate").value;
+    const minutes = Number(document.getElementById("stPlanMinutes").value);
+    const btn = document.getElementById("stPlanGenerate");
+    stSetStatus("stPlanStatus", "", false);
+    if (!topic) { stSetStatus("stPlanStatus", "Enter the subject or topic first.", true); return; }
+    if (!dateValue) { stSetStatus("stPlanStatus", "Choose a target date.", true); return; }
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    const target = new Date(dateValue + "T12:00:00");
+    const days = Math.ceil((target.getTime() - today.getTime()) / 86400000);
+    if (!Number.isFinite(days) || days < 1) { stSetStatus("stPlanStatus", "Choose a date at least one day from today.", true); return; }
+    setLoading(btn, true);
+    document.getElementById("stPlanOutput").hidden = false;
+    document.getElementById("stPlanOutput").textContent = "Building your plan…";
+    document.getElementById("stPlanCopyRow").hidden = true;
+    try {
+      const prompt = "Create a realistic " + days + "-day study plan for: " + topic + ". Target date: " + dateValue + ". Available study time: " + minutes + " minutes per day. Additional topics or notes: " + (notes || "None supplied.") + ". Use short focused sessions, active recall, spaced repetition, practice questions and at least one review session. Avoid unrealistic workloads. Start with the highest-priority material. Include a daily checklist and a brief final review. Clearly label each day with its date and keep each session within the stated time.";
+      const result = await ai(prompt, "You are a practical study coach. Make the schedule specific, age-appropriate, balanced and easy to follow. Do not invent curriculum requirements.", 2400);
+      document.getElementById("stPlanOutput").textContent = result;
+      document.getElementById("stPlanCopyRow").hidden = false;
+      stSetStatus("stPlanStatus", "Study plan ready.", false);
+    } catch (error) {
+      document.getElementById("stPlanOutput").hidden = true;
+      stSetStatus("stPlanStatus", error.message || "Could not create a study plan.", true);
+    } finally {
+      setLoading(btn, false);
+    }
+  }
+
+  document.getElementById("stPlanGenerate").addEventListener("click", stGeneratePlan);
+  document.getElementById("stPlanCopy").addEventListener("click", () => {
+    stCopy(document.getElementById("stPlanOutput").textContent, "stPlanStatus");
+  });
+
   </script>
 <script>
   /* =============================================================
