@@ -1477,8 +1477,8 @@ e.g. x² + 5x + 6 = 0" rows="3"></textarea>
     if (!dateValue) { stSetStatus("stPlanStatus", "Choose a target date.", true); return; }
     const today = new Date();
     today.setHours(0,0,0,0);
-    const target = new Date(dateValue + "T12:00:00");
-    const days = Math.ceil((target.getTime() - today.getTime()) / 86400000);
+    const target = new Date(dateValue + "T00:00:00");
+    const days = Math.round((target.getTime() - today.getTime()) / 86400000);
     if (!Number.isFinite(days) || days < 1) { stSetStatus("stPlanStatus", "Choose a date at least one day from today.", true); return; }
     setLoading(btn, true);
     document.getElementById("stPlanOutput").hidden = false;
