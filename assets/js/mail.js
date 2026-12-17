@@ -294,14 +294,13 @@
       if (flag === "encrypted" && !email._decrypted) return false;
     }
 
-    const searchable = [subject, from, to, body].join("\\n");
+    const searchable = [subject, from, to, body].join(" ");
     return parsed.terms.every(term => searchable.includes(term));
   }
 
   function applyFilter() {
     const q = $("mailSearch").value.trim();
     const parsedSearch = parseMailSearch(q);
-    let list = [...allEmails];
     let list = [...allEmails];
     if      (currentFolder === "inbox")    list = list.filter(e => e.direction === "in");
     else if (currentFolder === "sent")     list = list.filter(e => e.direction === "out" && e.status !== "scheduled");
