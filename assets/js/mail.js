@@ -174,7 +174,7 @@
     const strip = $("mailSecurityStrip");
     if (!strip) return;
     strip.style.display = "flex";
-    $("securityLabel").textContent = "E2EE active";
+    $("securityLabel").textContent = "Encryption depends on recipient keys";
   }
 
   // onAuthStateChange fires on every tab load with the persisted session,
@@ -953,10 +953,10 @@
     const el = $("cE2eeIndicator");
     if (!el) return;
     if (is360Address(to) && is360Address(mailAddress)) {
-      el.textContent = "🔐 End-to-end encrypted";
-      el.className = "compose-e2ee on";
+      el.textContent = "Encryption will be attempted when sent; missing keys can mean plaintext delivery.";
+      el.className = "compose-e2ee pending";
     } else {
-      el.textContent = to ? "🔓 Not encrypted (external recipient)" : "";
+      el.textContent = to ? "External email is not end-to-end encrypted." : "";
       el.className = "compose-e2ee off";
     }
   }
@@ -1035,7 +1035,14 @@
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error?.message || json.error || "Send failed");
-      status.textContent = json.delivery === "scheduled" ? "Scheduled ✓" : "Sent ✓";
+      const deliveryLabel = json.delivery === "scheduled" ? "Scheduled ✓" : "Sent ✓";
+      let encryptionNote = "";
+      if (e2ee) encryptionNote = pendingAttachments.length
+        ? " Message content is encrypted; attachments are not."
+        : " Message content is encrypted.";
+      else if (is360Address(to)) encryptionNote = " Sent without E2EE because a recipient key was unavailable.";
+      else encryptionNote = " External delivery is not E2EE.";
+      status.textContent = deliveryLabel + encryptionNote;
       status.className = "compose-status ok";
       btn.innerHTML = `<span data-octicon="paper-airplane"></span> Send`; btn.disabled = false;
       setTimeout(closeCompose, 1200);

@@ -135,6 +135,17 @@ class McpClient {
   }
 }
 
+function isProviderReadOnly(s: Server): boolean {
+  try {
+    const url = new URL(s.url);
+    return url.protocol === "https:" &&
+      url.hostname === "mcp.supabase.com" &&
+      url.searchParams.get("read_only") === "true";
+  } catch {
+    return false;
+  }
+}
+
 function isReadOnly(t: any): boolean {
   const a = t.annotations || {};
   if (a.destructiveHint === true) return false;
@@ -250,14 +261,15 @@ function sse(controller: ReadableStreamDefaultController, obj: unknown) {
 async function runAgent(servers: Server[], message: string, memory: any[], controller: ReadableStreamDefaultController) {
   const clients = new Map<string, McpClient>();
   const catalog: Array<{ fn: string; server: Server; tool: any }> = [];
-  for (const s of servers.slice(0, 8)) {
+  for (const s of servers.slice(0, 12)) {
     try {
       const c = new McpClient(s);
       await c.init();
       const tools = await c.tools();
       clients.set(s.id, c);
+      const providerReadOnly = isProviderReadOnly(s);
       for (const t of tools) {
-        if (!s.allowWrites && !isReadOnly(t)) continue;
+        if (!providerReadOnly && !s.allowWrites && !isReadOnly(t)) continue;
         const fn = (safeName(s.id) + "__" + safeName(t.name)).slice(0, 64);
         catalog.push({ fn, server: s, tool: t });
       }

@@ -16,11 +16,12 @@
 <link href="/assets/css/cursor.css" rel="stylesheet"/>
 <link href="/assets/css/responsive.css" rel="stylesheet"/>
 <link href="/assets/css/mail.css?v=7" rel="stylesheet"/>
+<link href="/assets/css/mail-redesign.css?v=2" rel="stylesheet"/>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
-<meta name="description" content="360 Mail — private, encrypted email at @360-search.com. Custom domains free, self-destructing messages, E2EE, and no ads."/>
+<meta name="description" content="360 Mail with recipient-key encryption for supported 360 addresses, custom domains, scheduled delivery, and no ads."/>
 <meta property="og:title" content="360 — Mail"/>
-<meta property="og:description" content="Private encrypted email with custom domains, self-destruct, and zero tracking."/>
+<meta property="og:description" content="Email with conditional recipient-key encryption, custom domains, scheduled delivery, and delivery controls."/>
 <meta property="og:type" content="website"/>
 <link href="https://360-search.com/360mail" rel="canonical"/>
 </head>
@@ -116,7 +117,7 @@
 <div class="mail-gate" id="mailGate" style="display:none;">
   <div class="mail-gate-icon"><span data-octicon="mail"></span></div>
   <div class="mail-gate-title">360Mail</div>
-  <div class="mail-gate-sub">Sign in to access your encrypted inbox.</div>
+  <div class="mail-gate-sub">Sign in to access your mailbox.</div>
   <button class="mail-gate-btn" onclick="location.href='/account?signin&from=/360mail'">Sign In</button>
 </div>
 
@@ -232,7 +233,7 @@
     <div class="mail-no-select" id="noMailSelected">
       <div class="mail-no-select-icon"><span data-octicon="mail"></span></div>
       <div class="mail-no-select-text">Select a message to read</div>
-      <div class="mail-no-select-sub">Your inbox is end-to-end encrypted</div>
+      <div class="mail-no-select-sub">Encryption depends on recipient keys. Attachments and external delivery are not E2EE.</div>
     </div>
     <div id="mailReadContent" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
       <!-- Top action bar -->
@@ -269,10 +270,10 @@
         <div class="msettings-section">Security & Encryption</div>
         <div class="msettings-row">
           <div class="msettings-info">
-            <div class="msettings-label">End-to-end encryption</div>
-            <div class="msettings-sub">Messages to 360Mail users are encrypted with your RSA-2048 key. Your private key never leaves this device.</div>
+            <div class="msettings-label">Recipient-key encryption</div>
+            <div class="msettings-sub">360Mail attempts to encrypt message content for supported 360 recipients when a recipient key is available. If no key is found, sending currently falls back to plaintext. Attachments and external SMTP delivery are not end-to-end encrypted.</div>
           </div>
-          <span class="msettings-badge green">Active</span>
+          <span class="msettings-badge">Conditional</span>
         </div>
         <div class="msettings-row">
           <div class="msettings-info">

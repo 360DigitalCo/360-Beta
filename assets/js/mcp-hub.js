@@ -36,12 +36,32 @@
       desc: 'Search official Microsoft and Azure documentation.' },
     { id: 'cfdocs', name: 'Cloudflare Docs', cat: 'Developer', icon: 'cloud', url: 'https://docs.mcp.cloudflare.com/mcp', auth: 'none',
       desc: 'Search the Cloudflare developer documentation.' },
+    { id: 'cloudflare', name: 'Cloudflare API', cat: 'Developer', icon: 'cloud', url: 'https://mcp.cloudflare.com/mcp', auth: 'oauth',
+      desc: 'Code Mode access to Cloudflare APIs, DNS, Workers, R2, Zero Trust and docs.' },
+    { id: 'cf-browser', name: 'Cloudflare Browser Run', cat: 'Search', icon: 'globe', url: 'https://browser.mcp.cloudflare.com/mcp', auth: 'oauth',
+      desc: 'Fetch web pages, convert them to readable text and take browser screenshots.' },
+    { id: 'cf-containers', name: 'Cloudflare Containers', cat: 'Developer', icon: 'cloud', url: 'https://containers.mcp.cloudflare.com/mcp', auth: 'oauth',
+      desc: 'Create and use isolated Cloudflare container environments.' },
+    { id: 'cf-dex', name: 'Cloudflare DEX', cat: 'Data', icon: 'search', url: 'https://dex.mcp.cloudflare.com/mcp', auth: 'oauth',
+      desc: 'Investigate digital experience and application performance signals.' },
+    { id: 'cf-casb', name: 'Cloudflare One CASB', cat: 'Security', icon: 'alert', url: 'https://casb.mcp.cloudflare.com/mcp', auth: 'oauth',
+      desc: 'Review SaaS security posture and cloud application misconfigurations.' },
+    { id: 'cf-agents', name: 'Cloudflare Agents SDK Docs', cat: 'Developer', icon: 'book', url: 'https://agents.cloudflare.com/mcp', auth: 'none',
+      desc: 'Search focused Cloudflare Agents SDK documentation.' },
+    { id: 'cf-blog', name: 'Cloudflare Blog', cat: 'Search', icon: 'book', url: 'https://blog.mcp.cloudflare.com/mcp', auth: 'none',
+      desc: 'Search and read Cloudflare engineering blog posts.' },
+    { id: 'gitlab', name: 'GitLab', cat: 'Developer', icon: 'code', url: 'https://gitlab.com/api/v4/mcp', auth: 'oauth',
+      desc: 'Projects, merge requests, issues, pipelines and repository tools.' },
     { id: 'vercel', name: 'Vercel', cat: 'Developer', icon: 'cloud', url: 'https://mcp.vercel.com', auth: 'oauth',
       desc: 'Projects, deployments and logs.' },
     { id: 'neon', name: 'Neon', cat: 'Data', icon: 'db', url: 'https://mcp.neon.tech/mcp', auth: 'oauth',
       desc: 'Serverless Postgres: branches, schemas and queries.' },
+    { id: 'supabase-remote', name: 'Supabase Project MCP', cat: 'Data', icon: 'db', url: 'https://mcp.supabase.com/mcp?read_only=true&features=docs,database,debugging,development,functions', auth: 'oauth', projectRefRequired: true, readOnly: true,
+      desc: 'Project-scoped database, logs, advisors, types and Edge Functions. Connected in read-only mode.' },
     { id: 'sentry', name: 'Sentry', cat: 'Developer', icon: 'alert', url: 'https://mcp.sentry.dev/mcp', auth: 'oauth',
       desc: 'Issues, stack traces and release health.' },
+    { id: 'posthog', name: 'PostHog', cat: 'Analytics', icon: 'search', url: 'https://mcp.posthog.com/mcp', auth: 'oauth',
+      desc: 'Product analytics, feature flags, experiments, replays and error investigation.' },
     { id: 'huggingface', name: 'Hugging Face', cat: 'AI', icon: 'ai', url: 'https://huggingface.co/mcp', auth: 'token',
       desc: 'Search models, datasets, papers and Spaces.',
       help: { label: 'Access token', link: 'https://huggingface.co/settings/tokens', linkText: 'Create a token on Hugging Face', ph: 'hf_…' } },
@@ -63,13 +83,15 @@
       desc: 'Invoices, orders and transactions.' },
     { id: 'intercom', name: 'Intercom', cat: 'Business', icon: 'chat', url: 'https://mcp.intercom.com/mcp', auth: 'oauth',
       desc: 'Customer conversations and contacts.' },
+    { id: 'resend', name: 'Resend', cat: 'Email', icon: 'chat', url: 'https://mcp.resend.com/mcp', auth: 'oauth',
+      desc: 'Email sending, domains, contacts, broadcasts and delivery logs.' },
     { id: 'exa', name: 'Exa Search', cat: 'Search', icon: 'search', url: 'https://mcp.exa.ai/mcp', auth: 'none',
       desc: 'Web search tuned for AI.' },
     { id: 'custom', name: 'Custom connector', cat: 'Custom', icon: 'link', url: '', auth: 'custom',
       desc: 'Add any remote MCP server by URL.' },
   ];
 
-  const CATS = ['All', 'Developer', 'Productivity', 'Data', 'Business', 'Design', 'AI', 'Search', 'Custom'];
+  const CATS = ['All', 'Developer', 'Productivity', 'Data', 'Analytics', 'Email', 'Business', 'Design', 'AI', 'Search', 'Security', 'Custom'];
 
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (_) { return {}; } };
   const save = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (_) {} };
@@ -93,6 +115,12 @@
   function patch(id, fields) { const all = load(); if (all[id]) { Object.assign(all[id], fields); save(all); notify(); } }
 
   function rand(n) { const b = new Uint8Array(n); crypto.getRandomValues(b); return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); }
+  function customId() {
+    let id;
+    do { id = 'custom-' + rand(8).toLowerCase().replace(/[^a-z0-9]/g, ''); } while (load()[id]);
+    return id;
+  }
+
   async function challenge(v) {
     const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v));
     return btoa(String.fromCharCode(...new Uint8Array(h))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
@@ -113,6 +141,7 @@
     entry.tools = (probe.tools || []).map((t) => ({ name: t.name, description: t.description, readOnly: t.readOnly }));
     entry.server = probe.server && probe.server.name || '';
     entry.allowWrites = !!entry.allowWrites;
+    entry.readOnly = !!entry.readOnly;
     put(entry);
   }
 
@@ -123,11 +152,13 @@
       <h3>${custom ? 'Add a custom connector' : 'Connect ' + esc(c.name)}</h3>
       ${custom ? `<label class="hub-lbl">Server URL<input class="hub-in" id="hubUrl" placeholder="https://example.com/mcp" spellcheck="false"/></label>
         <label class="hub-lbl">Name<input class="hub-in" id="hubName" placeholder="My server" maxlength="40"/></label>` : ''}
+      ${c.projectRefRequired ? '<label class="hub-lbl">Supabase project reference<input class="hub-in" id="hubProjectRef" placeholder="abcdefghijklmno"/></label><p class="hub-help">This connection is restricted to the selected project and uses Supabase read-only mode.</p>' : ''}
       ${h.link ? `<p class="hub-help"><a href="${esc(h.link)}" target="_blank" rel="noopener">${esc(h.linkText || 'Get a token')}</a>, then paste it below.</p>` : ''}
       <label class="hub-lbl">${esc(h.label || (custom ? 'Access token (optional)' : 'Access token'))}
         <input class="hub-in" id="hubTok" type="password" placeholder="${esc(h.ph || '')}" autocomplete="off"/></label>
       <div class="hub-err" id="hubErr"></div>
       <div class="hub-actions"><button class="c-ripple-btn" id="hubCancel" type="button">Cancel</button>
+      ${custom ? '<button class="c-ripple-btn" id="hubOAuth" type="button">Use OAuth</button>' : ''}
       <button class="c-ripple-btn c-ripple-btn--solid" id="hubOk" type="button">Connect</button></div>`);
     m.$('#hubCancel').onclick = m.close;
     const go = async () => {
@@ -135,13 +166,25 @@
       const url = custom ? m.$('#hubUrl').value.trim() : c.url;
       const name = custom ? (m.$('#hubName').value.trim() || 'Custom connector') : c.name;
       if (!url) return (m.$('#hubErr').textContent = 'Enter the server URL.');
+      if (custom) {
+        try { if (new URL(url).protocol !== 'https:') throw new Error('Use an HTTPS MCP server URL.'); }
+        catch (e) { return (m.$('#hubErr').textContent = e.message || 'Enter a valid server URL.'); }
+      }
+      let connectUrl = url;
+      if (c.projectRefRequired) {
+        const projectRef = m.$('#hubProjectRef').value.trim();
+        if (!/^[a-z0-9]{8,30}$/i.test(projectRef)) return (m.$('#hubErr').textContent = 'Enter a valid Supabase project reference.');
+        const parsed = new URL(url);
+        parsed.searchParams.set('project_ref', projectRef);
+        connectUrl = parsed.toString();
+      }
       if (c.auth === 'token' && !token) return (m.$('#hubErr').textContent = 'Paste your token to continue.');
       m.$('#hubOk').disabled = true;
       m.$('#hubErr').textContent = 'Checking the connection';
       try {
-        const probe = await gateway({ action: 'probe', url, token: token || undefined });
-        const id = custom ? 'custom-' + rand(4).toLowerCase().replace(/[^a-z0-9]/g, '') : c.id;
-        await finish({ id, name, url, token: token || null, catalog: c.id, auth: c.auth }, probe);
+        const probe = await gateway({ action: 'probe', url: connectUrl, token: token || undefined });
+        const id = custom ? customId() : c.id;
+        await finish({ id, name, url: connectUrl, token: token || null, catalog: c.catalog || c.id, auth: c.auth, readOnly: !!c.readOnly }, probe);
         m.close();
         if (done) done();
       } catch (e) {
@@ -150,22 +193,39 @@
       }
     };
     m.$('#hubOk').onclick = go;
+    if (custom && m.$('#hubOAuth')) {
+      m.$('#hubOAuth').onclick = () => {
+        const customUrl = m.$('#hubUrl').value.trim();
+        const customName = m.$('#hubName').value.trim() || 'Custom connector';
+        if (!customUrl) { m.$('#hubErr').textContent = 'Enter the server URL.'; return; }
+        try {
+          const parsed = new URL(customUrl);
+          if (parsed.protocol !== 'https:') throw new Error('Use an HTTPS MCP server URL.');
+          const entry = { id: customId(), catalog: 'custom', name: customName, url: parsed.toString(), auth: 'oauth' };
+          m.close();
+          oauthConnect(entry, done);
+        } catch (e) { m.$('#hubErr').textContent = e.message; }
+      };
+    }
     m.ov.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
-    setTimeout(() => (m.$('#hubUrl') || m.$('#hubTok')).focus(), 60);
+    setTimeout(() => (m.$('#hubUrl') || m.$('#hubProjectRef') || m.$('#hubTok')).focus(), 60);
   }
 
   async function oauthConnect(c, done) {
     const m = modal(`<h3>Connecting ${esc(c.name)}</h3><div class="hub-wait"><div class="hub-spin"></div><p id="hubMsg">Contacting ${esc(c.name)}</p></div>
       <div class="hub-actions"><button class="c-ripple-btn" id="hubCancel" type="button">Cancel</button></div>`);
     let cancelled = false, popup = null, listener = null;
+    try { popup = window.open('about:blank', 'mcp_hub_oauth', 'width=520,height=720,resizable=yes,scrollbars=yes'); } catch (_) { popup = null; }
     const stop = () => { cancelled = true; if (listener) window.removeEventListener('message', listener); try { popup && popup.close(); } catch (_) {} m.close(); };
     m.$('#hubCancel').onclick = stop;
     try {
       const disc = await gateway({ action: 'discover', url: c.url, redirect_uri: REDIRECT, client_name: '360 AI' });
       if (cancelled) return;
       if (disc.open) {
+        try { popup && popup.close(); } catch (_) {}
+        popup = null;
         const probe = await gateway({ action: 'probe', url: c.url });
-        await finish({ id: c.id, name: c.name, url: c.url, token: null, catalog: c.id, auth: 'none' }, probe);
+        await finish({ id: c.id, name: c.name, url: c.url, token: null, catalog: c.catalog || c.id, auth: 'none', readOnly: !!c.readOnly }, probe);
         m.close(); if (done) done(); return;
       }
       const verifier = rand(48);
@@ -179,8 +239,8 @@
       u.searchParams.set('state', state);
       if (disc.resource) u.searchParams.set('resource', disc.resource);
       if (disc.scope) u.searchParams.set('scope', disc.scope);
-      popup = window.open(u.toString(), 'mcp_hub_oauth', 'width=520,height=720,resizable=yes,scrollbars=yes');
       if (!popup) throw new Error('Allow pop-ups for this site and try again.');
+      popup.location.href = u.toString();
       m.$('#hubMsg').textContent = 'Finish signing in in the window that opened.';
       listener = async (ev) => {
         if (ev.origin !== location.origin || !ev.data || ev.data.type !== 'mcp-hub-code' || ev.data.state !== state) return;
@@ -191,7 +251,7 @@
           const tok = await gateway({ action: 'exchange', token_endpoint: disc.token_endpoint, code: ev.data.code, redirect_uri: REDIRECT, client_id: disc.client_id, code_verifier: verifier, resource: disc.resource });
           const probe = await gateway({ action: 'probe', url: c.url, token: tok.access_token });
           await finish({
-            id: c.id, name: c.name, url: c.url, token: tok.access_token, catalog: c.id, auth: 'oauth',
+            id: c.id, name: c.name, url: c.url, token: tok.access_token, catalog: c.catalog || c.id, auth: 'oauth', readOnly: !!c.readOnly,
             refresh_token: tok.refresh_token, expires_at: Date.now() + (tok.expires_in || 3600) * 1000,
             token_endpoint: disc.token_endpoint, client_id: disc.client_id, resource: disc.resource,
           }, probe);
@@ -200,6 +260,7 @@
       };
       window.addEventListener('message', listener);
     } catch (e) {
+      try { popup && popup.close(); } catch (_) {}
       if (cancelled) return;
       m.$('#hubMsg').innerHTML = esc(e.message || 'Could not connect.') + (c.auth === 'oauth' ? '<br><a href="#" id="hubTokLink">Use an access token instead</a>' : '');
       const l = m.$('#hubTokLink');
@@ -207,9 +268,34 @@
     }
   }
 
+  function projectScopeModal(c, done) {
+    const m = modal(`<h3>Connect ${esc(c.name)}</h3>
+      <p class="hub-help">Choose one Supabase project. This connection uses provider-enforced read-only mode.</p>
+      <label class="hub-lbl">Project reference<input class="hub-in" id="hubProjectRef" placeholder="abcdefghijklmno" spellcheck="false"/></label>
+      <div class="hub-err" id="hubErr"></div>
+      <div class="hub-actions"><button class="c-ripple-btn" id="hubCancel" type="button">Cancel</button>
+      <button class="c-ripple-btn c-ripple-btn--solid" id="hubOk" type="button">Continue</button></div>`);
+    m.$('#hubCancel').onclick = m.close;
+    const go = () => {
+      const projectRef = m.$('#hubProjectRef').value.trim();
+      if (!/^[a-z0-9]{8,30}$/i.test(projectRef)) {
+        m.$('#hubErr').textContent = 'Enter a valid Supabase project reference.';
+        return;
+      }
+      const url = new URL(c.url);
+      url.searchParams.set('project_ref', projectRef);
+      m.close();
+      oauthConnect(Object.assign({}, c, { url: url.toString() }), done);
+    };
+    m.$('#hubOk').onclick = go;
+    m.ov.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });
+    setTimeout(() => m.$('#hubProjectRef').focus(), 60);
+  }
+
   function connect(id, done) {
     const c = find(id);
     if (!c) return;
+    if (c.projectRefRequired) return projectScopeModal(c, done);
     if (c.auth === 'token' || c.auth === 'custom') return tokenModal(c, done);
     if (c.auth === 'oauth') return oauthConnect(c, done);
     const m = modal(`<h3>Connecting ${esc(c.name)}</h3><div class="hub-wait"><div class="hub-spin"></div><p id="hubMsg">Checking the connection</p></div>`);
@@ -225,11 +311,24 @@
     const m = modal(`
       <h3>${esc(e.name)}</h3>
       <p class="hub-help">${tools.length} tool${tools.length === 1 ? '' : 's'} available${e.server ? ' from ' + esc(e.server) : ''}.</p>
-      <label class="hub-switch"><input type="checkbox" id="hubW" ${e.allowWrites ? 'checked' : ''}/><span>Allow tools that change data</span></label>
-      <p class="hub-help">Off by default. With this off, 360 AI only reads from ${esc(e.name)}.</p>
-      <div class="hub-tools">${tools.slice(0, 60).map((t) => `<div><b>${esc(t.name)}</b><span>${esc(t.description || '')}</span></div>`).join('')}</div>
+      <label class="hub-switch"><input type="checkbox" id="hubW" ${e.allowWrites ? 'checked' : ''} ${e.readOnly ? 'disabled' : ''}/><span>Allow tools that change data</span></label>
+      <p class="hub-help">${e.readOnly ? 'This provider connection is read-only. Write operations are disabled at the service level.' : 'Off by default. With this off, 360 AI only reads from ' + esc(e.name) + '. Enable writes only when you understand what the server can change.'}</p>
+      <input class="hub-in" id="hubToolSearch" type="search" placeholder="Search available tools" aria-label="Search available tools"/>
+      <div class="hub-tool-count" id="hubToolCount"></div>
+      <div class="hub-tools" id="hubToolList"></div>
       <div class="hub-actions"><button class="c-ripple-btn c-ripple-btn--danger" id="hubOff" type="button">Disconnect</button>
       <button class="c-ripple-btn" id="hubDone" type="button">Done</button></div>`);
+    const renderTools = () => {
+      const query = m.$('#hubToolSearch').value.trim().toLowerCase();
+      const matching = tools.filter(t => (t.name + ' ' + (t.description || '')).toLowerCase().includes(query));
+      m.$('#hubToolCount').textContent = matching.length + ' matching tool' + (matching.length === 1 ? '' : 's') + (matching.length > 100 ? ' · showing first 100' : '');
+      m.$('#hubToolList').innerHTML = matching.slice(0, 100).map(t => {
+        const access = t.readOnly ? 'Read' : 'Write or unknown';
+        return '<div><b>' + esc(t.name) + ' <em>' + access + '</em></b><span>' + esc(t.description || '') + '</span></div>';
+      }).join('') || '<div class="hub-tool-none">No tools match this search.</div>';
+    };
+    m.$('#hubToolSearch').addEventListener('input', renderTools);
+    renderTools();
     m.$('#hubW').onchange = (ev) => patch(id, { allowWrites: ev.target.checked });
     m.$('#hubOff').onclick = () => { remove(id); m.close(); };
     m.$('#hubDone').onclick = m.close;
@@ -242,10 +341,14 @@
     root.innerHTML = `
       <div class="hub-bar"><input class="hub-search" type="search" placeholder="Search connectors" aria-label="Search connectors"/>
       <div class="hub-cats">${CATS.map((c) => `<button type="button" data-c="${c}" class="${c === 'All' ? 'on' : ''}">${c}</button>`).join('')}</div></div>
-      <div class="hub-list"></div>`;
+      <div class="hub-summary" aria-live="polite"></div><div class="hub-list"></div>`;
     const list = root.querySelector('.hub-list');
     const draw = () => {
       const have = load();
+      const summary = root.querySelector('.hub-summary');
+      const connectedCount = Object.keys(have).length;
+      const availableCount = CATALOG.filter(c => c.id !== 'custom').length + Object.keys(have).filter(id => !CATALOG.some(c => c.id === id)).length;
+      summary.textContent = availableCount + ' connectors available · ' + connectedCount + ' connected';
       const rows = CATALOG.filter((c) => (cat === 'All' || c.cat === cat) && (!q || (c.name + ' ' + c.desc).toLowerCase().includes(q)));
       const mine = Object.values(have).filter((e) => !CATALOG.some((c) => c.id === e.id) && (cat === 'All' || cat === 'Custom') && (!q || e.name.toLowerCase().includes(q)));
       const card = (c, e) => `<div class="hub-card${e ? ' on' : ''}">
@@ -283,7 +386,7 @@
           save(all);
         } catch (_) {}
       }
-      out.push({ id: e.id, name: e.name, url: e.url, token: e.token || undefined, allowWrites: !!e.allowWrites });
+      out.push({ id: e.id, name: e.name, url: e.url, token: e.token || undefined, allowWrites: !!e.allowWrites, readOnly: !!e.readOnly });
     }
     return out;
   }
