@@ -36,8 +36,20 @@
       desc: 'Search official Microsoft and Azure documentation.' },
     { id: 'cfdocs', name: 'Cloudflare Docs', cat: 'Developer', icon: 'cloud', url: 'https://docs.mcp.cloudflare.com/mcp', auth: 'none',
       desc: 'Search the Cloudflare developer documentation.' },
-    { id: 'cloudflare', name: 'Cloudflare', cat: 'Developer', icon: 'cloud', url: 'https://mcp.cloudflare.com/mcp', auth: 'oauth',
-      desc: 'Work with Cloudflare account resources through the official remote MCP server.' },
+    { id: 'cloudflare', name: 'Cloudflare API', cat: 'Developer', icon: 'cloud', url: 'https://mcp.cloudflare.com/mcp', auth: 'oauth',
+      desc: 'Code Mode access to Cloudflare APIs, DNS, Workers, R2, Zero Trust and docs.' },
+    { id: 'cf-browser', name: 'Cloudflare Browser Run', cat: 'Search', icon: 'globe', url: 'https://browser.mcp.cloudflare.com/mcp', auth: 'oauth',
+      desc: 'Fetch web pages, convert them to readable text and take browser screenshots.' },
+    { id: 'cf-containers', name: 'Cloudflare Containers', cat: 'Developer', icon: 'cloud', url: 'https://containers.mcp.cloudflare.com/mcp', auth: 'oauth',
+      desc: 'Create and use isolated Cloudflare container environments.' },
+    { id: 'cf-dex', name: 'Cloudflare DEX', cat: 'Data', icon: 'search', url: 'https://dex.mcp.cloudflare.com/mcp', auth: 'oauth',
+      desc: 'Investigate digital experience and application performance signals.' },
+    { id: 'cf-casb', name: 'Cloudflare One CASB', cat: 'Security', icon: 'alert', url: 'https://casb.mcp.cloudflare.com/mcp', auth: 'oauth',
+      desc: 'Review SaaS security posture and cloud application misconfigurations.' },
+    { id: 'cf-agents', name: 'Cloudflare Agents SDK Docs', cat: 'Developer', icon: 'book', url: 'https://agents.cloudflare.com/mcp', auth: 'none',
+      desc: 'Search focused Cloudflare Agents SDK documentation.' },
+    { id: 'cf-blog', name: 'Cloudflare Blog', cat: 'Search', icon: 'book', url: 'https://blog.mcp.cloudflare.com/mcp', auth: 'none',
+      desc: 'Search and read Cloudflare engineering blog posts.' },
     { id: 'gitlab', name: 'GitLab', cat: 'Developer', icon: 'code', url: 'https://gitlab.com/api/v4/mcp', auth: 'oauth',
       desc: 'Projects, merge requests, issues, pipelines and repository tools.' },
     { id: 'vercel', name: 'Vercel', cat: 'Developer', icon: 'cloud', url: 'https://mcp.vercel.com', auth: 'oauth',
@@ -79,7 +91,7 @@
       desc: 'Add any remote MCP server by URL.' },
   ];
 
-  const CATS = ['All', 'Developer', 'Productivity', 'Data', 'Analytics', 'Email', 'Business', 'Design', 'AI', 'Search', 'Custom'];
+  const CATS = ['All', 'Developer', 'Productivity', 'Data', 'Analytics', 'Email', 'Business', 'Design', 'AI', 'Search', 'Security', 'Custom'];
 
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (_) { return {}; } };
   const save = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (_) {} };
@@ -374,7 +386,7 @@
           save(all);
         } catch (_) {}
       }
-      out.push({ id: e.id, name: e.name, url: e.url, token: e.token || undefined, allowWrites: !!e.allowWrites });
+      out.push({ id: e.id, name: e.name, url: e.url, token: e.token || undefined, allowWrites: !!e.allowWrites, readOnly: !!e.readOnly });
     }
     return out;
   }
