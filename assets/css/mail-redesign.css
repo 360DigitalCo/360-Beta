@@ -310,3 +310,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .mrd-subject-row, .mrd-sender-row { padding-inline: 17px; }
   .mail-read-body { padding: 20px 17px; }
 }
+
+.mail-security-strip {
+  border-color: var(--mail-line);
+  background: var(--mail-surface-soft);
+  color: var(--mail-muted);
+}
+.compose-e2ee.on,
+.compose-e2ee.pending,
+.compose-e2ee.off {
+  color: var(--mail-muted);
+  font-weight: 600;
+}
