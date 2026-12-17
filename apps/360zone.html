@@ -807,7 +807,7 @@ e.g. x² + 5x + 6 = 0" rows="3"></textarea>
   }
 
   /* ── AI call ── */
-  async function ai(prompt, system) {
+  async function ai(prompt, system, maxTokens = 1200) {
     const sysMsg = system || "You are a helpful academic writing and math assistant for middle and high school students. Be clear, academic, and precise. Return only what is asked — no preamble, no extra commentary.";
     const res = await fetch(PROXY, {
       method: "POST",
@@ -818,7 +818,7 @@ e.g. x² + 5x + 6 = 0" rows="3"></textarea>
           { role: "system", content: sysMsg },
           { role: "user",   content: prompt }
         ],
-        max_tokens: 1200,
+        max_tokens: Math.min(2600, Math.max(200, Number(maxTokens) || 1200)),
         temperature: 0.65
       })
     });
