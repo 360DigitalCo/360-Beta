@@ -199,12 +199,15 @@
     const m = modal(`<h3>Connecting ${esc(c.name)}</h3><div class="hub-wait"><div class="hub-spin"></div><p id="hubMsg">Contacting ${esc(c.name)}</p></div>
       <div class="hub-actions"><button class="c-ripple-btn" id="hubCancel" type="button">Cancel</button></div>`);
     let cancelled = false, popup = null, listener = null;
+    try { popup = window.open('about:blank', 'mcp_hub_oauth', 'width=520,height=720,resizable=yes,scrollbars=yes'); } catch (_) { popup = null; }
     const stop = () => { cancelled = true; if (listener) window.removeEventListener('message', listener); try { popup && popup.close(); } catch (_) {} m.close(); };
     m.$('#hubCancel').onclick = stop;
     try {
       const disc = await gateway({ action: 'discover', url: c.url, redirect_uri: REDIRECT, client_name: '360 AI' });
       if (cancelled) return;
       if (disc.open) {
+        try { popup && popup.close(); } catch (_) {}
+        popup = null;
         const probe = await gateway({ action: 'probe', url: c.url });
         await finish({ id: c.id, name: c.name, url: c.url, token: null, catalog: c.catalog || c.id, auth: 'none', readOnly: !!c.readOnly }, probe);
         m.close(); if (done) done(); return;
@@ -220,8 +223,8 @@
       u.searchParams.set('state', state);
       if (disc.resource) u.searchParams.set('resource', disc.resource);
       if (disc.scope) u.searchParams.set('scope', disc.scope);
-      popup = window.open(u.toString(), 'mcp_hub_oauth', 'width=520,height=720,resizable=yes,scrollbars=yes');
       if (!popup) throw new Error('Allow pop-ups for this site and try again.');
+      popup.location.href = u.toString();
       m.$('#hubMsg').textContent = 'Finish signing in in the window that opened.';
       listener = async (ev) => {
         if (ev.origin !== location.origin || !ev.data || ev.data.type !== 'mcp-hub-code' || ev.data.state !== state) return;
