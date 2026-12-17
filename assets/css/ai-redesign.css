@@ -1,6 +1,6 @@
 /* 360 AI workspace refresh. Preserves existing chat, history and connector behavior. */
 body.ai-page {
-  font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-family: "DidactGothic", system-ui, sans-serif;
   --desk-blue: #315fcb;
   --desk-paper: #f5f7fa;
   --desk-surface: #fff;
@@ -176,4 +176,24 @@ body.dark.ai-page .ai-settings-note { background: #0e151e; }
 @media (max-width: 420px) {
   .welcome-actions { grid-template-columns: 1fr; }
   .welcome-card { min-height: 61px; }
+}
+
+/* Keep the redesigned workspace inside the native 360 type system. */
+body.ai-page button,
+body.ai-page input,
+body.ai-page textarea,
+body.ai-page select,
+body.ai-page .ai-bubble.assistant .bubble-inner,
+body.ai-page .ai-bubble.assistant .bubble-inner h1,
+body.ai-page .ai-bubble.assistant .bubble-inner h2,
+body.ai-page .ai-bubble.assistant .bubble-inner h3,
+body.ai-page .welcome-card strong,
+body.ai-page .desk-topbar-heading h1,
+body.ai-page .history-head h2,
+body.ai-page .ai-settings-heading h2 {
+  font-family: "DidactGothic", system-ui, sans-serif;
+}
+body.ai-page .code-block-wrap pre,
+body.ai-page .ai-thinking-content {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
