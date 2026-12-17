@@ -154,6 +154,10 @@
       const url = custom ? m.$('#hubUrl').value.trim() : c.url;
       const name = custom ? (m.$('#hubName').value.trim() || 'Custom connector') : c.name;
       if (!url) return (m.$('#hubErr').textContent = 'Enter the server URL.');
+      if (custom) {
+        try { if (new URL(url).protocol !== 'https:') throw new Error('Use an HTTPS MCP server URL.'); }
+        catch (e) { return (m.$('#hubErr').textContent = e.message || 'Enter a valid server URL.'); }
+      }
       let connectUrl = url;
       if (c.projectRefRequired) {
         const projectRef = m.$('#hubProjectRef').value.trim();
@@ -244,6 +248,7 @@
       };
       window.addEventListener('message', listener);
     } catch (e) {
+      try { popup && popup.close(); } catch (_) {}
       if (cancelled) return;
       m.$('#hubMsg').innerHTML = esc(e.message || 'Could not connect.') + (c.auth === 'oauth' ? '<br><a href="#" id="hubTokLink">Use an access token instead</a>' : '');
       const l = m.$('#hubTokLink');
@@ -304,7 +309,7 @@
     const renderTools = () => {
       const query = m.$('#hubToolSearch').value.trim().toLowerCase();
       const matching = tools.filter(t => (t.name + ' ' + (t.description || '')).toLowerCase().includes(query));
-      m.$('#hubToolCount').textContent = matching.length + ' matching tool' + (matching.length === 1 ? '' : 's');
+      m.$('#hubToolCount').textContent = matching.length + ' matching tool' + (matching.length === 1 ? '' : 's') + (matching.length > 100 ? ' · showing first 100' : '');
       m.$('#hubToolList').innerHTML = matching.slice(0, 100).map(t => {
         const access = t.readOnly ? 'Read' : 'Write or unknown';
         return '<div><b>' + esc(t.name) + ' <em>' + access + '</em></b><span>' + esc(t.description || '') + '</span></div>';
