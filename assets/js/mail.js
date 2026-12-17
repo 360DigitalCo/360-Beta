@@ -244,8 +244,64 @@
   }
 
   // ── Filter ─────────────────────────────────────────────────
+  function parseMailSearch(query) {
+    const tokens = String(query || "").match(/(?:[a-z]+:)?"[^"]+"|\S+/gi) || [];
+    const parsed = { terms: [], from: [], to: [], subject: [], flags: [] };
+
+    tokens.forEach(token => {
+      const fieldMatch = token.match(/^([a-z]+):(?:"([^"]+)"|(.*))$/i);
+      if (fieldMatch) {
+        const field = fieldMatch[1].toLowerCase();
+        const value = (fieldMatch[2] || fieldMatch[3] || "").trim().toLowerCase();
+
+        if (["from", "to", "subject"].includes(field)) {
+          if (value) parsed[field].push(value);
+          return;
+        }
+        if (field === "has" && value === "attachment") {
+          parsed.flags.push("attachment");
+          return;
+        }
+        if (field === "is" && ["unread", "read", "starred", "scheduled", "encrypted"].includes(value)) {
+          parsed.flags.push(value);
+          return;
+        }
+      }
+
+      const term = token.replace(/^"|"$/g, "").trim().toLowerCase();
+      if (term) parsed.terms.push(term);
+    });
+
+    return parsed;
+  }
+
+  function matchesMailSearch(email, parsed) {
+    const from = String(email.from_addr || "").toLowerCase();
+    const to = String(email.to_addr || "").toLowerCase();
+    const subject = String(email.subject || "").toLowerCase();
+    const body = String(email.body_text || "").toLowerCase();
+
+    if (!parsed.from.every(value => from.includes(value))) return false;
+    if (!parsed.to.every(value => to.includes(value))) return false;
+    if (!parsed.subject.every(value => subject.includes(value))) return false;
+
+    for (const flag of parsed.flags) {
+      if (flag === "attachment" && !(Array.isArray(email.attachments) && email.attachments.length)) return false;
+      if (flag === "unread" && !(email.direction === "in" && !email.read)) return false;
+      if (flag === "read" && !(email.direction === "in" && !!email.read)) return false;
+      if (flag === "starred" && !email.starred) return false;
+      if (flag === "scheduled" && email.status !== "scheduled") return false;
+      if (flag === "encrypted" && !email._decrypted) return false;
+    }
+
+    const searchable = [subject, from, to, body].join("\\n");
+    return parsed.terms.every(term => searchable.includes(term));
+  }
+
   function applyFilter() {
-    const q = $("mailSearch").value.trim().toLowerCase();
+    const q = $("mailSearch").value.trim();
+    const parsedSearch = parseMailSearch(q);
+    let list = [...allEmails];
     let list = [...allEmails];
     if      (currentFolder === "inbox")    list = list.filter(e => e.direction === "in");
     else if (currentFolder === "sent")     list = list.filter(e => e.direction === "out" && e.status !== "scheduled");
@@ -257,12 +313,7 @@
     }
     // Apply Primary/Social/Promotions tab filter only on inbox
     if (currentFolder === "inbox" && typeof tabFilter === "function") list = list.filter(tabFilter);
-    if (q) list = list.filter(e =>
-      (e.subject||"").toLowerCase().includes(q)   ||
-      (e.from_addr||"").toLowerCase().includes(q)  ||
-      (e.to_addr||"").toLowerCase().includes(q)    ||
-      (e.body_text||"").toLowerCase().includes(q)
-    );
+    if (q) list = list.filter(email => matchesMailSearch(email, parsedSearch));
     filteredEmails = list;
     // never leave hidden rows selected (bulk delete would remove them too)
     const visible = new Set(list.map(e => e.id));
