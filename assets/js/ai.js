@@ -15,6 +15,7 @@
   const aiSendBtn = document.getElementById("ai-send-btn");
   const aiOutput = document.getElementById("ai-output");
   const convList = document.getElementById("conv-list");
+  const convSearchInput = document.getElementById("conv-search");
   const fileInput = document.getElementById("ai-file-input");
   const welcome = document.getElementById("ai-welcome");
   const aiMain = document.getElementById("ai-main");
@@ -247,6 +248,7 @@
   }
 
   let history = [];
+  let conversationCache = [];
   let currentConvId = null;
   let currentUserId = null;
   let currentTitle = null;
@@ -1191,6 +1193,33 @@
     return item;
   }
 
+  function renderConversationList(emptyMessage = "No saved chats yet") {
+    if (!convList) return;
+
+    const query = convSearchInput ? convSearchInput.value.trim().toLowerCase() : "";
+    const matches = conversationCache.filter(conv =>
+      String(conv.title || "").toLowerCase().includes(query)
+    );
+    const frag = document.createDocumentFragment();
+
+    if (!conversationCache.length) {
+      const empty = document.createElement("div");
+      empty.className = "conv-empty";
+      empty.textContent = emptyMessage;
+      frag.appendChild(empty);
+    } else if (!matches.length) {
+      const empty = document.createElement("div");
+      empty.className = "conv-empty";
+      empty.textContent = query ? `No conversations match "${query}"` : emptyMessage;
+      frag.appendChild(empty);
+    } else {
+      matches.forEach(conv => frag.appendChild(buildConvItem(conv)));
+    }
+
+    convList.innerHTML = "";
+    convList.appendChild(frag);
+  }
+
   let openConvDropdown = null;
 
   function closeConvMenu() {
@@ -1213,6 +1242,10 @@
       <button class="conv-dropdown-item" data-act="duplicate">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
         Duplicate
+      </button>
+      <button class="conv-dropdown-item" data-act="export">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v4h14v-4"/></svg>
+        Export Markdown
       </button>
       <button class="conv-dropdown-item danger" data-act="delete">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
@@ -1239,6 +1272,7 @@
       closeConvMenu();
       if (act === "rename") renameConversation(conv);
       else if (act === "duplicate") duplicateConversation(conv);
+      else if (act === "export") exportConversation(conv);
       else if (act === "delete") deleteConversation(conv.id);
     });
   }
@@ -1257,6 +1291,48 @@
     await sb.from("ai_conversations").update({ title: sealedName }).eq("id", conv.id);
     updateSidebarTitle(conv.id, title);
     if (conv.id === currentConvId) setTitle(title);
+  }
+
+  async function exportConversation(conv) {
+    if (!sb || !currentUserId || !conv || !conv.id) return;
+
+    try {
+      const { data, error } = await sb
+        .from("ai_conversations")
+        .select("title,messages")
+        .eq("id", conv.id)
+        .eq("user_id", currentUserId)
+        .single();
+      if (error || !data) throw error || new Error("Conversation not found");
+
+      const title = await ChatCrypto.openTitle(sb, currentUserId, data.title || "Conversation");
+      const openedMessages = await ChatCrypto.openMessages(sb, currentUserId, data.messages);
+      const messages = Array.isArray(openedMessages) ? openedMessages : [];
+      const sections = messages
+        .filter(message => message && message.role !== "system")
+        .map(message => {
+          const role = message.role === "assistant" ? "360 AI" : message.role === "user" ? "You" : "Message";
+          return `## ${role}\n\n${String(message.content || "").trim()}`;
+        });
+      const markdown = `# ${title || "Conversation"}\n\n${sections.join("\n\n---\n\n")}\n`;
+      const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      const filename = String(title || "360-ai-chat")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 64) || "360-ai-chat";
+      link.href = url;
+      link.download = filename + ".md";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast("Conversation exported");
+    } catch (_) {
+      showToast("Export failed");
+    }
   }
 
   async function duplicateConversation(conv) {
@@ -1283,7 +1359,8 @@
     if (!convList) return;
 
     if (!sb || !currentUserId) {
-      convList.innerHTML = `<div class="conv-empty">Sign in to save chats</div>`;
+      conversationCache = [];
+      renderConversationList("Sign in to save chats");
       return;
     }
 
@@ -1298,23 +1375,8 @@
       await Promise.all(data.map(async c => { c.title = await ChatCrypto.openTitle(sb, currentUserId, c.title); }));
     }
 
-    // Build the new list off-DOM first, then swap it in in one go.
-    // Clearing convList before this network request resolves (the old
-    // behavior) meant the sidebar rendered empty for a frame on every
-    // save/load/delete — the "glitch" — while this awaited. Building
-    // everything first and only touching the DOM once avoids that.
-    const frag = document.createDocumentFragment();
-    if (!data || !data.length) {
-      const empty = document.createElement("div");
-      empty.className = "conv-empty";
-      empty.textContent = "No saved chats yet";
-      frag.appendChild(empty);
-    } else {
-      data.forEach(conv => frag.appendChild(buildConvItem(conv)));
-    }
-
-    convList.innerHTML = "";
-    convList.appendChild(frag);
+    conversationCache = Array.isArray(data) ? data : [];
+    renderConversationList();
   }
 
   async function loadConversation(id) {
@@ -1391,6 +1453,7 @@
   }
 
   on(newChatBtn, "click", startNewChat);
+  on(convSearchInput, "input", () => renderConversationList());
 
   /* ── seed conversation from search.html's "Continue this conversation"
      handoff link (?q=...&a=...) — makes the AI tab feel like Gemini's
