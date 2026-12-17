@@ -103,6 +103,12 @@
   function patch(id, fields) { const all = load(); if (all[id]) { Object.assign(all[id], fields); save(all); notify(); } }
 
   function rand(n) { const b = new Uint8Array(n); crypto.getRandomValues(b); return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); }
+  function customId() {
+    let id;
+    do { id = 'custom-' + rand(8).toLowerCase().replace(/[^a-z0-9]/g, ''); } while (load()[id]);
+    return id;
+  }
+
   async function challenge(v) {
     const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v));
     return btoa(String.fromCharCode(...new Uint8Array(h))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
@@ -123,6 +129,7 @@
     entry.tools = (probe.tools || []).map((t) => ({ name: t.name, description: t.description, readOnly: t.readOnly }));
     entry.server = probe.server && probe.server.name || '';
     entry.allowWrites = !!entry.allowWrites;
+    entry.readOnly = !!entry.readOnly;
     put(entry);
   }
 
@@ -133,11 +140,13 @@
       <h3>${custom ? 'Add a custom connector' : 'Connect ' + esc(c.name)}</h3>
       ${custom ? `<label class="hub-lbl">Server URL<input class="hub-in" id="hubUrl" placeholder="https://example.com/mcp" spellcheck="false"/></label>
         <label class="hub-lbl">Name<input class="hub-in" id="hubName" placeholder="My server" maxlength="40"/></label>` : ''}
+      ${c.projectRefRequired ? '<label class="hub-lbl">Supabase project reference<input class="hub-in" id="hubProjectRef" placeholder="abcdefghijklmno"/></label><p class="hub-help">This connection is restricted to the selected project and uses Supabase read-only mode.</p>' : ''}
       ${h.link ? `<p class="hub-help"><a href="${esc(h.link)}" target="_blank" rel="noopener">${esc(h.linkText || 'Get a token')}</a>, then paste it below.</p>` : ''}
       <label class="hub-lbl">${esc(h.label || (custom ? 'Access token (optional)' : 'Access token'))}
         <input class="hub-in" id="hubTok" type="password" placeholder="${esc(h.ph || '')}" autocomplete="off"/></label>
       <div class="hub-err" id="hubErr"></div>
       <div class="hub-actions"><button class="c-ripple-btn" id="hubCancel" type="button">Cancel</button>
+      ${custom ? '<button class="c-ripple-btn" id="hubOAuth" type="button">Use OAuth</button>' : ''}
       <button class="c-ripple-btn c-ripple-btn--solid" id="hubOk" type="button">Connect</button></div>`);
     m.$('#hubCancel').onclick = m.close;
     const go = async () => {
@@ -145,13 +154,21 @@
       const url = custom ? m.$('#hubUrl').value.trim() : c.url;
       const name = custom ? (m.$('#hubName').value.trim() || 'Custom connector') : c.name;
       if (!url) return (m.$('#hubErr').textContent = 'Enter the server URL.');
+      let connectUrl = url;
+      if (c.projectRefRequired) {
+        const projectRef = m.$('#hubProjectRef').value.trim();
+        if (!/^[a-z0-9]{8,30}$/i.test(projectRef)) return (m.$('#hubErr').textContent = 'Enter a valid Supabase project reference.');
+        const parsed = new URL(url);
+        parsed.searchParams.set('project_ref', projectRef);
+        connectUrl = parsed.toString();
+      }
       if (c.auth === 'token' && !token) return (m.$('#hubErr').textContent = 'Paste your token to continue.');
       m.$('#hubOk').disabled = true;
       m.$('#hubErr').textContent = 'Checking the connection';
       try {
-        const probe = await gateway({ action: 'probe', url, token: token || undefined });
-        const id = custom ? 'custom-' + rand(4).toLowerCase().replace(/[^a-z0-9]/g, '') : c.id;
-        await finish({ id, name, url, token: token || null, catalog: c.id, auth: c.auth }, probe);
+        const probe = await gateway({ action: 'probe', url: connectUrl, token: token || undefined });
+        const id = custom ? customId() : c.id;
+        await finish({ id, name, url: connectUrl, token: token || null, catalog: c.catalog || c.id, auth: c.auth, readOnly: !!c.readOnly }, probe);
         m.close();
         if (done) done();
       } catch (e) {
@@ -160,8 +177,22 @@
       }
     };
     m.$('#hubOk').onclick = go;
+    if (custom && m.$('#hubOAuth')) {
+      m.$('#hubOAuth').onclick = () => {
+        const customUrl = m.$('#hubUrl').value.trim();
+        const customName = m.$('#hubName').value.trim() || 'Custom connector';
+        if (!customUrl) { m.$('#hubErr').textContent = 'Enter the server URL.'; return; }
+        try {
+          const parsed = new URL(customUrl);
+          if (parsed.protocol !== 'https:') throw new Error('Use an HTTPS MCP server URL.');
+          const entry = { id: customId(), catalog: 'custom', name: customName, url: parsed.toString(), auth: 'oauth' };
+          m.close();
+          oauthConnect(entry, done);
+        } catch (e) { m.$('#hubErr').textContent = e.message; }
+      };
+    }
     m.ov.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
-    setTimeout(() => (m.$('#hubUrl') || m.$('#hubTok')).focus(), 60);
+    setTimeout(() => (m.$('#hubUrl') || m.$('#hubProjectRef') || m.$('#hubTok')).focus(), 60);
   }
 
   async function oauthConnect(c, done) {
@@ -175,7 +206,7 @@
       if (cancelled) return;
       if (disc.open) {
         const probe = await gateway({ action: 'probe', url: c.url });
-        await finish({ id: c.id, name: c.name, url: c.url, token: null, catalog: c.id, auth: 'none' }, probe);
+        await finish({ id: c.id, name: c.name, url: c.url, token: null, catalog: c.catalog || c.id, auth: 'none', readOnly: !!c.readOnly }, probe);
         m.close(); if (done) done(); return;
       }
       const verifier = rand(48);
@@ -201,7 +232,7 @@
           const tok = await gateway({ action: 'exchange', token_endpoint: disc.token_endpoint, code: ev.data.code, redirect_uri: REDIRECT, client_id: disc.client_id, code_verifier: verifier, resource: disc.resource });
           const probe = await gateway({ action: 'probe', url: c.url, token: tok.access_token });
           await finish({
-            id: c.id, name: c.name, url: c.url, token: tok.access_token, catalog: c.id, auth: 'oauth',
+            id: c.id, name: c.name, url: c.url, token: tok.access_token, catalog: c.catalog || c.id, auth: 'oauth', readOnly: !!c.readOnly,
             refresh_token: tok.refresh_token, expires_at: Date.now() + (tok.expires_in || 3600) * 1000,
             token_endpoint: disc.token_endpoint, client_id: disc.client_id, resource: disc.resource,
           }, probe);
