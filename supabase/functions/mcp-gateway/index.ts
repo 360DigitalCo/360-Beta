@@ -250,7 +250,7 @@ function sse(controller: ReadableStreamDefaultController, obj: unknown) {
 async function runAgent(servers: Server[], message: string, memory: any[], controller: ReadableStreamDefaultController) {
   const clients = new Map<string, McpClient>();
   const catalog: Array<{ fn: string; server: Server; tool: any }> = [];
-  for (const s of servers.slice(0, 8)) {
+  for (const s of servers.slice(0, 12)) {
     try {
       const c = new McpClient(s);
       await c.init();
