@@ -248,9 +248,34 @@
     }
   }
 
+  function projectScopeModal(c, done) {
+    const m = modal(`<h3>Connect ${esc(c.name)}</h3>
+      <p class="hub-help">Choose one Supabase project. This connection uses provider-enforced read-only mode.</p>
+      <label class="hub-lbl">Project reference<input class="hub-in" id="hubProjectRef" placeholder="abcdefghijklmno" spellcheck="false"/></label>
+      <div class="hub-err" id="hubErr"></div>
+      <div class="hub-actions"><button class="c-ripple-btn" id="hubCancel" type="button">Cancel</button>
+      <button class="c-ripple-btn c-ripple-btn--solid" id="hubOk" type="button">Continue</button></div>`);
+    m.$('#hubCancel').onclick = m.close;
+    const go = () => {
+      const projectRef = m.$('#hubProjectRef').value.trim();
+      if (!/^[a-z0-9]{8,30}$/i.test(projectRef)) {
+        m.$('#hubErr').textContent = 'Enter a valid Supabase project reference.';
+        return;
+      }
+      const url = new URL(c.url);
+      url.searchParams.set('project_ref', projectRef);
+      m.close();
+      oauthConnect(Object.assign({}, c, { url: url.toString() }), done);
+    };
+    m.$('#hubOk').onclick = go;
+    m.ov.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });
+    setTimeout(() => m.$('#hubProjectRef').focus(), 60);
+  }
+
   function connect(id, done) {
     const c = find(id);
     if (!c) return;
+    if (c.projectRefRequired) return projectScopeModal(c, done);
     if (c.auth === 'token' || c.auth === 'custom') return tokenModal(c, done);
     if (c.auth === 'oauth') return oauthConnect(c, done);
     const m = modal(`<h3>Connecting ${esc(c.name)}</h3><div class="hub-wait"><div class="hub-spin"></div><p id="hubMsg">Checking the connection</p></div>`);
@@ -296,7 +321,7 @@
     root.innerHTML = `
       <div class="hub-bar"><input class="hub-search" type="search" placeholder="Search connectors" aria-label="Search connectors"/>
       <div class="hub-cats">${CATS.map((c) => `<button type="button" data-c="${c}" class="${c === 'All' ? 'on' : ''}">${c}</button>`).join('')}</div></div>
-      <div class="hub-summary" aria-live="polite"></div><div class="hub-list"></div>
+      <div class="hub-summary" aria-live="polite"></div><div class="hub-list"></div>`;
     const list = root.querySelector('.hub-list');
     const draw = () => {
       const have = load();
