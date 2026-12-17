@@ -56,7 +56,7 @@
       desc: 'Projects, deployments and logs.' },
     { id: 'neon', name: 'Neon', cat: 'Data', icon: 'db', url: 'https://mcp.neon.tech/mcp', auth: 'oauth',
       desc: 'Serverless Postgres: branches, schemas and queries.' },
-    { id: 'supabase', name: 'Supabase', cat: 'Data', icon: 'db', url: 'https://mcp.supabase.com/mcp?read_only=true&features=docs,database,debugging,development,functions', auth: 'oauth', projectRefRequired: true, readOnly: true,
+    { id: 'supabase-remote', name: 'Supabase Project MCP', cat: 'Data', icon: 'db', url: 'https://mcp.supabase.com/mcp?read_only=true&features=docs,database,debugging,development,functions', auth: 'oauth', projectRefRequired: true, readOnly: true,
       desc: 'Project-scoped database, logs, advisors, types and Edge Functions. Connected in read-only mode.' },
     { id: 'sentry', name: 'Sentry', cat: 'Developer', icon: 'alert', url: 'https://mcp.sentry.dev/mcp', auth: 'oauth',
       desc: 'Issues, stack traces and release health.' },
