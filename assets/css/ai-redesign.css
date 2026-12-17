@@ -197,3 +197,16 @@ body.ai-page .code-block-wrap pre,
 body.ai-page .ai-thinking-content {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
+
+body.ai-page #ai-input,
+body.ai-page .welcome-card-icon,
+body.ai-page .history-foot-mark,
+body.ai-page #model-modal-head h2,
+body.ai-page #mcp-panel-head h2,
+body.ai-page .ai-confirm-title,
+body.ai-page .ai-thinking-empty {
+  font-family: "DidactGothic", system-ui, sans-serif;
+}
+body.ai-page .ai-tools-content {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
