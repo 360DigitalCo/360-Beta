@@ -316,6 +316,10 @@
   }
 
   function updateSidebarTitle(id, title) {
+    // Keep the in-memory search index in sync with the visible row.
+    const cached = conversationCache.find(conv => String(conv.id) === String(id));
+    if (cached) cached.title = title;
+
     // Patch the sidebar item's text directly instead of re-fetching /
     // re-rendering the whole list, so renaming doesn't cause a flash.
     if (!convList) return;
