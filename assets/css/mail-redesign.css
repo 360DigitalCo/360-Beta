@@ -322,3 +322,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   color: var(--mail-muted);
   font-weight: 600;
 }
+
+body.dark .mail-security-strip {
+  border-color: var(--mail-line);
+  background: var(--mail-surface-soft);
+  color: var(--mail-muted);
+}
+body.dark .compose-e2ee.on,
+body.dark .compose-e2ee.pending,
+body.dark .compose-e2ee.off {
+  color: var(--mail-muted);
+}
