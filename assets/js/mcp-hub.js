@@ -266,11 +266,24 @@
     const m = modal(`
       <h3>${esc(e.name)}</h3>
       <p class="hub-help">${tools.length} tool${tools.length === 1 ? '' : 's'} available${e.server ? ' from ' + esc(e.server) : ''}.</p>
-      <label class="hub-switch"><input type="checkbox" id="hubW" ${e.allowWrites ? 'checked' : ''}/><span>Allow tools that change data</span></label>
-      <p class="hub-help">Off by default. With this off, 360 AI only reads from ${esc(e.name)}.</p>
-      <div class="hub-tools">${tools.slice(0, 60).map((t) => `<div><b>${esc(t.name)}</b><span>${esc(t.description || '')}</span></div>`).join('')}</div>
+      <label class="hub-switch"><input type="checkbox" id="hubW" ${e.allowWrites ? 'checked' : ''} ${e.readOnly ? 'disabled' : ''}/><span>Allow tools that change data</span></label>
+      <p class="hub-help">${e.readOnly ? 'This provider connection is read-only. Write operations are disabled at the service level.' : 'Off by default. With this off, 360 AI only reads from ' + esc(e.name) + '. Enable writes only when you understand what the server can change.'}</p>
+      <input class="hub-in" id="hubToolSearch" type="search" placeholder="Search available tools" aria-label="Search available tools"/>
+      <div class="hub-tool-count" id="hubToolCount"></div>
+      <div class="hub-tools" id="hubToolList"></div>
       <div class="hub-actions"><button class="c-ripple-btn c-ripple-btn--danger" id="hubOff" type="button">Disconnect</button>
       <button class="c-ripple-btn" id="hubDone" type="button">Done</button></div>`);
+    const renderTools = () => {
+      const query = m.$('#hubToolSearch').value.trim().toLowerCase();
+      const matching = tools.filter(t => (t.name + ' ' + (t.description || '')).toLowerCase().includes(query));
+      m.$('#hubToolCount').textContent = matching.length + ' matching tool' + (matching.length === 1 ? '' : 's');
+      m.$('#hubToolList').innerHTML = matching.slice(0, 100).map(t => {
+        const access = t.readOnly ? 'Read' : 'Write or unknown';
+        return '<div><b>' + esc(t.name) + ' <em>' + access + '</em></b><span>' + esc(t.description || '') + '</span></div>';
+      }).join('') || '<div class="hub-tool-none">No tools match this search.</div>';
+    };
+    m.$('#hubToolSearch').addEventListener('input', renderTools);
+    renderTools();
     m.$('#hubW').onchange = (ev) => patch(id, { allowWrites: ev.target.checked });
     m.$('#hubOff').onclick = () => { remove(id); m.close(); };
     m.$('#hubDone').onclick = m.close;
@@ -283,10 +296,14 @@
     root.innerHTML = `
       <div class="hub-bar"><input class="hub-search" type="search" placeholder="Search connectors" aria-label="Search connectors"/>
       <div class="hub-cats">${CATS.map((c) => `<button type="button" data-c="${c}" class="${c === 'All' ? 'on' : ''}">${c}</button>`).join('')}</div></div>
-      <div class="hub-list"></div>`;
+      <div class="hub-summary" aria-live="polite"></div><div class="hub-list"></div>
     const list = root.querySelector('.hub-list');
     const draw = () => {
       const have = load();
+      const summary = root.querySelector('.hub-summary');
+      const connectedCount = Object.keys(have).length;
+      const availableCount = CATALOG.filter(c => c.id !== 'custom').length + Object.keys(have).filter(id => !CATALOG.some(c => c.id === id)).length;
+      summary.textContent = availableCount + ' connectors available · ' + connectedCount + ' connected';
       const rows = CATALOG.filter((c) => (cat === 'All' || c.cat === cat) && (!q || (c.name + ' ' + c.desc).toLowerCase().includes(q)));
       const mine = Object.values(have).filter((e) => !CATALOG.some((c) => c.id === e.id) && (cat === 'All' || cat === 'Custom') && (!q || e.name.toLowerCase().includes(q)));
       const card = (c, e) => `<div class="hub-card${e ? ' on' : ''}">
