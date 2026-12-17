@@ -59,3 +59,11 @@
 .hub-tools b{font-weight:600;font-size:12.5px}
 .hub-tools span{color:var(--desk-muted,#6b7280);line-height:1.4}
 @media(max-width:560px){.hub-list{grid-template-columns:1fr}}
+
+.hub-summary{font-size:12px;color:var(--desk-muted,#6b7280);font-variant-numeric:tabular-nums}
+.hub-tool-count{font-size:11px;color:var(--desk-muted,#6b7280)}
+.hub-tools em{margin-left:5px;font-size:10px;font-style:normal;font-weight:600;color:var(--desk-muted,#6b7280)}
+.hub-tool-none{padding:12px;color:var(--desk-muted,#6b7280);font-size:12px}
+.hub-switch input:disabled{opacity:.5;cursor:not-allowed}
+.hub-tool-list-note{font-size:11px;color:var(--desk-muted,#6b7280)}
+@media(max-width:560px){.hub-cats{gap:5px}.hub-cats button{padding:6px 9px}}
