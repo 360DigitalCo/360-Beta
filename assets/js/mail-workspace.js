@@ -865,12 +865,15 @@
                 button.dataset.id = id;
                 button.title = def[1];
                 button.setAttribute('aria-label', def[1]);
-                button.innerHTML = '<span data-octicon="' + def[2] + '"></span>';
+                button.innerHTML = window.Octicons
+                    ? window.Octicons.icon(def[2])
+                    : '<span data-octicon="' + def[2] + '"></span>';
                 actions.appendChild(button);
             });
             row.appendChild(actions);
         });
-        if (window.Octicons) Octicons.hydrate(scroll);
+        // Do not hydrate the observed list here. Rewriting icon innerHTML inside
+        // this MutationObserver would trigger itself continuously.
     }
 
     function setupRows() {
