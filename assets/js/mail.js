@@ -342,8 +342,8 @@
   function renderList() {
     const scroll = $("mailListScroll");
     if (!filteredEmails.length) {
-      const icons = { inbox:"📭", sent:"📨", starred:"⭐", scheduled:"⏰", category:"📂" };
-      const msgs  = { inbox:"No messages yet", sent:"No sent messages", starred:"Nothing starred", scheduled:"Nothing scheduled", category:"No messages from these senders" };
+      const icons = { inbox:"📭", sent:"📨", starred:"⭐", scheduled:"⏰", category:"📂", archive:"🗂", spam:"🛡", trash:"🗑" };
+      const msgs  = { inbox:"No messages yet", sent:"No sent messages", starred:"Nothing starred", scheduled:"Nothing scheduled", category:"No messages from these senders", archive:"No archived messages", spam:"No spam messages", trash:"Trash is empty" };
       scroll.innerHTML = `<div class="mail-empty">
         <div class="mail-empty-icon">${icons[currentFolder]||"📭"}</div>
         <div class="mail-empty-text">${msgs[currentFolder]||"Empty"}</div>
@@ -1406,6 +1406,7 @@
         const bi = $("msBlockImages");
         if (bi) bi.checked = localStorage.getItem("360mail_blockImages") !== "false";
       }
+      window.dispatchEvent(new CustomEvent("mail360:selection"));
     });
 
     $("msBlockImages")?.addEventListener("change", e => localStorage.setItem("360mail_blockImages", e.target.checked));
@@ -1552,7 +1553,7 @@
       window.dispatchEvent(new CustomEvent("mail360:selection"));
     },
     async deleteFromServer(ids) {
-      const list = Array.isArray(ids) ? [...new Set(Array.isArray(ids) ? ids : [ids])] : [ids];
+      const list = [...new Set(Array.isArray(ids) ? ids : [ids])];
       if (!list.length) return;
       const { data, error } = await sb.from("inbox").delete()
         .in("id", list)
@@ -1562,7 +1563,7 @@
       const deletedIds = new Set((data || []).map(row => row.id));
       const missing = list.filter(id => !deletedIds.has(id));
       if (missing.length) {
-        throw new Error(missing.length + " message(s) were not confirmed as deleted. They may still exist on the server; check mailbox permissions and refresh.");
+        throw new Error(missing.length + " message(s) were not confirmed as deleted. They remain in Trash. This can happen when the inbox DELETE or SELECT row-security policy does not permit the operation.");
       }
       allEmails = allEmails.filter(item => !list.includes(item.id));
       if (list.includes(selectedId)) {
