@@ -340,3 +340,5 @@
     #mailApp .mail-rule-checks { grid-column: auto; flex-direction: column; }
     #mailApp .mail-rule-enabled { grid-column: auto; }
 }
+
+#mailApp .mw-action-icon[hidden] { display: none !important; }
