@@ -227,14 +227,32 @@ Deno.serve(async (req: Request) => {
   }
 
   const threadKey = inReplyTo || (referencesHeader ? referencesHeader.trim().split(/\\s+/).pop() : null) || messageId;
+  const cleanBodyHtml = clean(bodyHtml);
+  const cleanBodyText = bodyText || (cleanBodyHtml ? sanitizeHtml(cleanBodyHtml, { allowedTags: [], allowedAttributes: {} }).replace(/\\s+/g, ' ').trim() : null);
+  let threadKey = inReplyTo || (referencesHeader ? referencesHeader.trim().split(/\\s+/).pop() : null) || messageId;
+  const referenceIds = [
+    referencesHeader ? referencesHeader.trim().split(/\\s+/)[0] : null,
+    inReplyTo,
+  ].filter((value): value is string => !!value);
+  if (referenceIds.length) {
+    const { data: ancestors, error: ancestorError } = await sb.from('inbox_readable')
+      .select('message_id,thread_key')
+      .eq('owner_email', toAddr)
+      .in('message_id', referenceIds)
+      .limit(1);
+    if (ancestorError) console.warn('Could not resolve inbound thread ancestry:', ancestorError.message);
+    const ancestor = ancestors?.[0];
+    if (ancestor?.thread_key || ancestor?.message_id) threadKey = ancestor.thread_key || ancestor.message_id;
+  }
+
   const { data: savedMessage, error } = await sb.from('inbox').insert({
     owner_email: toAddr,
     direction: 'in',
     from_addr: fromAddr,
     to_addr: toAddr,
     subject,
-    body_html: clean(bodyHtml),
-    body_text: bodyText,
+    body_html: cleanBodyHtml,
+    body_text: cleanBodyText,
     attachments: attachments.length ? attachments : [],
     resend_id: emailId || null,
     read: false,
