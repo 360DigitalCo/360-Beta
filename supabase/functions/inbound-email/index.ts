@@ -96,11 +96,11 @@ Deno.serve(async (req: Request) => {
   const meta = event.data as Record<string, unknown>;
   const emailId = meta.email_id as string;
   const toField = meta.to as string | string[];
-  const toAddr = (Array.isArray(toField) ? toField[0] : toField)?.toLowerCase().trim();
-
   const acceptedDomains = ['@360-search.com', '@mail.360-search.com'];
-  if (!toAddr || !acceptedDomains.some(domain => toAddr.endsWith(domain)))
-    return new Response('ok', { status: 200 });
+  const toAddresses = [...new Set((Array.isArray(toField) ? toField : [toField])
+    .map(value => String(value || '').toLowerCase().trim())
+    .filter(address => address && acceptedDomains.some(domain => address.endsWith(domain))))];
+  if (!toAddresses.length) return new Response('ok', { status: 200 });
 
   let bodyHtml: string | null = null;
   let bodyText: string | null = null;
@@ -152,19 +152,33 @@ Deno.serve(async (req: Request) => {
 
   const { data: recipientProfiles, error: profileError } = await sb
     .from('profiles')
-    .select('id')
-    .eq('mail_address', toAddr);
-  if (profileError) console.error('Could not resolve recipient profile IDs for attachments:', profileError.message);
-  const recipientIds = [...new Set((recipientProfiles || []).map((profile: { id: string }) => profile.id))];
+    .select('id,mail_address')
+    .in('mail_address', toAddresses);
+  if (profileError) {
+    console.error('Could not resolve recipient profile IDs for attachments:', profileError.message);
+    return new Response('DB error', { status: 500 });
+  }
+  const recipientIdsByAddress = new Map<string, string[]>();
+  for (const address of toAddresses) recipientIdsByAddress.set(address, []);
+  (recipientProfiles || []).forEach((profile: { id: string; mail_address: string }) => {
+    const address = String(profile.mail_address || '').toLowerCase().trim();
+    const ids = recipientIdsByAddress.get(address);
+    if (ids && !ids.includes(profile.id)) ids.push(profile.id);
+  });
+
+  const alreadyReceived = new Set<string>();
   if (emailId) {
     const { data: duplicates, error: duplicateError } = await sb.from('inbox_readable')
-      .select('id').eq('owner_email', toAddr).eq('resend_id', emailId).limit(1);
+      .select('owner_email')
+      .eq('resend_id', emailId)
+      .in('owner_email', toAddresses);
     if (duplicateError) {
       console.error('Could not verify inbound webhook idempotency:', duplicateError.message);
       return new Response('DB error', { status: 500 });
     }
-    if (duplicates?.length) return new Response('ok', { status: 200 });
+    (duplicates || []).forEach(row => alreadyReceived.add(String(row.owner_email || '').toLowerCase()));
   }
+
   const downloadMetadata = new Map<string, Record<string, unknown>>();
   if (emailId && RESEND_API_KEY && attachmentMetadata.length) {
     try {
@@ -186,7 +200,15 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  attachments = [];
+  const attachmentSources: {
+    filename: string;
+    content_type: string;
+    size: number;
+    content_id: string | null;
+    content_disposition: string | null;
+    bytes: Uint8Array | null;
+  }[] = [];
+
   for (const item of attachmentMetadata) {
     const attachmentId = String(item.id || '');
     const resolved = (attachmentId && downloadMetadata.get(attachmentId)) || item;
@@ -195,9 +217,10 @@ Deno.serve(async (req: Request) => {
     const size = Number(resolved.size || item.size || 0);
     const contentId = String(resolved.content_id || item.content_id || '').slice(0, 240);
     const contentDisposition = String(resolved.content_disposition || item.content_disposition || '').slice(0, 32);
-    const paths: { owner_id: string; path: string }[] = [];
+    let bytes: Uint8Array | null = null;
     const downloadUrl = String(resolved.download_url || '');
-    if (downloadUrl && recipientIds.length) {
+
+    if (downloadUrl) {
       try {
         const parsedUrl = new URL(downloadUrl);
         if (parsedUrl.protocol !== 'https:' || !(parsedUrl.hostname === 'resend.com' || parsedUrl.hostname.endsWith('.resend.com'))) {
@@ -207,88 +230,123 @@ Deno.serve(async (req: Request) => {
         if (!download.ok) throw new Error('Attachment download failed: ' + download.status);
         const declaredSize = Number(download.headers.get('content-length') || 0);
         if (declaredSize > MAX_ATTACHMENT_BYTES || size > MAX_ATTACHMENT_BYTES) throw new Error('Attachment exceeds the 24 MB limit');
-        const bytes = new Uint8Array(await download.arrayBuffer());
+        bytes = new Uint8Array(await download.arrayBuffer());
         if (bytes.byteLength > MAX_ATTACHMENT_BYTES) throw new Error('Attachment exceeds the 24 MB limit');
-        const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, '_') || 'attachment';
-        for (const ownerId of recipientIds) {
-          const path = ownerId + '/' + crypto.randomUUID() + '-' + safeName;
-          const { error: uploadError } = await sb.storage.from(PRIVATE_BUCKET).upload(path, bytes, {
-            contentType,
-            upsert: false,
-          });
-          if (uploadError) throw uploadError;
-          paths.push({ owner_id: ownerId, path });
-        }
       } catch (error) {
-        if (paths.length) {
-          const { error: cleanupError } = await sb.storage.from(PRIVATE_BUCKET).remove(paths.map(item => item.path));
-          if (cleanupError) console.error('Could not clean up a partial inbound attachment upload:', cleanupError.message);
-          paths.length = 0;
-        }
-        console.error('Inbound attachment could not be stored privately:', filename, error);
+        console.error('Inbound attachment could not be downloaded:', filename, error);
       }
     }
-    attachments.push({
+
+    attachmentSources.push({
       filename,
       content_type: contentType,
       size: Number.isFinite(size) && size >= 0 ? size : 0,
       content_id: contentId || null,
       content_disposition: contentDisposition || null,
-      storage_bucket: paths.length ? PRIVATE_BUCKET : null,
-      storage_paths: paths,
-      download_url: null,
+      bytes,
     });
   }
 
   const cleanBodyHtml = clean(bodyHtml);
-  const cleanBodyText = bodyText || (cleanBodyHtml ? sanitizeHtml(cleanBodyHtml, { allowedTags: [], allowedAttributes: {} }).replace(/\s+/g, ' ').trim() : null);
-  let threadKey = inReplyTo || (referencesHeader ? referencesHeader.trim().split(/\s+/).pop() : null) || messageId;
+  const cleanBodyText = bodyText || (cleanBodyHtml
+    ? sanitizeHtml(cleanBodyHtml, { allowedTags: [], allowedAttributes: {} }).replace(/\s+/g, ' ').trim()
+    : null);
   const referenceIds = [
     referencesHeader ? referencesHeader.trim().split(/\s+/)[0] : null,
     inReplyTo,
   ].filter((value): value is string => !!value);
-  if (referenceIds.length) {
-    const { data: ancestors, error: ancestorError } = await sb.from('inbox_readable')
-      .select('message_id,thread_key')
-      .eq('owner_email', toAddr)
-      .in('message_id', referenceIds)
-      .limit(1);
-    if (ancestorError) console.warn('Could not resolve inbound thread ancestry:', ancestorError.message);
-    const ancestor = ancestors?.[0];
-    if (ancestor?.thread_key || ancestor?.message_id) threadKey = ancestor.thread_key || ancestor.message_id;
+
+  for (const toAddr of toAddresses) {
+    if (alreadyReceived.has(toAddr)) continue;
+    const recipientIds = recipientIdsByAddress.get(toAddr) || [];
+    const recipientAttachments: Record<string, unknown>[] = [];
+    const uploadedPaths: string[] = [];
+
+    for (const attachment of attachmentSources) {
+      const paths: { owner_id: string; path: string }[] = [];
+      if (attachment.bytes && recipientIds.length) {
+        const safeName = attachment.filename.replace(/[^a-zA-Z0-9._-]/g, '_') || 'attachment';
+        try {
+          for (const ownerId of recipientIds) {
+            const path = ownerId + '/' + crypto.randomUUID() + '-' + safeName;
+            const { error: uploadError } = await sb.storage.from(PRIVATE_BUCKET).upload(path, attachment.bytes, {
+              contentType: attachment.content_type,
+              upsert: false,
+            });
+            if (uploadError) throw uploadError;
+            paths.push({ owner_id: ownerId, path });
+            uploadedPaths.push(path);
+          }
+        } catch (error) {
+          if (paths.length) {
+            const { error: cleanupError } = await sb.storage.from(PRIVATE_BUCKET).remove(paths.map(entry => entry.path));
+            if (cleanupError) console.error('Could not clean up a partial inbound attachment upload:', cleanupError.message);
+            paths.length = 0;
+          }
+          console.error('Inbound attachment could not be stored privately:', attachment.filename, error);
+        }
+      }
+      recipientAttachments.push({
+        filename: attachment.filename,
+        content_type: attachment.content_type,
+        size: attachment.size,
+        content_id: attachment.content_id,
+        content_disposition: attachment.content_disposition,
+        storage_bucket: paths.length ? PRIVATE_BUCKET : null,
+        storage_paths: paths,
+        download_url: null,
+      });
+    }
+
+    let threadKey = inReplyTo
+      || (referencesHeader ? referencesHeader.trim().split(/\s+/).pop() : null)
+      || messageId;
+    if (referenceIds.length) {
+      const { data: ancestors, error: ancestorError } = await sb.from('inbox_readable')
+        .select('message_id,thread_key')
+        .eq('owner_email', toAddr)
+        .in('message_id', referenceIds)
+        .limit(1);
+      if (ancestorError) console.warn('Could not resolve inbound thread ancestry:', ancestorError.message);
+      const ancestor = ancestors?.[0];
+      if (ancestor?.thread_key || ancestor?.message_id) threadKey = ancestor.thread_key || ancestor.message_id;
+    }
+
+    const { data: savedMessage, error } = await sb.from('inbox').insert({
+      owner_email: toAddr,
+      direction: 'in',
+      from_addr: fromAddr,
+      to_addr: toAddr,
+      subject,
+      body_html: cleanBodyHtml,
+      body_text: cleanBodyText,
+      attachments: recipientAttachments,
+      resend_id: emailId || null,
+      read: false,
+      status: 'sent',
+      message_id: messageId,
+      in_reply_to: inReplyTo,
+      references_header: referencesHeader,
+      thread_key: threadKey,
+    }).select('id,owner_email_hash').single();
+
+    if (error) {
+      if (uploadedPaths.length) {
+        const { error: cleanupError } = await sb.storage.from(PRIVATE_BUCKET).remove(uploadedPaths);
+        if (cleanupError) console.error('Could not clean up attachments for a failed recipient insert:', cleanupError.message);
+      }
+      console.error('DB insert error for inbound recipient:', toAddr, error);
+      return new Response('DB error', { status: 500 });
+    }
+
+    if (authentication && savedMessage?.id && savedMessage?.owner_email_hash) {
+      const { error: authError } = await sb.from('mail_authentication').insert({
+        inbox_id: savedMessage.id,
+        owner_email_hash: savedMessage.owner_email_hash,
+        ...authentication,
+      });
+      if (authError) console.error('Could not save receiving-provider authentication verdicts:', authError.message);
+    }
   }
-
-  const { data: savedMessage, error } = await sb.from('inbox').insert({
-    owner_email: toAddr,
-    direction: 'in',
-    from_addr: fromAddr,
-    to_addr: toAddr,
-    subject,
-    body_html: cleanBodyHtml,
-    body_text: cleanBodyText,
-    attachments: attachments.length ? attachments : [],
-    resend_id: emailId || null,
-    read: false,
-    status: 'sent',
-    message_id: messageId,
-    in_reply_to: inReplyTo,
-    references_header: referencesHeader,
-    thread_key: threadKey,
-  }).select('id,owner_email_hash').single();
-
-  if (error) {
-    console.error('DB insert error:', error);
-    return new Response('DB error', { status: 500 });
-  }
-
-  if (authentication && savedMessage?.id && savedMessage?.owner_email_hash) {
-    const { error: authError } = await sb.from('mail_authentication').insert({
-      inbox_id: savedMessage.id,
-      owner_email_hash: savedMessage.owner_email_hash,
-      ...authentication,
-    });
-    if (authError) console.error('Could not save receiving-provider authentication verdicts:', authError.message);
-  }
-
   return new Response('ok', { status: 200 });
 });
