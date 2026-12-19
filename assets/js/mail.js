@@ -236,7 +236,7 @@
         [profile.email, profile.mail_address].forEach(value => {
           const address = normalizeMailboxAddress(value);
           if (!address) return;
-          if (name && !senderNameByAddress.has(address)) senderNameByAddress.set(address, name);
+          if (name && !senderNameByAddress.has(address)) { senderNameByAddress.set(address, name); changed = true; }
           if (url && !senderAvatarByAddress.has(address)) {
             senderAvatarByAddress.set(address, url);
             changed = true;
