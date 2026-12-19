@@ -17,7 +17,7 @@
 <link href="/assets/css/responsive.css" rel="stylesheet"/>
 <link href="/assets/css/mail.css?v=7" rel="stylesheet"/>
 <link href="/assets/css/mail-redesign.css?v=2" rel="stylesheet"/>
-<link href="/assets/css/mail-workspace.css?v=1" rel="stylesheet"/>
+<link href="/assets/css/mail-workspace.css?v=2" rel="stylesheet"/>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
 <meta name="description" content="360 Mail with recipient-key encryption for supported 360 addresses, custom domains, scheduled delivery, and no ads."/>
@@ -134,6 +134,7 @@
       <input id="mailSearch" placeholder="Search mail" type="search" autocomplete="off" aria-label="Search mail" title="Search operators: from:, to:, subject:, is:unread, is:read, is:starred, is:scheduled, is:encrypted, has:attachment"/>
     </label>
     <div class="mail-top-actions">
+      <label class="mail-layout-control" for="mailLayoutSelect"><span class="mail-layout-label">View</span><select id="mailLayoutSelect" aria-label="Reading layout" title="Choose how messages open"><option value="split">Side panel</option><option value="bottom">Below list</option><option value="focus">Focus reader</option><option value="full">Full reader</option></select></label>
       <button class="mail-icon-button" id="mailShortcutsBtn" type="button" title="Keyboard shortcuts" aria-label="Keyboard shortcuts"><span data-octicon="apps"></span></button>
       <button class="mail-icon-button" id="mailHeaderSettingsBtn" type="button" title="Settings" aria-label="Open mail settings"><span data-octicon="gear"></span></button>
       <div id="mailHeaderAccount"></div>
@@ -191,6 +192,7 @@
     <div class="folder-item" data-builtin="1" data-folder="trash" title="Trash">
       <span class="fi-icon"><span data-octicon="trash"></span></span>
       <span class="fi-name">Trash</span>
+      <span class="folder-badge" id="trashBadge" style="display:none;"></span>
     </div>
 
     <div class="folder-label" id="customFolderLabel" style="display:none;">
@@ -216,7 +218,7 @@
     </div>
 
     <div class="mail-address-pill" id="myAddressPill">Loading…</div>
-    <div class="mail-local-note">Archive, spam, trash, snooze, drafts and blocked senders are saved on this browser only.</div>
+    <div class="mail-local-note">Trash, archive, spam, snooze, drafts and blocked senders are local to this browser. Permanently delete messages from Trash to remove them from the server.</div>
 
     <!-- Security status strip -->
     <div class="mail-security-strip" id="mailSecurityStrip" style="display:none;">
@@ -313,6 +315,31 @@
     <div id="mailSettings" style="display:none;flex-direction:column;flex:1;overflow-y:auto;">
       <div class="msettings-wrap">
         <div class="msettings-title">Mail Settings</div>
+
+        <div class="msettings-section">Display &amp; Layout</div>
+        <div class="msettings-row mail-layout-setting">
+          <div class="msettings-info">
+            <div class="msettings-label">Reading layout</div>
+            <div class="msettings-sub">Choose where a message opens. Focus and full reader hide the message list while you read.</div>
+          </div>
+          <select class="msettings-select" id="msReadingLayout" aria-label="Reading layout">
+            <option value="split">Side panel</option>
+            <option value="bottom">Below list</option>
+            <option value="focus">Focus reader</option>
+            <option value="full">Full reader</option>
+          </select>
+        </div>
+        <div class="msettings-row mail-layout-setting">
+          <div class="msettings-info">
+            <div class="msettings-label">Message list density</div>
+            <div class="msettings-sub">Adjust the amount of space each message uses.</div>
+          </div>
+          <select class="msettings-select" id="msMailDensity" aria-label="Message list density">
+            <option value="compact">Compact</option>
+            <option value="comfortable">Comfortable</option>
+            <option value="spacious">Spacious</option>
+          </select>
+        </div>
 
         <div class="msettings-section">Security & Encryption</div>
         <div class="msettings-row">
@@ -584,6 +611,6 @@
 </div>
 <div class="mail-workspace-toast" id="mailWorkspaceToast" role="status" aria-live="polite"><span id="mailWorkspaceToastText"></span><button type="button" id="mailWorkspaceUndo" hidden>Undo</button></div>
 <script src="/assets/js/mail.js"></script>
-<script src="/assets/js/mail-workspace.js?v=1"></script>
+<script src="/assets/js/mail-workspace.js?v=2"></script>
 </body>
 </html>

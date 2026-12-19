@@ -19,6 +19,8 @@
     let rowObserver = null;
     let snoozeTimer = null;
     let contactDebounce = 0;
+    let displayPrefsKey = '';
+    let displayPrefs = { readerLayout: 'split', density: 'comfortable' };
 
     const labels = {
         inbox: 'Inbox', sent: 'Sent', starred: 'Starred', scheduled: 'Scheduled',
@@ -81,9 +83,11 @@
 
     function refresh() {
         updateDraftBadge();
+        updateTrashBadge();
         if (window.Mail360) window.Mail360.refresh();
         enhanceRows();
         updateReaderActions();
+        applyDisplayPrefs();
     }
 
     function currentTitle() {
@@ -94,6 +98,7 @@
     function refreshFolder() {
         const ctx = context();
         if (!ctx) return;
+        updateTrashBadge();
         window.Mail360.setFolder(ctx.currentFolder, currentTitle());
     }
 
@@ -103,6 +108,95 @@
         const count = store.drafts.length;
         badge.textContent = count > 99 ? '99+' : String(count);
         badge.style.display = count ? 'inline-flex' : 'none';
+    }
+
+    function updateTrashBadge() {
+        const badge = $('trashBadge');
+        if (!badge) return;
+        const ctx = context();
+        const knownIds = new Set((ctx?.emails || []).map(item => item.id));
+        const count = store.trash.filter(id => knownIds.has(id)).length;
+        badge.textContent = count > 99 ? '99+' : String(count);
+        badge.style.display = count ? 'inline-flex' : 'none';
+    }
+
+    function loadDisplayPrefs() {
+        const ctx = context();
+        if (!ctx?.user) return;
+        displayPrefsKey = '360mail_display:' + ctx.user.id;
+        let saved = {};
+        try { saved = JSON.parse(localStorage.getItem(displayPrefsKey) || '{}'); } catch {}
+        const layouts = ['split', 'bottom', 'focus', 'full'];
+        const densities = ['compact', 'comfortable', 'spacious'];
+        displayPrefs = {
+            readerLayout: layouts.includes(saved.readerLayout) ? saved.readerLayout : 'split',
+            density: densities.includes(saved.density) ? saved.density : 'comfortable'
+        };
+        applyDisplayPrefs();
+    }
+
+    function saveDisplayPrefs() {
+        if (!displayPrefsKey) return;
+        try {
+            localStorage.setItem(displayPrefsKey, JSON.stringify(displayPrefs));
+        } catch {
+            showToast('Could not save display preferences in this browser.');
+        }
+    }
+
+    function applyDisplayPrefs() {
+        const app = $('mailApp');
+        if (!app) return;
+        const ctx = context();
+        const reader = $('mailReadContent');
+        const settings = $('mailSettings');
+        const settingsOpen = !!settings && settings.style.display !== 'none';
+        const readerOpen = settingsOpen || (!!ctx?.selectedId && reader?.style.display !== 'none');
+
+        app.dataset.readerLayout = displayPrefs.readerLayout;
+        app.dataset.density = displayPrefs.density;
+        app.classList.toggle('reader-open', readerOpen);
+
+        ['mailLayoutSelect', 'msReadingLayout'].forEach(id => {
+            const control = $(id);
+            if (control && control.value !== displayPrefs.readerLayout) control.value = displayPrefs.readerLayout;
+        });
+        const densityControl = $('msMailDensity');
+        if (densityControl && densityControl.value !== displayPrefs.density) densityControl.value = displayPrefs.density;
+
+        const back = $('rdBack');
+        if (back) {
+            const shouldShow = displayPrefs.readerLayout === 'focus'
+                || displayPrefs.readerLayout === 'full'
+                || window.innerWidth < 900;
+            back.style.display = shouldShow ? 'inline-flex' : 'none';
+        }
+    }
+
+    function setReaderLayout(value) {
+        const layouts = ['split', 'bottom', 'focus', 'full'];
+        if (!layouts.includes(value)) return;
+        displayPrefs.readerLayout = value;
+        saveDisplayPrefs();
+        applyDisplayPrefs();
+    }
+
+    function setMailDensity(value) {
+        const densities = ['compact', 'comfortable', 'spacious'];
+        if (!densities.includes(value)) return;
+        displayPrefs.density = value;
+        saveDisplayPrefs();
+        applyDisplayPrefs();
+    }
+
+    function closeReader() {
+        if (!window.Mail360) return;
+        window.Mail360.clearSelection();
+        if (window.innerWidth < 900) {
+            $('mailReadPane')?.classList.remove('show');
+            $('mailListPanel')?.classList.add('show');
+        }
+        applyDisplayPrefs();
     }
 
     function isBlocked(item) {
@@ -628,11 +722,11 @@
         const confirmButton = $('confirmDelete');
         if (ctx.currentFolder === 'trash') {
             if (confirmTitle) confirmTitle.textContent = 'Permanently delete message?';
-            if (confirmSub) confirmSub.textContent = 'This removes the message from the mail server and cannot be undone.';
+            if (confirmSub) confirmSub.textContent = 'This permanently removes the selected message from the mail server. This cannot be undone.';
             if (confirmButton) confirmButton.textContent = 'Delete forever';
         } else {
             if (confirmTitle) confirmTitle.textContent = 'Move message to Trash?';
-            if (confirmSub) confirmSub.textContent = 'This hides the message on this browser. It is not removed from the mail server.';
+            if (confirmSub) confirmSub.textContent = 'This moves the message to this browser’s Trash. Open Trash to restore it or permanently delete it from the mail server.';
             if (confirmButton) confirmButton.textContent = 'Move to Trash';
         }
     }
@@ -988,12 +1082,14 @@
         initializedUser = ctx.user.id;
         storeKey = PREFIX + ctx.user.id;
         loadStore();
+        loadDisplayPrefs();
         if (!listenersBound) {
             setupHeader();
             setupDrafts();
             setupContacts();
             setupActions();
             setupKeyboard();
+            setupDisplayPreferences();
             window.addEventListener('storage', event => {
                 if (event.key === storeKey) {
                     loadStore();
@@ -1006,10 +1102,30 @@
         setupNotifications();
         setupLocalSecuritySettings();
         updateDraftBadge();
+        updateTrashBadge();
         refresh();
         expireSnoozes();
         if (snoozeTimer) clearInterval(snoozeTimer);
         snoozeTimer = setInterval(expireSnoozes, 60000);
+    }
+
+    function setupDisplayPreferences() {
+        ['mailLayoutSelect', 'msReadingLayout'].forEach(id => {
+            const control = $(id);
+            if (!control || control.dataset.mailLayoutBound) return;
+            control.dataset.mailLayoutBound = 'true';
+            control.addEventListener('change', () => setReaderLayout(control.value));
+        });
+        const density = $('msMailDensity');
+        if (density && !density.dataset.mailDensityBound) {
+            density.dataset.mailDensityBound = 'true';
+            density.addEventListener('change', () => setMailDensity(density.value));
+        }
+        if (!window._mailDisplayResizeBound) {
+            window.addEventListener('resize', applyDisplayPrefs);
+            window._mailDisplayResizeBound = true;
+        }
+        applyDisplayPrefs();
     }
 
     window.MailWorkspace = {
@@ -1018,13 +1134,16 @@
         getDrafts,
         performAction,
         getThreatSettings,
-        onNewMail
+        onNewMail,
+        setReaderLayout,
+        closeReader,
+        notifyError: showToast
     };
 
     window.addEventListener('mail360:ready', init);
-    window.addEventListener('mail360:opened', updateReaderActions);
-    window.addEventListener('mail360:folder', updateReaderActions);
-    window.addEventListener('mail360:selection', updateReaderActions);
+    window.addEventListener('mail360:opened', () => { applyDisplayPrefs(); updateReaderActions(); });
+    window.addEventListener('mail360:folder', () => { applyDisplayPrefs(); updateReaderActions(); });
+    window.addEventListener('mail360:selection', () => { applyDisplayPrefs(); updateReaderActions(); });
     window.addEventListener('mail360:signed-out', () => {
         const compose = $('composeModal');
         if (compose?.classList.contains('open')) {

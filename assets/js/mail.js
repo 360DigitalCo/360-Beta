@@ -138,8 +138,8 @@
     const name = String(username||"").toLowerCase();
     const local = name.replace(/[^a-z0-9._+-]/g, "");
     if (!local) return null;
-    const founder = ["zaki","zakii","mingze"].includes(name) || name.includes("jayden");
-    return local + (founder ? "@360-search.com" : "@mail.360-search.com");
+    const rootDomain = ["zaki","zakii","mingze","admin","help","support"].includes(name) || name.includes("jayden");
+    return local + (rootDomain ? "@360-search.com" : "@mail.360-search.com");
   }
 
   // ── DOM helpers ────────────────────────────────────────────
@@ -342,8 +342,8 @@
   function renderList() {
     const scroll = $("mailListScroll");
     if (!filteredEmails.length) {
-      const icons = { inbox:"📭", sent:"📨", starred:"⭐", scheduled:"⏰", category:"📂" };
-      const msgs  = { inbox:"No messages yet", sent:"No sent messages", starred:"Nothing starred", scheduled:"Nothing scheduled", category:"No messages from these senders" };
+      const icons = { inbox:"📭", sent:"📨", starred:"⭐", scheduled:"⏰", category:"📂", archive:"🗂", spam:"🛡", trash:"🗑" };
+      const msgs  = { inbox:"No messages yet", sent:"No sent messages", starred:"Nothing starred", scheduled:"Nothing scheduled", category:"No messages from these senders", archive:"No archived messages", spam:"No spam messages", trash:"Trash is empty" };
       scroll.innerHTML = `<div class="mail-empty">
         <div class="mail-empty-icon">${icons[currentFolder]||"📭"}</div>
         <div class="mail-empty-text">${msgs[currentFolder]||"Empty"}</div>
@@ -536,6 +536,10 @@
     const e = allEmails.find(x => x.id === id);
     if (!e) return;
 
+    // Never leave the settings panel layered under a newly opened message.
+    const settingsPanel = $("mailSettings");
+    if (settingsPanel) settingsPanel.style.display = "none";
+
     // Show the reading pane content, hide the no-select placeholder
     $("noMailSelected").style.display   = "none";
     $("mailReadContent").style.display  = "flex";
@@ -703,25 +707,36 @@
 
   // ── Self-destruct ──────────────────────────────────────────
   async function burnEmail(id) {
-    await sb.from("inbox").delete().eq("id", id);
-    allEmails = allEmails.filter(e => e.id !== id);
-    updateBadge(); applyFilter();
+    try {
+      await window.Mail360.deleteFromServer([id]);
+    } catch (error) {
+      console.error("360 Mail self-destruct delete failed:", error);
+      window.MailWorkspace?.notifyError?.("Could not delete this self-destructing message: " + (error?.message || "Unknown error"));
+    }
   }
 
   // ── Cancel a scheduled send ─────────────────────────────────
   async function cancelScheduled(id) {
-    await sb.from("inbox").delete().eq("id", id);
-    allEmails = allEmails.filter(e => e.id !== id);
-    if (selectedId === id) { selectedId = null; hideReadPane(); }
-    updateBadge(); applyFilter();
+    try {
+      await window.Mail360.deleteFromServer([id]);
+    } catch (error) {
+      console.error("360 Mail scheduled-message delete failed:", error);
+      window.MailWorkspace?.notifyError?.("Could not cancel scheduled message: " + (error?.message || "Unknown error"));
+    }
   }
 
   function hideReadPane() {
     $("noMailSelected").style.display  = "flex";
     $("mailReadContent").style.display = "none";
+    const settingsPanel = $("mailSettings");
+    if (settingsPanel) settingsPanel.style.display = "none";
   }
 
   $("rdBack").addEventListener("click", () => {
+    if (window.MailWorkspace?.closeReader) {
+      window.MailWorkspace.closeReader();
+      return;
+    }
     $("mailReadPane").classList.remove("show");
     $("mailListPanel").classList.add("show");
   });
@@ -753,7 +768,10 @@
   $("confirmDelete").addEventListener("click", async () => {
     if (!deleteTarget) return;
     const ids = Array.isArray(deleteTarget) ? deleteTarget : [deleteTarget];
-    await sb.from("inbox").delete().in("id", ids);
+    const { data, error } = await sb.from("inbox").delete().in("id", ids).eq("owner_email", mailAddress).select("id");
+    if (error) { console.error("360 Mail delete failed:", error); return; }
+    const deletedIds = new Set((data || []).map(row => row.id));
+    if (ids.some(id => !deletedIds.has(id))) { console.error("360 Mail delete did not confirm every selected message."); return; }
     allEmails = allEmails.filter(e => !ids.includes(e.id));
     if (ids.includes(selectedId)) { selectedId = null; hideReadPane(); }
     selectedIds.clear();
@@ -1388,6 +1406,7 @@
         const bi = $("msBlockImages");
         if (bi) bi.checked = localStorage.getItem("360mail_blockImages") !== "false";
       }
+      window.dispatchEvent(new CustomEvent("mail360:selection"));
     });
 
     $("msBlockImages")?.addEventListener("change", e => localStorage.setItem("360mail_blockImages", e.target.checked));
@@ -1526,11 +1545,26 @@
     clearDeleteTarget() {
       deleteTarget = null;
     },
+    clearSelection() {
+      selectedId = null;
+      selectedIds.clear();
+      hideReadPane();
+      renderList();
+      window.dispatchEvent(new CustomEvent("mail360:selection"));
+    },
     async deleteFromServer(ids) {
-      const list = Array.isArray(ids) ? ids : [ids];
+      const list = [...new Set(Array.isArray(ids) ? ids : [ids])];
       if (!list.length) return;
-      const { error } = await sb.from("inbox").delete().in("id", list);
+      const { data, error } = await sb.from("inbox").delete()
+        .in("id", list)
+        .eq("owner_email", mailAddress)
+        .select("id");
       if (error) throw error;
+      const deletedIds = new Set((data || []).map(row => row.id));
+      const missing = list.filter(id => !deletedIds.has(id));
+      if (missing.length) {
+        throw new Error(missing.length + " message(s) were not confirmed as deleted. They remain in Trash. This can happen when the inbox DELETE or SELECT row-security policy does not permit the operation.");
+      }
       allEmails = allEmails.filter(item => !list.includes(item.id));
       if (list.includes(selectedId)) {
         selectedId = null;

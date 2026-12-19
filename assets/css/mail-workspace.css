@@ -823,3 +823,215 @@ body.dark {
     .mail-workspace-toast { bottom: 18px; }
     .contact-suggestions { left: 48px; right: 10px; }
 }
+
+
+/* Reading layout controls */
+#mailApp .mail-layout-control {
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 8px;
+    border: 1px solid var(--mw-line);
+    border-radius: 9px;
+    color: var(--mw-muted);
+    background: var(--mw-panel-soft);
+    font-size: 11px;
+}
+#mailApp .mail-layout-label { white-space: nowrap; }
+#mailApp .mail-layout-control select,
+#mailApp .msettings-select {
+    min-width: 0;
+    min-height: 34px;
+    padding: 5px 27px 5px 8px;
+    border: 1px solid var(--mw-line);
+    border-radius: 7px;
+    color: var(--mw-text);
+    background: var(--mw-panel);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+#mailApp .mail-layout-control select {
+    border: 0;
+    background: transparent;
+    color: var(--mw-text);
+    outline-offset: 2px;
+}
+#mailApp .msettings-row.mail-layout-setting {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 12px 0;
+}
+#mailApp .mail-layout-setting .msettings-info { min-width: 0; flex: 1; }
+#mailApp .mail-layout-setting .msettings-select { flex: 0 0 155px; }
+
+/* Navigation selection and inbox tabs now reach the panel edges. */
+#mailApp .mail-left { --mw-nav-bleed: 13px; }
+#mailApp .mail-left .folder-item {
+    position: relative;
+    width: calc(100% + var(--mw-nav-bleed) + var(--mw-nav-bleed));
+    margin-left: calc(0px - var(--mw-nav-bleed));
+    margin-right: calc(0px - var(--mw-nav-bleed));
+    padding-left: calc(13px + var(--mw-nav-bleed));
+    border-radius: 0;
+}
+#mailApp .mail-left .folder-item.active {
+    border-left: 3px solid var(--a);
+    padding-left: calc(10px + var(--mw-nav-bleed));
+}
+#mailApp .ml-tabs { padding-left: 0; padding-right: 0; }
+#mailApp .ml-tab { border-radius: 0; }
+
+/* Side pane (default), below-list, focused reader and full reader modes. */
+#mailApp[data-reader-layout="bottom"] .mail-workspace {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+    grid-template-rows: minmax(220px, 43%) minmax(0, 1fr);
+}
+#mailApp[data-reader-layout="bottom"] .mail-left {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: auto;
+    min-width: 0;
+    flex: none;
+}
+#mailApp[data-reader-layout="bottom"] .mail-list-panel {
+    grid-column: 2;
+    grid-row: 1;
+    width: auto;
+    min-width: 0;
+    min-height: 0;
+    flex: none;
+    border-right: 0;
+    border-bottom: 1px solid var(--mw-line);
+}
+#mailApp[data-reader-layout="bottom"] .mail-read-pane {
+    grid-column: 2;
+    grid-row: 2;
+    width: auto;
+    min-width: 0;
+    min-height: 0;
+    flex: none;
+}
+#mailApp[data-reader-layout="focus"]:not(.reader-open) .mail-read-pane,
+#mailApp[data-reader-layout="full"]:not(.reader-open) .mail-read-pane {
+    display: none;
+}
+#mailApp[data-reader-layout="focus"].reader-open .mail-list-panel {
+    display: none;
+}
+#mailApp[data-reader-layout="focus"].reader-open .mail-read-pane {
+    display: flex;
+    flex: 1 1 auto;
+    width: 100%;
+    border-right: 0;
+}
+#mailApp[data-reader-layout="full"].reader-open .mail-left,
+#mailApp[data-reader-layout="full"].reader-open .mail-list-panel {
+    display: none;
+}
+#mailApp[data-reader-layout="full"].reader-open .mail-read-pane {
+    display: flex;
+    flex: 1 1 auto;
+    width: 100%;
+    border: 0;
+}
+#mailApp[data-reader-layout="focus"] #rdBack,
+#mailApp[data-reader-layout="full"] #rdBack {
+    display: inline-flex !important;
+}
+
+/* Message list density preference. */
+#mailApp[data-density="compact"] .mail-item {
+    min-height: 59px;
+    padding-top: 7px;
+    padding-bottom: 7px;
+}
+#mailApp[data-density="comfortable"] .mail-item {
+    min-height: 76px;
+    padding-top: 11px;
+    padding-bottom: 11px;
+}
+#mailApp[data-density="spacious"] .mail-item {
+    min-height: 92px;
+    padding-top: 16px;
+    padding-bottom: 16px;
+}
+#mailApp[data-density="compact"] .mi-preview { max-height: 16px; overflow: hidden; }
+#mailApp[data-density="spacious"] .mi-preview { max-height: 34px; }
+
+/* Settings and controls that previously inherited inconsistent global styles. */
+#mailApp .msettings-wrap { max-width: 900px; }
+#mailApp .msettings-select:focus-visible,
+#mailApp .mail-layout-control select:focus-visible {
+    outline: 2px solid var(--a);
+    outline-offset: 2px;
+}
+#mailApp .msettings-btn {
+    min-height: 34px;
+    padding: 0 13px;
+    border: 1px solid var(--mw-line);
+    border-radius: 8px;
+    color: var(--mw-text);
+    background: var(--mw-panel-soft);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+#mailApp .msettings-btn:hover { background: var(--mw-hover); }
+#mailApp .msettings-btn:disabled { opacity: .45; cursor: not-allowed; }
+#mailApp .msettings-row input:not([type="checkbox"]),
+#mailApp .msettings-row select,
+#mailApp .msettings-row textarea {
+    max-width: 100%;
+    color: var(--mw-text);
+    background: var(--mw-panel);
+}
+#mailApp .msettings-wrap a { color: var(--a); }
+#mailApp .mail-empty-trash-btn:disabled { opacity: .45; cursor: not-allowed; }
+#mailApp .mail-empty-trash-btn:not(:disabled) { color: #b42318; }
+#mailApp .mail-item .mi-row-actions { background: transparent; }
+#mailApp .mi-action:focus-visible { outline: 2px solid var(--a); outline-offset: 1px; }
+#mailApp .mail-layout-control select { max-width: 128px; }
+#mailApp .mail-layout-control select option,
+#mailApp .msettings-select option { color: var(--mw-text); background: var(--mw-panel); }
+
+@media (max-width: 1120px) {
+    #mailApp[data-reader-layout="bottom"] .mail-workspace { grid-template-columns: 216px minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+    #mailApp .mail-left { --mw-nav-bleed: 6px; }
+    #mailApp .mail-left .folder-item {
+        width: 100%;
+        margin-left: 0;
+        margin-right: 0;
+        padding-left: 0;
+        border-left: 0;
+        border-radius: 14px;
+    }
+    #mailApp .mail-left .folder-item.active { padding-left: 0; }
+    #mailApp[data-reader-layout="bottom"] .mail-workspace {
+        grid-template-columns: 72px minmax(0, 1fr);
+        grid-template-rows: minmax(180px, 42%) minmax(0, 1fr);
+    }
+    #mailApp .mail-layout-control { padding: 0 4px; }
+    #mailApp .mail-layout-label { display: none; }
+    #mailApp .mail-layout-control select { max-width: 104px; font-size: 10px; }
+}
+@media (max-width: 640px) {
+    #mailApp .mail-left { --mw-nav-bleed: 4px; }
+    #mailApp .mail-layout-control { display: none; }
+    #mailApp .msettings-row.mail-layout-setting {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 9px;
+    }
+    #mailApp .mail-layout-setting .msettings-select { width: 100%; flex-basis: auto; }
+    #mailApp[data-reader-layout="bottom"] .mail-workspace {
+        display: flex;
+        flex-direction: row;
+    }
+}
