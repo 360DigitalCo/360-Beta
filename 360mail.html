@@ -166,6 +166,14 @@
       <span class="fi-icon"><span data-octicon="trash"></span></span>
       <span class="fi-name">Trash</span>
     </div>
+    <div class="folder-item" data-builtin="1" data-folder="snoozed">
+      <span class="fi-icon"><span data-octicon="clock"></span></span>
+      <span class="fi-name">Snoozed</span>
+    </div>
+    <div class="folder-item" data-builtin="1" data-folder="drafts">
+      <span class="fi-icon"><span data-octicon="file"></span></span>
+      <span class="fi-name">Drafts</span>
+    </div>
 
     <div class="folder-label" id="customFolderLabel" style="display:none;">
       Categories
@@ -230,9 +238,13 @@
     <!-- Bulk action bar -->
     <div class="mail-bulk-bar" id="bulkBar">
       <span id="bulkCount">0 selected</span>
-      <button id="bulkSelectAllBtn">All</button>
-      <button id="bulkClearBtn">Clear</button>
-      <button class="mail-bulk-delete" id="bulkDeleteBtn">Delete</button>
+      <button id="bulkSelectAllBtn" type="button">All</button>
+      <button id="bulkClearBtn" type="button">Clear</button>
+      <button id="bulkArchiveBtn" type="button">Archive</button>
+      <button id="bulkSpamBtn" type="button">Spam</button>
+      <button id="bulkSnoozeBtn" type="button">Snooze</button>
+      <button id="bulkUnreadBtn" type="button">Mark unread</button>
+      <button class="mail-bulk-delete" id="bulkDeleteBtn" type="button">Move to Trash</button>
     </div>
     <div class="mail-list-scroll" id="mailListScroll">
       <div id="mailSkeletons">
@@ -559,7 +571,35 @@
   </div>
 </div>
 
-<!-- ── CUSTOM DOMAIN MODAL ─────────────────────────────────── --><!-- ── CUSTOM DOMAIN MODAL ─────────────────────────────────── -->
+
+<div class="mail-snooze-menu" id="mailSnoozeMenu" role="dialog" aria-modal="true" aria-labelledby="mailSnoozeTitle">
+  <div class="mail-dialog">
+    <h3 id="mailSnoozeTitle">Snooze message</h3>
+    <p>Hide this message from the inbox until the time you choose. This setting is stored on this browser.</p>
+    <select id="mailSnoozePreset" aria-label="Snooze duration">
+      <option value="later">Later today</option>
+      <option value="tomorrow">Tomorrow morning</option>
+      <option value="weekend">This weekend</option>
+      <option value="nextweek">Next week</option>
+      <option value="custom">Choose a date and time</option>
+    </select>
+    <input id="mailSnoozeCustom" type="datetime-local" style="display:none;" aria-label="Custom snooze date and time"/>
+    <div class="mail-dialog-actions">
+      <button type="button" id="mailSnoozeCancel">Cancel</button>
+      <button type="button" class="primary" id="mailSnoozeSave">Snooze</button>
+    </div>
+  </div>
+</div>
+<div class="mail-keyboard-help" id="mailKeyboardHelp" role="dialog" aria-modal="true" aria-labelledby="mailKeyboardTitle">
+  <div class="mail-dialog">
+    <h3 id="mailKeyboardTitle">Keyboard shortcuts</h3>
+    <p><strong>C</strong> Compose · <strong>/</strong> Search · <strong>J / K</strong> Next / previous · <strong>E</strong> Archive · <strong>#</strong> Trash · <strong>S</strong> Star · <strong>U</strong> Unread · <strong>Esc</strong> Close</p>
+    <div class="mail-dialog-actions"><button type="button" id="mailKeyboardClose" class="primary">Close</button></div>
+  </div>
+</div>
+<div class="mail-workspace-toast" id="mailWorkspaceToast" role="status" aria-live="polite"><span id="mailWorkspaceToastText"></span><button type="button" id="mailWorkspaceUndo" hidden>Undo</button></div>
+
+<!-- ── CUSTOM DOMAIN MODAL ─────────────────────────────────── --><!-- ── CUSTOM DOMAIN MODAL ─────────────────────────────────── --><!-- ── CUSTOM DOMAIN MODAL ─────────────────────────────────── -->
 <div class="modal-overlay" id="domainModal">
   <div class="modal-box">
     <div class="modal-title">Add Custom Domain</div>
