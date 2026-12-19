@@ -1482,6 +1482,10 @@
   // ── Mailbox rules ──────────────────────────────────────────
   async function loadMailRules() {
     if (!mailAddress) return;
+    mailRules = [];
+    renderMailRules();
+    const status = $("mailRuleListStatus");
+    if (status) status.textContent = "";
     const { data, error } = await sb.from("mail_rules")
       .select("id,name,conditions,actions,enabled,created_at,updated_at")
       .eq("owner_email", mailAddress)
