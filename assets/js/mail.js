@@ -225,10 +225,7 @@
         sb.from("profiles").select(columns).eq("profile_public", true).in("email", todo),
         sb.from("profiles").select(columns).eq("profile_public", true).in("mail_address", todo)
       ]);
-      if (emailResult.error && mailResult.error) {
-        todo.forEach(address => avatarLookupCache.delete(address));
-        throw emailResult.error;
-      }
+      if (emailResult.error && mailResult.error) throw emailResult.error;
       if (currentUser?.id !== lookupUserId) return false;
       const profiles = [...(emailResult.data || []), ...(mailResult.data || [])];
       let changed = false;
