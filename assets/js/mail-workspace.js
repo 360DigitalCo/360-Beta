@@ -176,7 +176,8 @@
         if (back) {
             const shouldShow = displayPrefs.readerLayout === 'focus'
                 || displayPrefs.readerLayout === 'full'
-                || window.innerWidth < 900;
+                || window.innerWidth < 900
+                || (displayPrefs.inboxView === 'gmail' && !!ctx?.selectedId && readerOpen);
             back.style.display = shouldShow ? 'inline-flex' : 'none';
         }
     }
