@@ -707,3 +707,76 @@
         height: 44px;
     }
 }
+
+
+/* On touch, row actions live in a single overflow menu rather than disappearing on hover. */
+#mailApp .mi-more-trigger { display: none; }
+#mailApp .mi-row-actions[hidden] { display: none !important; }
+#mailApp .mw-action-label { display: none; }
+@media (pointer: coarse) {
+    #mailApp .mi-row-action-wrap {
+        position: relative;
+        flex: 0 0 44px;
+        width: 44px;
+        height: 44px;
+    }
+    #mailApp .mi-more-trigger {
+        width: 44px;
+        min-width: 44px;
+        height: 44px;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--mw-line);
+        border-radius: 8px;
+        color: var(--mw-muted);
+        background: var(--mw-panel);
+        cursor: pointer;
+    }
+    #mailApp .mi-more-trigger[aria-expanded="true"],
+    #mailApp .mi-more-trigger:hover { color: var(--mw-text); background: var(--mw-hover); }
+    #mailApp .mi-more-trigger svg { width: 18px; height: 18px; }
+    #mailApp .mi-row-actions,
+    #mailApp[data-inbox-view="gmail"] .mi-row-actions {
+        display: none !important;
+    }
+    #mailApp .mi-row-actions:not([hidden]) {
+        position: absolute;
+        z-index: 100;
+        top: calc(100% + 5px);
+        right: 0;
+        width: 208px;
+        max-width: calc(100vw - 24px);
+        display: flex !important;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 2px;
+        margin: 0;
+        padding: 5px;
+        border: 1px solid var(--mw-line);
+        border-radius: 9px;
+        background: var(--mw-panel);
+        box-shadow: 0 8px 24px rgba(0,0,0,.16);
+    }
+    #mailApp .mi-row-actions .mi-action {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 10px;
+        padding: 0 11px;
+        border: 0;
+        border-radius: 6px;
+        color: var(--mw-text);
+        background: transparent;
+        text-align: left;
+    }
+    #mailApp .mi-row-actions .mi-action:hover,
+    #mailApp .mi-row-actions .mi-action:focus-visible { background: var(--mw-hover); }
+    #mailApp .mw-action-icon { width: 18px; flex: 0 0 18px; display: inline-flex; justify-content: center; }
+    #mailApp .mw-action-label { display: inline; font-size: 12px; }
+    #mailApp .mail-item:hover .mi-row-actions { display: none !important; }
+}
