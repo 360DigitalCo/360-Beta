@@ -254,8 +254,8 @@
         </button>
         <div class="mail-category-menu" id="mailCategoryMenu" role="menu" aria-labelledby="mailCategoryMenuBtn" hidden>
           <div class="mail-category-menu-heading">Your categories</div>
-          <div class="mail-category-menu-items" id="mailCategoryMenuItems"></div>
-          <div class="mail-category-menu-footer">
+          <div class="mail-category-menu-items" id="mailCategoryMenuItems" role="group" aria-label="Available categories"></div>
+          <div class="mail-category-menu-footer" role="group" aria-label="Category management">
             <button class="mail-category-create" id="mailCategoryCreateButton" type="button" role="menuitem">
               <span data-octicon="plus" aria-hidden="true"></span> New category
             </button>
@@ -310,8 +310,8 @@
         <button class="mra-btn" id="rdSpam" type="button" aria-label="Report spam" title="Report spam"><span data-octicon="alert"></span></button>
         <button class="mra-btn" id="rdBlockSender" type="button" aria-label="Block sender" title="Block sender"><span data-octicon="person"></span> Block sender</button>
         <button class="mra-btn" id="rdSnooze" type="button" aria-label="Snooze" title="Snooze"><span data-octicon="hourglass"></span></button>
-        <button class="mra-btn" id="rdUnread" type="button" title="Mark as unread"><span data-octicon="mail"></span></button>
-        <button class="mra-btn" id="rdStar"><span data-octicon="star"></span></button>
+        <button class="mra-btn" id="rdUnread" type="button" aria-label="Mark as unread" title="Mark as unread"><span data-octicon="mail"></span></button>
+        <button class="mra-btn" id="rdStar" type="button" aria-label="Star message" title="Star message"><span data-octicon="star"></span></button>
         <button class="mra-btn danger" id="rdCancelSchedule" style="display:none;"><span data-octicon="hourglass"></span> Cancel send</button>
         <button class="mra-btn danger" id="rdDelete" type="button" aria-label="Move to Trash" title="Move to Trash"><span data-octicon="trash"></span></button>
       </div>
