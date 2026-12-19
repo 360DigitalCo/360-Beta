@@ -364,3 +364,16 @@
 #mailApp .mrh-badge.e2ee { color: #3978c8; }
 #mailApp .mrh-badge.scheduled { color: #7b70cc; }
 #mailApp .mrh-badge.burn { color: #c44b4b; }
+
+/* Attachment and destructive-action icon states. */
+#mailApp .att-list-title,
+#mailApp .att-warning { display: flex; align-items: center; gap: 7px; }
+#mailApp .att-list-title svg { width: 14px; height: 14px; color: var(--a); }
+#mailApp .att-warning svg,
+#mailApp .burn-banner svg { width: 15px; height: 15px; flex: 0 0 auto; color: #c44b4b; }
+#mailApp .att-icon svg { width: 17px; height: 17px; }
+#mailApp .att-type-image { color: #3978c8; }
+#mailApp .att-type-pdf { color: #c44b4b; }
+#mailApp .att-type-document { color: #3978c8; }
+#mailApp .att-type-sheet { color: #26945b; }
+#mailApp .att-type-archive { color: #7b70cc; }
