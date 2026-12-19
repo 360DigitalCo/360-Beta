@@ -22,6 +22,11 @@
   let editCatId     = null;
   let editCatRules  = [];
   let pendingAttachments = []; // [{ filename, content_type, content (base64), size }]
+  const MAIL_PAGE_SIZE = 30;
+  let mailOffset = 0;
+  let mailHasMore = false;
+  let mailTotalCount = null;
+  let mailLoading = false;
 
   // ── E2EE — Hybrid RSA-OAEP + AES-GCM ──────────────────────
   // Every 360Mail user has an RSA-4096 key pair. The private key is stored
@@ -216,41 +221,67 @@
   }
 
   // ── Load mail ──────────────────────────────────────────────
-  async function loadMail() {
-    if (!mailAddress) return;
+  async function loadMail(options = {}) {
+    if (!mailAddress || mailLoading) return;
 
+    const append = options.append === true;
+    const offset = append ? mailOffset : 0;
     const initialSkeleton = $("mailSkeletons");
-    if (initialSkeleton) initialSkeleton.style.display = "block";
+    mailLoading = true;
+    if (!append && initialSkeleton) initialSkeleton.style.display = "block";
 
     try {
-      const { data, error } = await sb.from("inbox_readable")
-        .select("*").eq("owner_email", mailAddress)
-        .order("received_at", { ascending: false });
+      const { data, error, count } = await sb.from("inbox_readable")
+        .select("*", { count: "exact" })
+        .eq("owner_email", mailAddress)
+        .order("received_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(offset, offset + MAIL_PAGE_SIZE - 1);
 
       if (error) throw error;
 
-      allEmails = data || [];
-      // Decrypt any E2EE content — checks both the e2ee flag and content prefix.
-      await Promise.all(allEmails.map(decryptEmail));
+      const page = data || [];
+      if (append) {
+        const knownIds = new Set(allEmails.map(email => email.id));
+        allEmails.push(...page.filter(email => !knownIds.has(email.id)));
+      } else {
+        allEmails = page;
+      }
+
+      mailOffset = offset + page.length;
+      if (typeof count === "number") mailTotalCount = count;
+      mailHasMore = page.length === MAIL_PAGE_SIZE
+        && (mailTotalCount === null || mailOffset < mailTotalCount);
+
+      // Only decrypt the current page. Do not fan out crypto work across the
+      // entire mailbox during startup.
+      await Promise.all(page.map(decryptEmail));
       updateBadge();
       applyFilter();
     } catch (error) {
       console.error("360 Mail failed to load:", error);
       const scroll = $("mailListScroll");
-      if (scroll) {
+      if (append) {
+        const status = $("mailLoadMoreStatus");
+        if (status) status.textContent = "Couldn't load more messages. Try again.";
+      } else if (scroll) {
         scroll.innerHTML = `<div class="mail-empty">
           <div class="mail-empty-icon">⚠️</div>
           <div class="mail-empty-text">Failed to load mail</div>
           <div class="mail-empty-sub">${esc(error?.message || "Unknown error")}</div>
           <button type="button" class="mail-retry-load" id="mailRetryLoad">Try again</button>
         </div>`;
-        $("mailRetryLoad")?.addEventListener("click", loadMail, { once: true });
+        $("mailRetryLoad")?.addEventListener("click", () => loadMail(), { once: true });
       }
     } finally {
-      // The list may have been re-rendered while the request was in flight.
-      // Re-query rather than retaining a detached element reference.
+      mailLoading = false;
       const currentSkeleton = $("mailSkeletons");
       if (currentSkeleton) currentSkeleton.style.display = "none";
+      const moreButton = $("mailLoadMore");
+      if (moreButton) {
+        moreButton.disabled = false;
+        moreButton.textContent = `Load ${MAIL_PAGE_SIZE} more`;
+      }
     }
   }
 
@@ -357,22 +388,44 @@
     window.dispatchEvent(new CustomEvent("mail360:selection"));
   }
 
+  function loadMoreMarkup() {
+    if (!mailHasMore) return "";
+    const total = mailTotalCount === null ? "more" : mailTotalCount;
+    return `<div class="mail-load-more-wrap">
+      <button type="button" class="mail-load-more-btn" id="mailLoadMore">Load ${MAIL_PAGE_SIZE} more</button>
+      <span class="mail-load-more-status" id="mailLoadMoreStatus">Showing ${mailOffset} of ${total}</span>
+    </div>`;
+  }
+
+  function attachLoadMoreHandler() {
+    $("mailLoadMore")?.addEventListener("click", async event => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      button.textContent = "Loading…";
+      const status = $("mailLoadMoreStatus");
+      if (status) status.textContent = "Loading more messages…";
+      await loadMail({ append: true });
+    }, { once: true });
+  }
+
   function renderList() {
     const scroll = $("mailListScroll");
     if (!filteredEmails.length) {
       const icons = { inbox:"📭", sent:"📨", starred:"⭐", scheduled:"⏰", category:"📂", archive:"🗂", spam:"🛡", trash:"🗑" };
-      const msgs  = { inbox:"No messages yet", sent:"No sent messages", starred:"Nothing starred", scheduled:"Nothing scheduled", category:"No messages from these senders", archive:"No archived messages", spam:"No spam messages", trash:"Trash is empty" };
+      const msgs  = { inbox:"No messages in this batch", sent:"No sent messages in this batch", starred:"Nothing starred in this batch", scheduled:"Nothing scheduled in this batch", category:"No messages from these senders in this batch", archive:"No archived messages in this batch", spam:"No spam messages in this batch", trash:"Trash is empty" };
       scroll.innerHTML = `<div class="mail-empty">
         <div class="mail-empty-icon">${icons[currentFolder]||"📭"}</div>
-        <div class="mail-empty-text">${msgs[currentFolder]||"Empty"}</div>
-        <div class="mail-empty-sub">${$("mailSearch").value ? "Try a different search" : ""}</div></div>`;
+        <div class="mail-empty-text">${msgs[currentFolder]||"No matching messages in this batch"}</div>
+        <div class="mail-empty-sub">${$("mailSearch").value ? "Load older messages to search further" : ""}</div>
+      </div>` + loadMoreMarkup();
+      attachLoadMoreHandler();
       return;
     }
     scroll.innerHTML = filteredEmails.map(e => {
       const unread  = e.direction === "in" && !e.read;
       const active  = e.id === selectedId;
       const display = e.direction === "out" ? (e.to_addr||"") : (e.from_addr||"");
-      const preview = e.body_text || stripHtml(e.body_html||"") || "";
+      const preview = e.body_text || (e.body_html ? "HTML message" : "");
       const hasAtt  = e.attachments?.length > 0;
       const flags   = (e.status==="scheduled" ? `<span class="mi-flag" title="Scheduled for ${esc(fmtDate(e.scheduled_at))}">⏰</span>` : "")
                     + (e.expires_at ? `<span class="mi-flag" title="Expires ${esc(fmtDate(e.expires_at))}">⏳</span>` : "")
@@ -412,6 +465,8 @@
     );
     updateBulkBar();
     if (window.Octicons) Octicons.hydrate(scroll);
+    scroll.insertAdjacentHTML("beforeend", loadMoreMarkup());
+    attachLoadMoreHandler();
   }
 
   const selectedIds = new Set();
@@ -584,7 +639,7 @@
     const rdTimeEl = $("rdTime"); if (rdTimeEl) rdTimeEl.textContent = e.status === "scheduled" ? "Scheduled for "+fmtDate(e.scheduled_at) : fmtDate(e.received_at);
 
     // Badges
-    const { score, flags, level } = scoreEmail(e);
+    const { score, flags, level } = scoreEmail(e, true);
     const badges = [];
     if (e.e2ee && !e._decryptFailed) badges.push(`<span class="mrh-badge e2ee">🔐 E2EE</span>`);
     if (e._decryptFailed)            badges.push(`<span class="mrh-badge burn">⚠️ Decrypt failed</span>`);
@@ -681,7 +736,7 @@
   const DANGEROUS_EXTENSIONS = /\.(exe|scr|bat|cmd|com|vbs|js|jar|msi|ps1|dmg|pkg|deb|rpm|sh|app)$/i;
   const MACRO_EXTENSIONS     = /\.(doc|xls|ppt|docm|xlsm|pptm)$/i;
 
-  function scoreEmail(e) {
+  function scoreEmail(e, includeBody = false) {
     let score = 0; const flags = [];
 
     // Server-side signals (if available)
@@ -695,7 +750,9 @@
 
     // Subject and body checks are optional in Mail Settings.
     if (settings.threatDetect) {
-      const text = [(e.subject||""), (e.body_text||""), (e.body_html||"").replace(/<[^>]+>/g,"")].join(" ");
+      const text = includeBody
+        ? [(e.subject||""), (e.body_text||""), (e.body_html||"").replace(/<[^>]+>/g,"")].join(" ")
+        : (e.subject || "");
       let phishHits = 0;
       PHISHING_PATTERNS.forEach(re => { if (re.test(text)) phishHits++; });
       if (phishHits >= 3) { score += 40; flags.push({ level:"danger", text:"Phishing likely" }); }
