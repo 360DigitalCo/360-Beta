@@ -24,6 +24,16 @@ function normalizeAuthentication(value: unknown) {
   return Object.values(result).some(Boolean) ? result : null;
 }
 
+function constantTimeEqual(left: string, right: string) {
+  const encoder = new TextEncoder();
+  const a = encoder.encode(left);
+  const b = encoder.encode(right);
+  let mismatch = a.length ^ b.length;
+  const length = Math.max(a.length, b.length);
+  for (let i = 0; i < length; i++) mismatch |= (a[i] || 0) ^ (b[i] || 0);
+  return mismatch === 0;
+}
+
 const SANITIZE_OPTS = {
   allowedTags: [
     'html','head','body','title','meta','style','center',
@@ -78,13 +88,19 @@ Deno.serve(async (req: Request) => {
     const svix_signature = req.headers.get('svix-signature') ?? '';
     if (!svix_id || !svix_timestamp || !svix_signature)
       return new Response('Missing webhook headers', { status: 400 });
+
+    const timestampSeconds = Number(svix_timestamp);
+    if (!Number.isFinite(timestampSeconds) || Math.abs(Date.now() / 1000 - timestampSeconds) > 300) {
+      return new Response('Expired webhook timestamp', { status: 401 });
+    }
+
     const signed_content = `${svix_id}.${svix_timestamp}.${body}`;
     const secret_bytes = Uint8Array.from(atob(WEBHOOK_SECRET.replace('whsec_', '')), c => c.charCodeAt(0));
     const key = await crypto.subtle.importKey('raw', secret_bytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
     const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(signed_content));
     const computed = 'v1,' + btoa(String.fromCharCode(...new Uint8Array(sig)));
-    if (!svix_signature.split(' ').includes(computed))
-      return new Response('Invalid signature', { status: 401 });
+    const valid = svix_signature.split(' ').some(signature => constantTimeEqual(signature, computed));
+    if (!valid) return new Response('Invalid signature', { status: 401 });
   }
 
   let event: Record<string, unknown>;
@@ -93,6 +109,9 @@ Deno.serve(async (req: Request) => {
 
   if (event.type !== 'email.received') return new Response('ok', { status: 200 });
 
+  if (!event.data || typeof event.data !== 'object' || Array.isArray(event.data)) {
+    return new Response('Invalid event data', { status: 400 });
+  }
   const meta = event.data as Record<string, unknown>;
   const emailId = meta.email_id as string;
   const toField = meta.to as string | string[];
