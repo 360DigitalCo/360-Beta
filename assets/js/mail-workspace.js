@@ -383,6 +383,21 @@
         pendingSnoozeIds = [];
     }
 
+    function applyRuleActions(entries) {
+        if (!storeKey || !Array.isArray(entries) || !entries.length) return;
+        entries.forEach(entry => {
+            const id = entry?.id;
+            const action = entry?.action;
+            if (!id || !['archive', 'spam', 'trash'].includes(action)) return;
+            clearStatus([id]);
+            if (action === 'archive') store.archived = unique(store.archived.concat([id]));
+            if (action === 'spam') store.spam = unique(store.spam.concat([id]));
+            if (action === 'trash') store.trash = unique(store.trash.concat([id]));
+        });
+        persist();
+        refresh();
+    }
+
     function performAction(action, ids) {
         ids = unique(ids);
         if (!ids.length) return;
@@ -976,6 +991,7 @@
                 if (helpOpen) $('mailKeyboardHelp').classList.remove('open');
                 else if (snoozeOpen) $('mailSnoozeMenu').classList.remove('open');
                 else if (composeOpen) $('composeClose')?.click();
+                else if ((context()?.selectedIds || []).length) window.Mail360?.clearBulkSelection?.();
                 else if (window.innerWidth <= 640 && $('mailReadPane')?.classList.contains('show')) $('rdBack')?.click();
                 return;
             }
@@ -1154,6 +1170,7 @@
         renderDrafts,
         getDrafts,
         performAction,
+        applyRuleActions,
         getThreatSettings,
         onNewMail,
         setReaderLayout,
