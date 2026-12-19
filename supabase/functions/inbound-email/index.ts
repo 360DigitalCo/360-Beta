@@ -156,6 +156,15 @@ Deno.serve(async (req: Request) => {
     .eq('mail_address', toAddr);
   if (profileError) console.error('Could not resolve recipient profile IDs for attachments:', profileError.message);
   const recipientIds = [...new Set((recipientProfiles || []).map((profile: { id: string }) => profile.id))];
+  if (emailId) {
+    const { data: duplicates, error: duplicateError } = await sb.from('inbox_readable')
+      .select('id').eq('owner_email', toAddr).eq('resend_id', emailId).limit(1);
+    if (duplicateError) {
+      console.error('Could not verify inbound webhook idempotency:', duplicateError.message);
+      return new Response('DB error', { status: 500 });
+    }
+    if (duplicates?.length) return new Response('ok', { status: 200 });
+  }
   const downloadMetadata = new Map<string, Record<string, unknown>>();
   if (emailId && RESEND_API_KEY && attachmentMetadata.length) {
     try {
@@ -211,6 +220,11 @@ Deno.serve(async (req: Request) => {
           paths.push({ owner_id: ownerId, path });
         }
       } catch (error) {
+        if (paths.length) {
+          const { error: cleanupError } = await sb.storage.from(PRIVATE_BUCKET).remove(paths.map(item => item.path));
+          if (cleanupError) console.error('Could not clean up a partial inbound attachment upload:', cleanupError.message);
+          paths.length = 0;
+        }
         console.error('Inbound attachment could not be stored privately:', filename, error);
       }
     }
@@ -226,12 +240,11 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  const threadKey = inReplyTo || (referencesHeader ? referencesHeader.trim().split(/\\s+/).pop() : null) || messageId;
   const cleanBodyHtml = clean(bodyHtml);
-  const cleanBodyText = bodyText || (cleanBodyHtml ? sanitizeHtml(cleanBodyHtml, { allowedTags: [], allowedAttributes: {} }).replace(/\\s+/g, ' ').trim() : null);
-  let threadKey = inReplyTo || (referencesHeader ? referencesHeader.trim().split(/\\s+/).pop() : null) || messageId;
+  const cleanBodyText = bodyText || (cleanBodyHtml ? sanitizeHtml(cleanBodyHtml, { allowedTags: [], allowedAttributes: {} }).replace(/\s+/g, ' ').trim() : null);
+  let threadKey = inReplyTo || (referencesHeader ? referencesHeader.trim().split(/\s+/).pop() : null) || messageId;
   const referenceIds = [
-    referencesHeader ? referencesHeader.trim().split(/\\s+/)[0] : null,
+    referencesHeader ? referencesHeader.trim().split(/\s+/)[0] : null,
     inReplyTo,
   ].filter((value): value is string => !!value);
   if (referenceIds.length) {
