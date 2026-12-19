@@ -415,11 +415,12 @@
         mailLoadError = "Couldn't load older messages. Try again.";
       } else if (scroll) {
         scroll.innerHTML = `<div class="mail-empty">
-          <div class="mail-empty-icon">⚠️</div>
+          <div class="mail-empty-icon"><span data-octicon="alert"></span></div>
           <div class="mail-empty-text">Failed to load mail</div>
           <div class="mail-empty-sub">${esc(error?.message || "Unknown error")}</div>
           <button type="button" class="mail-retry-load" id="mailRetryLoad">Try again</button>
         </div>`;
+        if (window.Octicons) Octicons.hydrate(scroll);
         $("mailRetryLoad")?.addEventListener("click", () => loadMail(), { once: true });
       }
     } finally {
@@ -924,8 +925,9 @@
     if (willBurn) {
       const banner = document.createElement("div");
       banner.className = "burn-banner";
-      banner.textContent = "🔥 This message will self-destruct now that you've opened it.";
+      banner.innerHTML = '<span data-octicon="alert"></span> This message will self-destruct now that you have opened it.';
       body.appendChild(banner);
+      if (window.Octicons) Octicons.hydrate(banner);
     }
     if (e.body_html) {
       // Show "Load images" bar above the iframe
@@ -950,8 +952,8 @@
       const attWrap = document.createElement("div");
       attWrap.className = "att-list";
       const risky = atts.filter(a => DANGEROUS_EXT.test(a.filename || ""));
-      attWrap.innerHTML = `<div class="att-list-title">📎 ${atts.length} attachment${atts.length>1?"s":""}</div>
-        ${risky.length ? `<div class="att-warning">⚠️ ${risky.length} attachment${risky.length>1?"s are":" is"} an executable file type — only open if you trust the sender.</div>` : ""}
+      attWrap.innerHTML = `<div class="att-list-title"><span data-octicon="attach"></span> ${atts.length} attachment${atts.length>1?"s":""}</div>
+        ${risky.length ? `<div class="att-warning"><span data-octicon="alert"></span> ${risky.length} attachment${risky.length>1?"s are":" is"} an executable file type. Only open it when you trust the sender.</div>` : ""}
         ${atts.map(a => `
           <div class="att-chip${DANGEROUS_EXT.test(a.filename||"")?" att-risky":""}">
             <span class="att-icon">${attIcon(a.content_type)}</span>
@@ -960,6 +962,7 @@
             ${a.download_url ? `<a class="att-dl" href="${esc(a.download_url)}" target="_blank" rel="noopener" download="${esc(a.filename)}">⬇</a>` : `<span class="att-dl" style="opacity:.4" title="Not available for download">⬇</span>`}
           </div>`).join("")}`;
       body.appendChild(attWrap);
+      if (window.Octicons) Octicons.hydrate(attWrap);
     }
 
     $("noMailSelected").style.display  = "none";
@@ -1331,8 +1334,9 @@
         <span class="att-icon">${attIcon(a.content_type)}</span>
         <span class="c-att-name">${esc(a.filename)}</span>
         <span class="att-size">${fmtSize(a.size)}</span>
-        <button class="c-att-remove" data-idx="${i}">✕</button>
+        <button class="c-att-remove" data-idx="${i}" aria-label="Remove attachment">✕</button>
       </div>`).join("");
+    if (window.Octicons) Octicons.hydrate(wrap);
     wrap.querySelectorAll(".c-att-remove").forEach(btn =>
       btn.addEventListener("click", () => {
         pendingAttachments.splice(parseInt(btn.dataset.idx), 1);
@@ -2011,13 +2015,13 @@
   function fmtDate(ts){ return new Date(ts).toLocaleString(undefined,{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}); }
   function fmtSize(b){ if(!b)return ""; if(b<1024)return b+"B"; if(b<1048576)return (b/1024).toFixed(1)+"KB"; return (b/1048576).toFixed(1)+"MB"; }
   function attIcon(ct){
-    if(!ct)return "📎";
-    if(ct.startsWith("image/"))  return "🖼";
-    if(ct.includes("pdf"))       return "📄";
-    if(ct.includes("word")||ct.includes("document")) return "📝";
-    if(ct.includes("sheet")||ct.includes("excel"))   return "📊";
-    if(ct.includes("zip")||ct.includes("compressed")) return "🗜";
-    return "📎";
+    if(!ct)return '<span data-octicon="attach"></span>';
+    if(ct.startsWith("image/")) return '<span class="att-type-image" data-octicon="file"></span>';
+    if(ct.includes("pdf")) return '<span class="att-type-pdf" data-octicon="file"></span>';
+    if(ct.includes("word")||ct.includes("document")) return '<span class="att-type-document" data-octicon="file"></span>';
+    if(ct.includes("sheet")||ct.includes("excel")) return '<span class="att-type-sheet" data-octicon="graph"></span>';
+    if(ct.includes("zip")||ct.includes("compressed")) return '<span class="att-type-archive" data-octicon="file"></span>';
+    return '<span data-octicon="attach"></span>';
   }
   function fileToBase64(file){
     return new Promise((res,rej)=>{
