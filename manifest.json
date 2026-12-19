@@ -38,15 +38,6 @@
       "purpose": "maskable"
     }
   ],
-  "screenshots": [
-    {
-      "src": "/v2.0.png",
-      "sizes": "1280x720",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "360 Search homepage"
-    }
-  ],
   "shortcuts": [
     { "name": "Search",  "url": "/search.html", "icons": [{"src": "/favicon-32x32.png", "sizes": "32x32"}] },
     { "name": "Mail",    "url": "/360mail",      "icons": [{"src": "/favicon-32x32.png", "sizes": "32x32"}] },
