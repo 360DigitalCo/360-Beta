@@ -189,6 +189,14 @@
       : AVATAR_FALLBACK;
   }
 
+  function normalizeMailPreview(value) {
+    return String(value || "")
+      .replace(/\u0000/g, "")
+      .replace(/[\r\n\t]+/g, " ")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
+
   function senderDisplayName(addressHeader) {
     const address = normalizeMailboxAddress(addressHeader);
     const saved = address ? senderNameByAddress.get(address) : "";
@@ -272,6 +280,7 @@
     setupSearch();
     setupReloadButtons();
     setupCategoryModals();
+    setupCategoryMenu();
     setupDomains();
     setupRealtime();
     showSecurityStrip();
@@ -508,8 +517,12 @@
       list = currentFolder === "drafts" ? [] : list;
     }
     else if (currentFolder === "category" && currentCatId) {
-      const senders = (rules[currentCatId] || []).map(s => s.toLowerCase());
-      list = list.filter(e => e.direction === "in" && senders.includes((e.from_addr||"").toLowerCase()));
+      const senders = (rules[currentCatId] || []).map(value => normalizeMailboxAddress(value) || String(value).trim().toLowerCase());
+      list = list.filter(e => {
+        if (e.direction !== "in") return false;
+        const sender = normalizeMailboxAddress(e.from_addr) || String(e.from_addr || "").trim().toLowerCase();
+        return senders.includes(sender);
+      });
     }
     // Local-only folders are implemented in the workspace layer without changing the mail schema.
     if (window.MailWorkspace && typeof window.MailWorkspace.filterList === "function") {
@@ -628,7 +641,7 @@
       const active  = e.id === selectedId;
       const raw = (e.direction === "out" ? (e.to_addr || "") : (e.from_addr || ""));
       const display = senderDisplayName(raw);
-      const preview = e.body_text || "Open to view message";
+      const preview = normalizeMailPreview(e.body_text) || "Open to view message";
       const hasAtt  = e.attachments?.length > 0;
       const flags   = (e.status==="scheduled" ? `<span class="mi-flag mi-scheduled" title="Scheduled for ${esc(fmtDate(e.scheduled_at))}"><span data-octicon="hourglass"></span></span>` : "")
                     + (e.expires_at ? `<span class="mi-flag mi-expiring" title="Expires ${esc(fmtDate(e.expires_at))}"><span data-octicon="hourglass"></span></span>` : "")
@@ -652,7 +665,7 @@
           </div>
           <div class="mi-secondary">
             <span class="mi-subject">${esc(e.subject||"(no subject)")}</span>
-            <span class="mi-preview">${esc(preview.slice(0,90))}</span>
+            <span class="mi-preview">${esc(preview)}</span>
           </div>
         </div>
         <button class="mi-star${e.starred?" starred":""}" data-id="${e.id}" title="${e.starred?"Unstar":"Star"}" aria-label="${e.starred?"Unstar":"Star"} message" aria-pressed="${e.starred?"true":"false"}">
@@ -1348,9 +1361,20 @@
     mailVisiblePage = 0;
     document.querySelectorAll(".folder-item").forEach(f => f.classList.remove("active"));
     const target = catId
-      ? document.querySelector(`.folder-item[data-cat-id="${catId}"]`)
+      ? document.querySelector(`.mail-category-option[data-cat-id="${catId}"]`)
       : document.querySelector(`.folder-item[data-builtin][data-folder="${folder}"]`);
-    if (target) target.classList.add("active");
+    if (target) {
+      target.classList.add("active");
+      if (catId) target.setAttribute("aria-checked", "true");
+    }
+    document.querySelectorAll(".mail-category-option").forEach(option => {
+      const active = !!catId && option.dataset.catId === catId;
+      option.classList.toggle("active", active);
+      option.setAttribute("aria-checked", String(active));
+    });
+    const category = catId ? categories.find(item => item.id === catId) : null;
+    const categoryLabel = $("mailCategoryLabel");
+    if (categoryLabel) categoryLabel.textContent = category?.name || "Categories";
     applyFilter();
     window.dispatchEvent(new CustomEvent("mail360:folder"));
   }
@@ -1954,6 +1978,7 @@
     if (!mailAddress) return;
     const { data: cats } = await sb.from("mail_categories").select("*").eq("owner_email", mailAddress).order("created_at");
     categories = cats || [];
+    rules = {};
     if (categories.length) {
       const { data: ruleRows } = await sb.from("mail_category_rules").select("*").eq("owner_email", mailAddress);
       rules = {};
@@ -1962,32 +1987,131 @@
     renderCategoryFolders();
   }
 
+  function closeCategoryMenu(restoreFocus = false) {
+    const menu = $("mailCategoryMenu");
+    const trigger = $("mailCategoryMenuBtn");
+    if (!menu || !trigger || menu.hidden) return;
+    menu.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+    if (restoreFocus) trigger.focus();
+  }
+
+  function openCategoryMenu() {
+    const menu = $("mailCategoryMenu");
+    const trigger = $("mailCategoryMenuBtn");
+    if (!menu || !trigger) return;
+    menu.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    const selected = menu.querySelector('[aria-checked="true"]');
+    (selected || menu.querySelector(".mail-category-option, #mailCategoryCreateButton"))?.focus();
+  }
+
+  function setupCategoryMenu() {
+    const trigger = $("mailCategoryMenuBtn");
+    const menu = $("mailCategoryMenu");
+    const create = $("mailCategoryCreateButton");
+    if (!trigger || !menu || trigger.dataset.menuBound) return;
+    trigger.dataset.menuBound = "true";
+    trigger.addEventListener("click", () => {
+      if (menu.hidden) openCategoryMenu();
+      else closeCategoryMenu();
+    });
+    create?.addEventListener("click", () => {
+      closeCategoryMenu();
+      openNewCatModal();
+    });
+    trigger.addEventListener("keydown", event => {
+      if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openCategoryMenu();
+      }
+    });
+    menu.addEventListener("keydown", event => {
+      const items = [...menu.querySelectorAll("button:not(:disabled)")];
+      const current = items.indexOf(document.activeElement);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeCategoryMenu(true);
+        return;
+      }
+      if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key) && items.length) {
+        event.preventDefault();
+        const next = event.key === "Home" ? 0
+          : event.key === "End" ? items.length - 1
+          : (current + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+        items[next].focus();
+      }
+    });
+    document.addEventListener("pointerdown", event => {
+      if (!menu.hidden && !event.target.closest("#mailCategoryPicker")) closeCategoryMenu();
+    });
+    document.addEventListener("focusin", event => {
+      if (!menu.hidden && !event.target.closest("#mailCategoryPicker")) closeCategoryMenu();
+    });
+  }
+
   function renderCategoryFolders() {
     const customList = $("customFolderList");
-    customList.innerHTML = "";
-    categories.forEach(cat => {
-      const div = document.createElement("div");
-      div.className = "folder-item"; div.dataset.catId = cat.id; div.dataset.folder = "category";
-      div.innerHTML = `<span class="fi-icon" style="color:${esc(cat.color)}">●</span>
-        <span class="fi-name">${esc(cat.name)}</span>
-        <button class="folder-reload-btn" title="Reload">↻</button>
-        <button class="folder-del-btn" title="Edit">✎</button>`;
-      div.addEventListener("click", ev => {
-        if (ev.target.classList.contains("folder-del-btn"))    { openEditCat(cat.id); return; }
-        if (ev.target.classList.contains("folder-reload-btn")) { spinBtn(ev.target); loadMail(); return; }
-        setFolder("category", cat.id, cat.name);
+    const oldLabel = $("customFolderLabel");
+    if (customList) customList.replaceChildren();
+    if (oldLabel) oldLabel.style.display = "none";
+
+    const items = $("mailCategoryMenuItems");
+    const categoryLabel = $("mailCategoryLabel");
+    if (!items) return;
+    items.replaceChildren();
+
+    const current = currentFolder === "category"
+      ? categories.find(category => category.id === currentCatId)
+      : null;
+    if (categoryLabel) categoryLabel.textContent = current?.name || "Categories";
+
+    categories.forEach(category => {
+      const row = document.createElement("div");
+      row.className = "mail-category-row";
+      const option = document.createElement("button");
+      option.type = "button";
+      option.className = "mail-category-option";
+      option.dataset.catId = category.id;
+      option.setAttribute("role", "menuitemradio");
+      option.setAttribute("aria-checked", String(currentFolder === "category" && currentCatId === category.id));
+
+      const dot = document.createElement("span");
+      dot.className = "mail-category-dot";
+      dot.style.backgroundColor = /^#[0-9a-f]{3,8}$/i.test(String(category.color || "")) ? category.color : "var(--a)";
+      dot.setAttribute("aria-hidden", "true");
+
+      const name = document.createElement("span");
+      name.className = "mail-category-name";
+      name.textContent = category.name || "Untitled category";
+      option.append(dot, name);
+      option.addEventListener("click", () => {
+        closeCategoryMenu();
+        setFolder("category", category.id, category.name);
       });
-      customList.appendChild(div);
+
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "mail-category-edit";
+      edit.setAttribute("role", "menuitem");
+      edit.setAttribute("aria-label", "Edit " + (category.name || "category"));
+      edit.title = "Edit category";
+      edit.innerHTML = '<span data-octicon="pencil" aria-hidden="true"></span>';
+      edit.addEventListener("click", () => {
+        closeCategoryMenu();
+        openEditCat(category.id);
+      });
+      row.append(option, edit);
+      items.appendChild(row);
     });
-    customList.querySelectorAll(".folder-reload-btn").forEach(btn =>
-      btn.addEventListener("click", async ev => { ev.stopPropagation(); spinBtn(btn); await loadMail(); })
-    );
-    const label = $("customFolderLabel");
-    if (categories.length > 0) {
-      label.style.display = "flex";
-      label.innerHTML = `Categories <button class="folder-add-btn" id="catLabelAddBtn">＋</button>`;
-      $("catLabelAddBtn").addEventListener("click", openNewCatModal);
-    } else { label.style.display = "none"; }
+
+    if (!categories.length) {
+      const empty = document.createElement("div");
+      empty.className = "mail-category-empty";
+      empty.textContent = "No custom categories yet.";
+      items.appendChild(empty);
+    }
+    if (window.Octicons) Octicons.hydrate(items);
   }
 
   function setupCategoryModals() {
