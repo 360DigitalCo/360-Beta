@@ -218,22 +218,40 @@
   // ── Load mail ──────────────────────────────────────────────
   async function loadMail() {
     if (!mailAddress) return;
-    $("mailSkeletons").style.display = "block";
-    const { data, error } = await sb.from("inbox_readable")
-      .select("*").eq("owner_email", mailAddress)
-      .order("received_at", { ascending: false });
-    $("mailSkeletons").style.display = "none";
-    if (error) {
-      $("mailListScroll").innerHTML = `<div class="mail-empty">
-        <div class="mail-empty-icon">⚠️</div>
-        <div class="mail-empty-text">Failed to load mail</div>
-        <div class="mail-empty-sub">${esc(error.message)}</div></div>`;
-      return;
+
+    const initialSkeleton = $("mailSkeletons");
+    if (initialSkeleton) initialSkeleton.style.display = "block";
+
+    try {
+      const { data, error } = await sb.from("inbox_readable")
+        .select("*").eq("owner_email", mailAddress)
+        .order("received_at", { ascending: false });
+
+      if (error) throw error;
+
+      allEmails = data || [];
+      // Decrypt any E2EE content — checks both the e2ee flag and content prefix.
+      await Promise.all(allEmails.map(decryptEmail));
+      updateBadge();
+      applyFilter();
+    } catch (error) {
+      console.error("360 Mail failed to load:", error);
+      const scroll = $("mailListScroll");
+      if (scroll) {
+        scroll.innerHTML = `<div class="mail-empty">
+          <div class="mail-empty-icon">⚠️</div>
+          <div class="mail-empty-text">Failed to load mail</div>
+          <div class="mail-empty-sub">${esc(error?.message || "Unknown error")}</div>
+          <button type="button" class="mail-retry-load" id="mailRetryLoad">Try again</button>
+        </div>`;
+        $("mailRetryLoad")?.addEventListener("click", loadMail, { once: true });
+      }
+    } finally {
+      // The list may have been re-rendered while the request was in flight.
+      // Re-query rather than retaining a detached element reference.
+      const currentSkeleton = $("mailSkeletons");
+      if (currentSkeleton) currentSkeleton.style.display = "none";
     }
-    allEmails = data || [];
-    // Decrypt any E2EE content — checks both the e2ee flag and content prefix
-    await Promise.all(allEmails.map(decryptEmail));
-    updateBadge(); applyFilter();
   }
 
   function updateBadge() {
