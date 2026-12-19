@@ -54,14 +54,32 @@ async function loadAttachmentBytes(
   }
   const paths = Array.isArray(attachment.storage_paths) ? attachment.storage_paths : [];
   const match = paths.find(item => item && item.owner_id === senderUserId && typeof item.path === 'string');
-  if (!match || attachment.storage_bucket !== PRIVATE_BUCKET) {
-    throw new Error('A scheduled attachment is unavailable. It was not sent.');
+  if (match && attachment.storage_bucket === PRIVATE_BUCKET) {
+    const { data, error } = await sbAdmin.storage.from(PRIVATE_BUCKET).download(match.path);
+    if (error || !data) throw new Error('A scheduled attachment could not be retrieved: ' + (error?.message || 'File missing'));
+    const bytes = new Uint8Array(await data.arrayBuffer());
+    if (bytes.byteLength > MAX_ATTACHMENT_BYTES) throw new Error('A scheduled attachment exceeds the 24 MB limit.');
+    return bytes;
   }
-  const { data, error } = await sbAdmin.storage.from(PRIVATE_BUCKET).download(match.path);
-  if (error || !data) throw new Error('A scheduled attachment could not be retrieved: ' + (error?.message || 'File missing'));
-  const bytes = new Uint8Array(await data.arrayBuffer());
-  if (bytes.byteLength > MAX_ATTACHMENT_BYTES) throw new Error('A scheduled attachment exceeds the 24 MB limit.');
-  return bytes;
+
+  // Preserve older scheduled messages whose attachment metadata points at
+  // the previous public mail-attachments bucket.
+  if (typeof attachment.download_url === 'string' && attachment.download_url) {
+    const url = new URL(attachment.download_url);
+    const projectOrigin = new URL(Deno.env.get('SUPABASE_URL')!).origin;
+    if (url.protocol !== 'https:' || url.origin !== projectOrigin
+      || !url.pathname.startsWith('/storage/v1/object/public/mail-attachments/')) {
+      throw new Error('A scheduled attachment has an untrusted legacy download URL.');
+    }
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('A legacy scheduled attachment could not be retrieved: ' + response.status);
+    const declaredSize = Number(response.headers.get('content-length') || 0);
+    if (declaredSize > MAX_ATTACHMENT_BYTES) throw new Error('A scheduled attachment exceeds the 24 MB limit.');
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.byteLength > MAX_ATTACHMENT_BYTES) throw new Error('A scheduled attachment exceeds the 24 MB limit.');
+    return bytes;
+  }
+  throw new Error('A scheduled attachment is unavailable. It was not sent.');
 }
 
 async function uploadPrivateAttachments(
