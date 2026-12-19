@@ -98,6 +98,7 @@
     function refreshFolder() {
         const ctx = context();
         if (!ctx) return;
+        updateTrashBadge();
         window.Mail360.setFolder(ctx.currentFolder, currentTitle());
     }
 
