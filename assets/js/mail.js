@@ -1890,11 +1890,13 @@
       $("cEditor").innerHTML = purify($("cHtmlSource").value);
     }
     const html    = purify($("cEditor").innerHTML.trim());
-    const text    = $("cEditor").innerText.trim();
+    const editorText = $("cEditor").innerText.trim();
+    const text = editorText || normalizeMailPreview(stripHtml(html));
+    const hasVisualContent = /<(?:img|table|hr|audio|video)\b/i.test(html);
     const btn     = $("cSendBtn");
     const status  = $("cStatus");
 
-    if (!to || !subject || !text) {
+    if (!to || !subject || (!text && !hasVisualContent)) {
       status.textContent = "To, subject, and message are required.";
       status.className   = "compose-status err"; return;
     }
