@@ -633,7 +633,7 @@
     outline: 2px solid var(--a);
     outline-offset: 2px;
 }
-@media (pointer: coarse) {
+@media (pointer: coarse), (any-pointer: coarse) {
     #mailApp .mail-icon-button,
     #mailApp .ml-toolbar-btn,
     #mailApp .mi-star,
@@ -679,7 +679,7 @@
     outline: 2px solid var(--a);
     outline-offset: -2px;
 }
-@media (pointer: coarse) {
+@media (pointer: coarse), (any-pointer: coarse) {
     #mailApp .folder-item { min-height: 44px; }
     #mailApp .folder-reload-btn,
     #mailApp .folder-del-btn,
@@ -713,7 +713,7 @@
 #mailApp .mi-more-trigger { display: none; }
 #mailApp .mi-row-actions[hidden] { display: none !important; }
 #mailApp .mw-action-label { display: none; }
-@media (pointer: coarse) {
+@media (pointer: coarse), (any-pointer: coarse) {
     #mailApp .mi-row-action-wrap {
         position: relative;
         flex: 0 0 44px;
@@ -779,4 +779,10 @@
     #mailApp .mw-action-icon { width: 18px; flex: 0 0 18px; display: inline-flex; justify-content: center; }
     #mailApp .mw-action-label { display: inline; font-size: 12px; }
     #mailApp .mail-item:hover .mi-row-actions { display: none !important; }
+}
+
+#mailApp .mi-more-trigger:focus-visible,
+#mailApp .mi-row-actions .mi-action:focus-visible {
+    outline: 2px solid var(--a);
+    outline-offset: 2px;
 }
