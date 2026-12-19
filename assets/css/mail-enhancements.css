@@ -377,3 +377,79 @@
 #mailApp .att-type-document { color: #3978c8; }
 #mailApp .att-type-sheet { color: #26945b; }
 #mailApp .att-type-archive { color: #7b70cc; }
+
+
+/* Mail controls stay flat and professional; retain card shadows but remove luminous halos. */
+#mailApp .mail-compose-btn,
+#mailApp .mail-compose-btn:hover,
+#mailApp .mail-compose-btn:active,
+#mailApp .mail-gate-btn,
+#mailApp .mail-gate-btn:hover,
+#mailApp .compose-send-btn,
+#mailApp .compose-send-btn:hover,
+#mailApp .folder-item.active,
+#mailApp .domain-status-dot.verified,
+#mailApp .mi-check-wrap:hover > span,
+#mailApp .ml-check-all-wrap:hover > span,
+#mailApp .mi-check-wrap:hover .mi-check,
+#mailApp .ml-check-all:hover {
+    box-shadow: none !important;
+    text-shadow: none !important;
+    filter: none !important;
+}
+#mailApp .mail-compose-btn:hover,
+#mailApp .mail-gate-btn:hover,
+#mailApp .compose-send-btn:hover { transform: none !important; }
+#mailApp .mail-compose-btn:focus-visible,
+#mailApp .mail-gate-btn:focus-visible,
+#mailApp .compose-send-btn:focus-visible,
+#mailApp .mi-check:focus-visible,
+#mailApp .ml-check-all:focus-visible {
+    outline: 2px solid var(--a);
+    outline-offset: 2px;
+    box-shadow: none !important;
+}
+#mailApp .mail-auth-status { color: var(--mw-muted, #68717d); }
+#mailApp .mail-img-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 9px 12px;
+    border: 1px solid var(--mw-line, #dce1e8);
+    border-radius: 8px;
+    color: var(--mw-muted, #68717d);
+    font-size: 12px;
+}
+#mailApp .mail-img-load-btn {
+    min-height: 32px;
+    padding: 5px 11px;
+    border: 1px solid var(--mw-line, #cbd2dc);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--mw-text, inherit);
+    font: inherit;
+    cursor: pointer;
+}
+#mailApp .mail-img-load-btn:hover { background: color-mix(in srgb, var(--a) 7%, transparent); }
+#mailApp .mail-img-load-btn:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
+#mailApp .mail-body-iframe {
+    display: block;
+    width: 100%;
+    min-height: 80px;
+    border: 0;
+    background: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+    #mailApp .mail-compose-btn,
+    #mailApp .mail-gate-btn,
+    #mailApp .compose-send-btn,
+    #mailApp .mail-img-load-btn,
+    #mailApp .mi-check,
+    #mailApp .ml-check-all {
+        animation: none !important;
+        transition: none !important;
+        transform: none !important;
+    }
+}

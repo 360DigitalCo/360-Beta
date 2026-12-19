@@ -30,7 +30,7 @@
   let editCatRules  = [];
   let pendingAttachments = []; // [{ filename, content_type, content (base64), size }]
   const MAIL_PAGE_SIZE = 30;
-  const MAIL_LIST_COLUMNS = "id,direction,from_addr,to_addr,subject,body_text,resend_id,read,starred,received_at,attachments,status,scheduled_at,expires_at,self_destruct";
+  const MAIL_LIST_COLUMNS = "id,direction,from_addr,to_addr,subject,body_text,resend_id,read,starred,received_at,attachments,status,scheduled_at,expires_at,self_destruct,spf_status,dkim_status,dmarc_status";
   let mailOffset = 0;
   let mailHasMore = false;
   let mailLoading = false;
@@ -367,7 +367,7 @@
       mailHasMore = false;
       mailVisiblePage = 0;
       selectedIds.clear();
-      _lastSelIdx = -1;
+      _selectionAnchorId = null;
     }
     if (!append && initialSkeleton) initialSkeleton.style.display = "block";
 
@@ -534,6 +534,8 @@
     // Selection and DOM work stay limited to the visible 30-message page.
     const visibleIds = new Set(visibleEmails().map(email => email.id));
     [...selectedIds].forEach(id => { if (!visibleIds.has(id)) selectedIds.delete(id); });
+    if (_selectionAnchorId && !visibleIds.has(_selectionAnchorId)) _selectionAnchorId = null;
+    if (!selectedIds.size) _selectionAnchorId = null;
     $("listCount").textContent = list.length;
     renderList();
     window.dispatchEvent(new CustomEvent("mail360:selection"));
@@ -568,7 +570,7 @@
     $("mailLoadNewer")?.addEventListener("click", () => {
       mailVisiblePage = Math.max(0, mailVisiblePage - 1);
       selectedIds.clear();
-      _lastSelIdx = -1;
+      _selectionAnchorId = null;
       applyFilter();
     });
 
@@ -579,7 +581,7 @@
       mailVisiblePage = targetPage;
       mailLoadError = "";
       selectedIds.clear();
-      _lastSelIdx = -1;
+      _selectionAnchorId = null;
 
       try {
         let batches = 0;
@@ -661,7 +663,7 @@
     scroll.querySelectorAll(".mail-item").forEach(el => {
       el.addEventListener("click", ev => {
         if (ev.target.closest(".mi-star") || ev.target.closest(".mi-check-wrap") || ev.target.classList.contains("mi-check")) return;
-        if (selectedIds.size) {
+        if (selectedIds.size || ev.shiftKey) {
           toggleSelect(el.dataset.id, ev);
           return;
         }
@@ -670,7 +672,7 @@
       el.addEventListener("keydown", ev => {
         if (ev.target !== el || (ev.key !== "Enter" && ev.key !== " ")) return;
         ev.preventDefault();
-        if (selectedIds.size) toggleSelect(el.dataset.id, ev);
+        if (selectedIds.size || ev.shiftKey) toggleSelect(el.dataset.id, ev);
         else openEmail(el.dataset.id);
       });
     });
@@ -680,13 +682,11 @@
     scroll.querySelectorAll(".mi-check").forEach(cb => {
       cb.addEventListener("click", ev => {
         ev.stopPropagation();
-        if (cb.checked !== selectedIds.has(cb.dataset.id)) toggleSelect(cb.dataset.id, ev);
-      });
-      cb.addEventListener("change", ev => {
-        ev.stopPropagation();
-        if (cb.checked !== selectedIds.has(cb.dataset.id)) toggleSelect(cb.dataset.id, ev);
+        ev.preventDefault();
+        toggleSelect(cb.dataset.id, ev);
       });
     });
+
     updateBulkBar();
     hydrateAvatarImages(scroll);
     if (window.Octicons) Octicons.hydrate(scroll);
@@ -695,19 +695,24 @@
   }
 
   const selectedIds = new Set();
-  let _lastSelIdx = -1;
+  let _selectionAnchorId = null;
 
   function toggleSelect(id, ev) {
     const visible = visibleEmails();
     const idx = visible.findIndex(e => e.id === id);
-    if (ev && ev.shiftKey && _lastSelIdx >= 0 && idx >= 0) {
-      const lo = Math.min(_lastSelIdx, idx), hi = Math.max(_lastSelIdx, idx);
+    const anchorIndex = visible.findIndex(e => e.id === _selectionAnchorId);
+    if (ev?.shiftKey && anchorIndex >= 0 && idx >= 0) {
+      const lo = Math.min(anchorIndex, idx);
+      const hi = Math.max(anchorIndex, idx);
       for (let i = lo; i <= hi; i++) selectedIds.add(visible[i].id);
     } else {
-      if (selectedIds.has(id)) selectedIds.delete(id); else selectedIds.add(id);
+      if (selectedIds.has(id)) selectedIds.delete(id);
+      else selectedIds.add(id);
+      _selectionAnchorId = id;
     }
-    if (idx >= 0) _lastSelIdx = idx;
-    updateBulkBar(); renderList();
+    if (!selectedIds.size) _selectionAnchorId = null;
+    updateBulkBar();
+    renderList();
     window.dispatchEvent(new CustomEvent("mail360:selection"));
   }
 
@@ -724,8 +729,14 @@
   }
 
   $("checkAllBox")?.addEventListener("change", e => {
-    if (e.target.checked) visibleEmails().forEach(m => selectedIds.add(m.id));
-    else selectedIds.clear();
+    const visible = visibleEmails();
+    if (e.target.checked) {
+      visible.forEach(m => selectedIds.add(m.id));
+      _selectionAnchorId = visible[0]?.id || null;
+    } else {
+      selectedIds.clear();
+      _selectionAnchorId = null;
+    }
     updateBulkBar(); renderList();
     window.dispatchEvent(new CustomEvent("mail360:selection"));
   });
@@ -736,101 +747,133 @@
     $("confirmOverlay").classList.add("open");
   });
   $("bulkClearBtn")?.addEventListener("click", () => {
-    selectedIds.clear(); renderList();
+    selectedIds.clear();
+    _selectionAnchorId = null;
+    renderList();
     window.dispatchEvent(new CustomEvent("mail360:selection"));
   });
   $("bulkSelectAllBtn")?.addEventListener("click", () => {
-    visibleEmails().forEach(e => selectedIds.add(e.id));
+    const visible = visibleEmails();
+    visible.forEach(e => selectedIds.add(e.id));
+    _selectionAnchorId = visible[0]?.id || null;
     renderList();
     window.dispatchEvent(new CustomEvent("mail360:selection"));
   });
 
   function purifyEmailBody(html, blockImages) {
     if (!window.DOMPurify) return esc(html);
-    // Belt-and-suspenders: strip <script> blocks before DOMPurify so the
-    // sandboxed iframe never emits "Blocked script execution" console errors.
-    const stripped = html.replace(/<script[\s\S]*?<\/script>/gi, '');
+    const stripped = String(html || "").replace(/<script[\s\S]*?<\/script>/gi, "");
     DOMPurify.addHook("afterSanitizeAttributes", node => {
       if (node.tagName === "A") {
         node.setAttribute("target", "_blank");
         node.setAttribute("rel", "noopener noreferrer");
+        node.setAttribute("referrerpolicy", "no-referrer");
       }
-      if (blockImages && node.tagName === "IMG") {
+      if (blockImages && (node.tagName === "IMG" || node.tagName === "SOURCE")) {
         const src = node.getAttribute("src") || "";
-        if (src && !src.startsWith("data:") && !src.startsWith("cid:")) {
-          node.setAttribute("data-src", src);
+        const srcset = node.getAttribute("srcset") || "";
+        if (src && !/^(?:data:image\/(?:png|gif|jpe?g|webp|avif);|cid:)/i.test(src)) {
+          node.setAttribute("data-360-src", src);
           node.removeAttribute("src");
-          node.setAttribute("alt", node.getAttribute("alt") || "[image]");
-          node.setAttribute("style", "opacity:.25;max-width:100%;");
+        }
+        if (srcset) {
+          node.setAttribute("data-360-srcset", srcset);
+          node.removeAttribute("srcset");
         }
       }
     });
-    let clean;
     try {
-      clean = DOMPurify.sanitize(stripped, {
+      return DOMPurify.sanitize(stripped, {
         WHOLE_DOCUMENT: true,
-        // ADD_ATTR lets the hook's setAttribute("target") survive the allow-list pass
-        ADD_ATTR: ['target', 'data-src'],
-        ALLOWED_TAGS: ['html','head','body','title','meta','style','center','p','br','b','strong','i','em','u','s',
-          'strike','span','div','a','img','ul','ol','li','blockquote','h1','h2','h3','h4','h5','h6','hr',
-          'table','thead','tbody','tfoot','tr','td','th','code','pre','font','sub','sup','small','big',
-          'link'],  // <link rel="stylesheet"> is safe inside a no-scripts sandbox
-        ALLOWED_ATTR: ['href','title','target','rel','src','alt','width','height','style','color','size','face',
-          'colspan','rowspan','class','id','align','valign','bgcolor','border','cellpadding','cellspacing',
-          'charset','name','content','dir','lang','type'],
-        FORBID_TAGS: ['script','object','embed','form','input','button','noscript','iframe'],
-        FORBID_ATTR: ['onerror','onload','onclick','onmouseover','onfocus','onblur','onkeydown','onkeyup',
-          'onchange','onsubmit','onreset','onselect','oninput'],
+        ADD_ATTR: ["target","rel","referrerpolicy","data-360-src","data-360-srcset"],
+        ALLOWED_TAGS: [
+          "html","head","body","title","meta","style","center",
+          "p","br","b","strong","i","em","u","s","strike","span","div","a","img","picture","source","wbr",
+          "ul","ol","li","dl","dt","dd","blockquote","h1","h2","h3","h4","h5","h6","hr",
+          "table","caption","colgroup","col","thead","tbody","tfoot","tr","td","th",
+          "code","pre","font","sub","sup","small","big","address","time","abbr","cite","q","del","ins",
+          "mark","kbd","samp","var","bdi","bdo","figure","figcaption","section","article","header","footer","main","aside"
+        ],
+        ALLOWED_ATTR: [
+          "href","title","target","rel","referrerpolicy","src","srcset","sizes","alt","width","height","style",
+          "color","size","face","colspan","rowspan","class","id","align","valign","bgcolor","border",
+          "cellpadding","cellspacing","charset","name","content","dir","lang","type","media","role"
+        ],
+        FORBID_TAGS: ["script","object","embed","form","input","button","select","textarea","noscript","iframe","svg","math","link","base"],
+        FORBID_ATTR: [
+          "onerror","onload","onclick","onmouseover","onfocus","onblur","onkeydown","onkeyup",
+          "onchange","onsubmit","onreset","onselect","oninput","formaction","action"
+        ]
       });
     } finally {
       DOMPurify.removeHook("afterSanitizeAttributes");
     }
-    return clean;
   }
-  function buildEmailSrcdoc(html, blockImages) {
+
+  function buildEmailSrcdoc(html, blockImages, token) {
     const clean = purifyEmailBody(html || "", blockImages);
-    const dark  = document.body.classList.contains("dark");
-    const baseCss = `body{margin:0;padding:16px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;`
-      + `font-size:14px;line-height:1.7;color:${dark?'#e2e8f0':'#1e293b'};background:transparent;`
-      + `word-wrap:break-word;overflow-wrap:break-word;max-width:100%;}`
-      + `img{max-width:100%;height:auto;} a{color:${dark?'#60a5fa':'#3b82f6'};}`
-      + `table{max-width:100%;border-collapse:collapse;} td,th{padding:4px 8px;}`
-      + `blockquote{margin:8px 0;padding:6px 14px;border-left:3px solid ${dark?'#3b82f6':'#93c5fd'};`
-      + `color:${dark?'#94a3b8':'#64748b'};background:${dark?'rgba(59,130,246,.07)':'rgba(59,130,246,.05)'};}`;
-    const noRef = `<meta name="referrer" content="no-referrer">`;
-    if (/<html[\s>]/i.test(clean)) {
-      return clean.replace(/<head[^>]*>/i, m => `${m}${noRef}<style>${baseCss}</style>`);
-    }
-    return `<!DOCTYPE html><html><head><meta charset="utf-8">${noRef}<style>${baseCss}</style></head><body>${clean}</body></html>`;
+    const parsed = new DOMParser().parseFromString(clean, "text/html");
+    const head = parsed.head || parsed.documentElement.insertBefore(parsed.createElement("head"), parsed.body || null);
+    const csp = parsed.createElement("meta");
+    csp.httpEquiv = "Content-Security-Policy";
+    const imagePolicy = blockImages ? "data: blob:" : "http: https: data: blob:";
+    csp.content = "default-src 'none'; img-src " + imagePolicy + "; style-src 'unsafe-inline' data:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; child-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'nonce-" + token + "'";
+    const referrer = parsed.createElement("meta");
+    referrer.name = "referrer";
+    referrer.content = "no-referrer";
+    const fallback = parsed.createElement("style");
+    fallback.textContent = ":where(html){margin:0;min-height:100%;}:where(body){margin:0;padding:16px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;line-height:1.6;background:transparent;overflow-wrap:anywhere;word-wrap:break-word;}:where(img,video){max-width:100%;height:auto;}:where(table){max-width:100%;}:where(pre){white-space:pre-wrap;overflow-wrap:anywhere;}:where(a){overflow-wrap:anywhere;}";
+    head.prepend(csp, referrer, fallback);
+    const script = parsed.createElement("script");
+    script.setAttribute("nonce", token);
+    script.textContent = "(() => { const token = " + JSON.stringify(token) + "; const report = () => { const root = document.documentElement; const body = document.body; const height = Math.ceil(Math.max(root?.scrollHeight || 0, root?.offsetHeight || 0, body?.scrollHeight || 0, body?.offsetHeight || 0)); if (height > 0) parent.postMessage({type:'360mail:frame-height',token,height}, '*'); }; window.addEventListener('load', report); if (window.ResizeObserver) { const observer = new ResizeObserver(() => requestAnimationFrame(report)); observer.observe(document.documentElement); if (document.body) observer.observe(document.body); } if (document.fonts?.ready) document.fonts.ready.then(report).catch(() => {}); requestAnimationFrame(report); })();";
+    parsed.body.appendChild(script);
+    return "<!doctype html>" + parsed.documentElement.outerHTML;
   }
+
   function renderEmailIframe(html, blockImages) {
+    const token = Array.from(crypto.getRandomValues(new Uint8Array(24)), byte => byte.toString(16).padStart(2, "0")).join("");
     const iframe = document.createElement("iframe");
     iframe.className = "mail-body-iframe";
-    // allow-popups: target=_blank links open new windows (correct for email)
-    // allow-same-origin: lets us read scrollHeight for auto-sizing
-    // no allow-scripts: scripts are intentionally blocked
-    iframe.setAttribute("sandbox", "allow-same-origin allow-popups allow-popups-to-escape-sandbox");
-    iframe.srcdoc = buildEmailSrcdoc(html, blockImages);
-    function fitHeight() {
-      try {
-        const h = iframe.contentWindow?.document?.documentElement?.scrollHeight;
-        if (h > 40) { iframe.style.height = h + "px"; return true; }
-      } catch {}
-      return false;
+    iframe.title = "Email message content";
+    iframe.referrerPolicy = "no-referrer";
+    iframe.setAttribute("sandbox", "allow-scripts allow-popups allow-popups-to-escape-sandbox");
+    iframe.style.height = "160px";
+    const onMessage = event => {
+      if (event.source !== iframe.contentWindow || !event.data || event.data.type !== "360mail:frame-height" || event.data.token !== token) return;
+      const height = Number(event.data.height);
+      if (!Number.isFinite(height) || height < 1) return;
+      iframe.style.height = Math.max(80, Math.min(Math.ceil(height) + 8, 12000)) + "px";
+    };
+    window.addEventListener("message", onMessage);
+    let observer = null;
+    let disposed = false;
+    const cleanup = () => {
+      if (disposed) return;
+      disposed = true;
+      window.removeEventListener("message", onMessage);
+      observer?.disconnect();
+    };
+    iframe._360MailCleanup = cleanup;
+    if (window.MutationObserver) {
+      observer = new MutationObserver(() => {
+        if (!iframe.isConnected) cleanup();
+      });
+      observer.observe(document.documentElement, { childList: true, subtree: true });
     }
-    iframe.addEventListener("load", () => {
-      if (!fitHeight()) setTimeout(fitHeight, 150);
-      // ResizeObserver catches content that expands after load (images, web fonts)
-      if (window.ResizeObserver) {
-        try {
-          const ro = new ResizeObserver(fitHeight);
-          ro.observe(iframe.contentWindow.document.documentElement);
-        } catch {}
-      }
-    });
+    iframe.srcdoc = buildEmailSrcdoc(html, blockImages, token);
     return iframe;
   }
 
+  function safeAttachmentUrl(value) {
+    if (!value || typeof value !== "string") return "";
+    try {
+      const url = new URL(value, location.href);
+      return url.protocol === "https:" && !url.username && !url.password ? url.href : "";
+    } catch {
+      return "";
+    }
+  }
 
   async function openEmail(id) {
     const requestId = ++openEmailSequence;
@@ -847,6 +890,7 @@
     $("noMailSelected").style.display = "none";
     $("mailReadContent").style.display = "flex";
     const body = $("rdBody");
+    body.querySelectorAll(".mail-body-iframe").forEach(frame => frame._360MailCleanup?.());
     body.replaceChildren();
     const loadingBody = document.createElement("div");
     loadingBody.className = "mail-body-plain";
@@ -920,6 +964,11 @@
     if (e.status === "scheduled") badges.push(`<span class="mrh-badge scheduled"><span data-octicon="hourglass"></span> Scheduled · ${esc(fmtDate(e.scheduled_at))}</span>`);
     if (e.expires_at)             badges.push(`<span class="mrh-badge"><span data-octicon="hourglass"></span> Expires ${esc(fmtDate(e.expires_at))}</span>`);
     if (e.self_destruct)          badges.push(`<span class="mrh-badge burn"><span data-octicon="alert"></span> Self-destructs after reading</span>`);
+    const authStatuses = [["SPF", e.spf_status], ["DKIM", e.dkim_status], ["DMARC", e.dmarc_status]].filter(([, status]) => !!status);
+    if (authStatuses.length) {
+      const authText = authStatuses.map(([name, status]) => name + " " + String(status).toUpperCase()).join(" · ");
+      badges.push(`<span class="mrh-badge mail-auth-status" title="Authentication verdicts supplied by the receiving email provider">${esc(authText)}</span>`);
+    }
     $("rdBadges").innerHTML = badges.join("");
     if (window.Octicons) Octicons.hydrate($("rdBadges"));
 
@@ -936,15 +985,19 @@
       if (window.Octicons) Octicons.hydrate(banner);
     }
     if (e.body_html) {
-      // Show "Load images" bar above the iframe
-      const imgBar = document.createElement("div");
-      imgBar.className = "mail-img-bar";
-      imgBar.innerHTML = `<span>Remote images are blocked to prevent tracking.</span><button class="mail-img-load-btn">Load images</button>`;
-      body.appendChild(imgBar);
-      let iframe = renderEmailIframe(e.body_html, true);
+      const blockImages = localStorage.getItem("360mail_blockImages") !== "false";
+      let imgBar = null;
+      if (blockImages) {
+        imgBar = document.createElement("div");
+        imgBar.className = "mail-img-bar";
+        imgBar.innerHTML = `<span>Remote images are blocked to prevent tracking.</span><button class="mail-img-load-btn" type="button">Load images</button>`;
+        body.appendChild(imgBar);
+      }
+      let iframe = renderEmailIframe(e.body_html, blockImages);
       body.appendChild(iframe);
-      imgBar.querySelector(".mail-img-load-btn").addEventListener("click", () => {
+      imgBar?.querySelector(".mail-img-load-btn").addEventListener("click", () => {
         imgBar.remove();
+        iframe._360MailCleanup?.();
         iframe.remove();
         iframe = renderEmailIframe(e.body_html, false);
         body.appendChild(iframe);
@@ -965,7 +1018,7 @@
             <span class="att-icon">${attIcon(a.content_type)}</span>
             <span class="att-name">${esc(a.filename)}</span>
             <span class="att-size">${fmtSize(a.size)}</span>
-            ${a.download_url ? `<a class="att-dl" href="${esc(a.download_url)}" target="_blank" rel="noopener" download="${esc(a.filename)}">⬇</a>` : `<span class="att-dl" style="opacity:.4" title="Not available for download">⬇</span>`}
+            ${safeAttachmentUrl(a.download_url) ? `<a class="att-dl" href="${esc(safeAttachmentUrl(a.download_url))}" target="_blank" rel="noopener" download="${esc(a.filename)}">⬇</a>` : `<span class="att-dl" style="opacity:.4" title="Not available for download">⬇</span>`}
           </div>`).join("")}`;
       body.appendChild(attWrap);
       if (window.Octicons) Octicons.hydrate(attWrap);
@@ -997,62 +1050,144 @@
   // come in via e.spam_score / e.virus_detected flags if the edge function
   // sets them. We augment with client analysis of subject, body, and attachments.
   const PHISHING_PATTERNS = [
-    /verify.{0,20}(account|identity|password)/i,
-    /unusual.{0,20}(sign.?in|activity|login)/i,
-    /click here.{0,20}(confirm|verify|update)/i,
-    /your.{0,15}(paypal|amazon|apple|google|microsoft|bank).{0,20}(account|card)/i,
-    /urgent.{0,20}(action|response|attention)/i,
-    /(suspended|disabled|limited).{0,20}account/i,
-    /congratulations.{0,30}(won|winner|prize|lottery)/i,
-    /\$[0-9,]+.{0,20}(transfer|send|receive|claim)/i,
-    /http[s]?:\/\/\d{1,3}\.\d{1,3}\.\d{1,3}/i,  // IP address links
+    /verify.{0,24}(account|identity|password|payment)/i,
+    /unusual.{0,24}(sign.?in|activity|login|device)/i,
+    /click here.{0,24}(confirm|verify|update|restore)/i,
+    /your.{0,18}(paypal|amazon|apple|google|microsoft|bank).{0,24}(account|card|payment)/i,
+    /urgent.{0,24}(action|response|attention|required)/i,
+    /(suspended|disabled|limited|locked).{0,24}account/i,
+    /congratulations.{0,32}(won|winner|prize|lottery)/i,
+    /(?:gift.?card|wire transfer|crypto wallet).{0,36}(urgent|claim|send|verify)/i,
+    /password.{0,24}(expired|reset|confirm|restore)/i,
+    /http[s]?:\/\/\d{1,3}(?:\.\d{1,3}){3}/i
   ];
-  const DANGEROUS_EXTENSIONS = /\.(exe|scr|bat|cmd|com|vbs|js|jar|msi|ps1|dmg|pkg|deb|rpm|sh|app)$/i;
-  const MACRO_EXTENSIONS     = /\.(doc|xls|ppt|docm|xlsm|pptm)$/i;
+  const DANGEROUS_EXTENSIONS = /\.(exe|scr|bat|cmd|com|vbs|js|jse|wsf|wsh|jar|msi|ps1|dmg|pkg|deb|rpm|sh|app|hta|lnk|cpl|reg)$/i;
+  const MACRO_EXTENSIONS = /\.(docm|xlsm|pptm|dotm|xltm|potm)$/i;
+  const SHORTENER_DOMAINS = new Set(["bit.ly","t.co","tinyurl.com","tiny.cc","is.gd","ow.ly","rb.gy","cutt.ly","rebrand.ly","lnkd.in"]);
+  const BRAND_DOMAINS = [
+    { terms: ["paypal"], domains: ["paypal.com"] },
+    { terms: ["amazon"], domains: ["amazon.com","amazon.co.uk"] },
+    { terms: ["apple"], domains: ["apple.com"] },
+    { terms: ["google"], domains: ["google.com","google.co.uk"] },
+    { terms: ["microsoft","outlook"], domains: ["microsoft.com","outlook.com","live.com"] },
+    { terms: ["chase"], domains: ["chase.com"] },
+    { terms: ["wells fargo","wellsfargo"], domains: ["wellsfargo.com"] },
+    { terms: ["citibank","citi"], domains: ["citi.com"] },
+    { terms: ["bank of america"], domains: ["bankofamerica.com"] }
+  ];
 
-  function scoreEmail(e, includeBody = false) {
-    let score = 0; const flags = [];
+  function normalizedHost(value) {
+    return String(value || "").toLowerCase().replace(/\.$/, "");
+  }
 
-    // Server-side signals (if available)
-    if (e.virus_detected) { score += 100; flags.push({ level:"danger", text:"Virus detected" }); }
-    if (typeof e.spam_score === "number") score += Math.max(0, e.spam_score * 2);
-    if (e.spf_fail)  { score += 15; flags.push({ level:"warn",   text:"SPF fail" }); }
-    if (e.dkim_fail) { score += 15; flags.push({ level:"warn",   text:"DKIM fail" }); }
-    if (e.dmarc_fail){ score += 20; flags.push({ level:"warn",   text:"DMARC fail" }); }
+  function senderHost(value) {
+    const address = normalizeMailboxAddress(value);
+    return address.includes("@") ? normalizedHost(address.split("@").pop()) : "";
+  }
 
-    const settings = window.MailWorkspace?.getThreatSettings?.() || { threatDetect:true, warnExec:true, spoofDetect:true };
+  function hostMatchesDomain(host, domains) {
+    return !!host && domains.some(domain => host === domain || host.endsWith("." + domain));
+  }
 
-    // Subject and body checks are optional in Mail Settings.
+  function inspectEmailLinks(email) {
+    if (!email.body_html) return [];
+    const template = document.createElement("template");
+    template.innerHTML = email.body_html;
+    return Array.from(template.content.querySelectorAll("a[href]")).map(anchor => ({
+      href: anchor.getAttribute("href") || "",
+      label: (anchor.textContent || "").trim().slice(0, 240)
+    }));
+  }
+
+  function scoreEmail(email, includeBody = false) {
+    let score = 0;
+    const flags = [];
+    const addFlag = (level, text, points) => {
+      if (flags.some(flag => flag.text === text)) return;
+      score += points;
+      flags.push({ level, text });
+    };
+
+    if (email.virus_detected === true) addFlag("danger", "Virus detected", 100);
+    if (typeof email.spam_score === "number" && Number.isFinite(email.spam_score)) {
+      score += Math.max(0, email.spam_score * 2);
+    }
+    [
+      ["spf_status", "SPF", 12],
+      ["dkim_status", "DKIM", 12],
+      ["dmarc_status", "DMARC", 35]
+    ].forEach(([field, label, points]) => {
+      if (String(email[field] || "").toLowerCase() === "fail") {
+        addFlag("warn", label + " authentication failed", points);
+      }
+    });
+    if (email.spf_fail) addFlag("warn", "SPF authentication failed", 12);
+    if (email.dkim_fail) addFlag("warn", "DKIM authentication failed", 12);
+    if (email.dmarc_fail) addFlag("warn", "DMARC authentication failed", 35);
+
+    const settings = window.MailWorkspace?.getThreatSettings?.() || { threatDetect: true, warnExec: true, spoofDetect: true };
+    const subject = String(email.subject || "");
+    const bodyText = String(email.body_text || "");
+    const htmlText = includeBody ? String(email.body_html || "").replace(/<[^>]+>/g, " ") : "";
+    const searchable = [subject, bodyText, htmlText].join(" ");
     if (settings.threatDetect) {
-      const text = includeBody
-        ? [(e.subject||""), (e.body_text||""), (e.body_html||"").replace(/<[^>]+>/g,"")].join(" ")
-        : (e.subject || "");
-      let phishHits = 0;
-      PHISHING_PATTERNS.forEach(re => { if (re.test(text)) phishHits++; });
-      if (phishHits >= 3) { score += 40; flags.push({ level:"danger", text:"Phishing likely" }); }
-      else if (phishHits >= 1) { score += 15; flags.push({ level:"warn", text:"Suspicious content" }); }
-    }
+      const phishingHits = PHISHING_PATTERNS.filter(pattern => pattern.test(searchable)).length;
+      if (phishingHits >= 3) addFlag("danger", "Multiple phishing indicators", 45);
+      else if (phishingHits >= 1) addFlag("warn", "Suspicious message wording", 18);
 
-    // Attachment and sender checks follow their separate settings.
-    const atts = e.attachments || [];
-    if (settings.warnExec) {
-      const dangerous = atts.filter(a => DANGEROUS_EXTENSIONS.test(a.filename||""));
-      const macros = atts.filter(a => MACRO_EXTENSIONS.test(a.filename||""));
-      if (dangerous.length) { score += 50; flags.push({ level:"danger", text:"Executable attachment" + (dangerous.length > 1 ? "s" : "") }); }
-      if (macros.length) { score += 20; flags.push({ level:"warn", text:"Macro-enabled file" + (macros.length > 1 ? "s" : "") }); }
-    }
+      const senderDomain = senderHost(email.from_addr);
+      const senderName = senderDisplayName(email.from_addr).toLowerCase();
+      const impersonatedBrand = BRAND_DOMAINS.find(brand =>
+        brand.terms.some(term => senderName.includes(term)) && !hostMatchesDomain(senderDomain, brand.domains)
+      );
+      if (impersonatedBrand) addFlag("danger", "Possible " + impersonatedBrand.terms[0] + " impersonation", 40);
 
-    if (settings.spoofDetect) {
-      const fromAddr = (e.from_addr||"").toLowerCase();
-      const fromName = (e.from_name||fromAddr).toLowerCase();
-      const brandKeywords = ["paypal","amazon","apple","google","microsoft","chase","wellsfargo","citibank","bank of america"];
-      if (brandKeywords.some(b => fromName.includes(b) && !fromAddr.includes(b.replace(/ /g,"")))) {
-        score += 30; flags.push({ level:"danger", text:"Sender spoofing" });
+      const links = inspectEmailLinks(email);
+      let sawShortener = false;
+      let sawPunycode = false;
+      let sawMismatchedUrl = false;
+      let sawBrandMismatch = false;
+      links.forEach(link => {
+        let destination;
+        try { destination = new URL(link.href, location.href); } catch { return; }
+        if (!["http:","https:"].includes(destination.protocol)) return;
+        const host = normalizedHost(destination.hostname);
+        if (SHORTENER_DOMAINS.has(host)) sawShortener = true;
+        if (host.split(".").some(part => part.startsWith("xn--"))) sawPunycode = true;
+        const visibleUrl = link.label.match(/https?:\/\/[^\s<>"']+/i);
+        if (visibleUrl) {
+          try {
+            const visibleHost = normalizedHost(new URL(visibleUrl[0]).hostname);
+            if (visibleHost !== host) sawMismatchedUrl = true;
+          } catch {}
+        }
+        const linkedBrand = BRAND_DOMAINS.find(brand =>
+          brand.terms.some(term => link.label.toLowerCase().includes(term)) && !hostMatchesDomain(host, brand.domains)
+        );
+        if (linkedBrand) sawBrandMismatch = true;
+      });
+      if (sawMismatchedUrl) addFlag("warn", "Displayed link does not match its destination", 22);
+      if (sawBrandMismatch) addFlag("danger", "Brand name links to an unrelated domain", 35);
+      if (sawPunycode) addFlag("warn", "Internationalized or obfuscated link domain", 16);
+      if (sawShortener) addFlag("warn", "Message uses a shortened link", 10);
+      if (!includeBody && /https?:\/\/\d{1,3}(?:\.\d{1,3}){3}/i.test(bodyText)) {
+        addFlag("warn", "Message contains a direct IP-address link", 16);
       }
     }
 
-    return { score, flags, level: score >= 60 ? "danger" : score >= 25 ? "warn" : "safe" };
+    const attachments = Array.isArray(email.attachments) ? email.attachments : [];
+    if (settings.warnExec) {
+      const dangerous = attachments.filter(item => DANGEROUS_EXTENSIONS.test(item.filename || ""));
+      const macros = attachments.filter(item => MACRO_EXTENSIONS.test(item.filename || ""));
+      if (dangerous.length) addFlag("danger", "Executable attachment filename", 45);
+      if (macros.length) addFlag("warn", "Macro-enabled attachment filename", 18);
+    }
+
+    const level = score >= 60 ? "danger" : score >= 25 ? "warn" : "safe";
+    return { score, flags, level };
   }
+
+
 
   // ── Self-destruct ──────────────────────────────────────────
   async function burnEmail(id) {
@@ -1119,7 +1254,7 @@
   $("confirmDelete").addEventListener("click", async () => {
     if (!deleteTarget) return;
     const ids = Array.isArray(deleteTarget) ? deleteTarget : [deleteTarget];
-    const { data, error } = await sb.from("inbox").delete().in("id", ids).eq("owner_email", mailAddress).select("id");
+    const { data, error } = await sb.from("inbox").delete().in("id", ids).select("id");
     if (error) { console.error("360 Mail delete failed:", error); return; }
     const deletedIds = new Set((data || []).map(row => row.id));
     if (ids.some(id => !deletedIds.has(id))) { console.error("360 Mail delete did not confirm every selected message."); return; }
@@ -1136,7 +1271,7 @@
     $("mailSearch").addEventListener("input", () => {
       mailVisiblePage = 0;
       selectedIds.clear();
-      _lastSelIdx = -1;
+      _selectionAnchorId = null;
       applyFilter();
     });
   }
@@ -1158,7 +1293,7 @@
     // Show/hide the category tabs — only on inbox
     const tabs = $("mlTabs"); if (tabs) tabs.style.display = folder === "inbox" ? "" : "none";
     selectedId = null; hideReadPane();
-    selectedIds.clear(); _lastSelIdx = -1;
+    selectedIds.clear(); _selectionAnchorId = null;
     mailVisiblePage = 0;
     document.querySelectorAll(".folder-item").forEach(f => f.classList.remove("active"));
     const target = catId
@@ -2065,7 +2200,10 @@
       window.dispatchEvent(new CustomEvent("mail360:selection"));
     });
 
-    $("msBlockImages")?.addEventListener("change", e => localStorage.setItem("360mail_blockImages", e.target.checked));
+    $("msBlockImages")?.addEventListener("change", e => {
+      localStorage.setItem("360mail_blockImages", e.target.checked);
+      if (selectedId) openEmail(selectedId);
+    });
 
     $("msRegenKey")?.addEventListener("click", async () => {
       if (!confirm("Regenerate your encryption key? Existing encrypted mail will be unreadable.")) return;
@@ -2134,7 +2272,7 @@
         _activeTab = tab.dataset.tab;
         mailVisiblePage = 0;
         selectedIds.clear();
-        _lastSelIdx = -1;
+        _selectionAnchorId = null;
         applyFilter();
       });
     });
@@ -2213,7 +2351,7 @@
     },
     clearBulkSelection() {
       selectedIds.clear();
-      _lastSelIdx = -1;
+      _selectionAnchorId = null;
       renderList();
       window.dispatchEvent(new CustomEvent("mail360:selection"));
     },
@@ -2222,13 +2360,12 @@
       if (!list.length) return;
       const { data, error } = await sb.from("inbox").delete()
         .in("id", list)
-        .eq("owner_email", mailAddress)
         .select("id");
       if (error) throw error;
       const deletedIds = new Set((data || []).map(row => row.id));
       const missing = list.filter(id => !deletedIds.has(id));
       if (missing.length) {
-        throw new Error(missing.length + " message(s) were not confirmed as deleted. They remain in Trash. This can happen when the inbox DELETE or SELECT row-security policy does not permit the operation.");
+        throw new Error("Supabase confirmed deletion of " + deletedIds.size + " of " + list.length + " selected message(s). The remaining messages were not changed.");
       }
       allEmails = allEmails.filter(item => !list.includes(item.id));
       if (list.includes(selectedId)) {

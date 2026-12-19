@@ -38,3 +38,6 @@ verify_jwt = false
 
 [functions.aura-ask]
 verify_jwt = false
+
+[functions.inbound-email]
+verify_jwt = false
