@@ -986,7 +986,7 @@
             const folder = context()?.currentFolder;
             const actions = document.createElement('div');
             actions.className = 'mi-row-actions mw-row-actions';
-            const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches === true;
+            const coarsePointer = window.matchMedia?.('(pointer: coarse), (any-pointer: coarse)').matches === true;
             let actionWrap = null;
             let definitions = [];
             const item = context()?.emails.find(email => email.id === id);
