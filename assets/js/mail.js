@@ -200,6 +200,42 @@
       .trim();
   }
 
+  async function hydrateMailPreviews(messages) {
+    const missing = (messages || []).filter(email =>
+      email && !String(email.body_text || "").trim() && !email._decryptFailed
+    );
+    if (!missing.length || !mailAddress) return;
+
+    const ids = missing.map(email => email.id).filter(Boolean);
+    if (!ids.length) return;
+
+    const { data, error } = await sb.from("inbox_readable")
+      .select("id,body_html,body_text")
+      .eq("owner_email", mailAddress)
+      .in("id", ids);
+    if (error) {
+      console.warn("360 Mail could not load older HTML-only previews:", error.message);
+      return;
+    }
+
+    const byId = new Map((data || []).map(row => [row.id, row]));
+    await Promise.all(missing.map(async email => {
+      const detail = byId.get(email.id);
+      if (!detail) return;
+      await decryptEmail(detail);
+      if (detail._decryptFailed) return;
+
+      let preview = normalizeMailPreview(detail.body_text);
+      if (!preview && detail.body_html) {
+        const template = document.createElement("template");
+        template.innerHTML = String(detail.body_html);
+        template.content.querySelectorAll("script, style, head, title, noscript, svg").forEach(node => node.remove());
+        preview = normalizeMailPreview(template.content.textContent || "");
+      }
+      if (preview) email.body_text = preview;
+    }));
+  }
+
   function senderDisplayName(addressHeader) {
     const address = normalizeMailboxAddress(addressHeader);
     const saved = address ? senderNameByAddress.get(address) : "";
@@ -425,6 +461,7 @@
         // Message bodies are fetched only when opened. Decrypt the lightweight
         // list fields for the current batch only.
         await Promise.all(page.map(decryptEmail));
+        await hydrateMailPreviews(page);
         await applyMailRulesToBatch(page);
         updateBadge();
         applyFilter();
@@ -1440,17 +1477,40 @@
   $("confirmCancel").addEventListener("click", () => { $("confirmOverlay").classList.remove("open"); deleteTarget = null; });
   $("confirmDelete").addEventListener("click", async () => {
     if (!deleteTarget) return;
-    const ids = Array.isArray(deleteTarget) ? deleteTarget : [deleteTarget];
-    const { data, error } = await sb.from("inbox").delete().in("id", ids).select("id");
-    if (error) { console.error("360 Mail delete failed:", error); return; }
-    const deletedIds = new Set((data || []).map(row => row.id));
-    if (ids.some(id => !deletedIds.has(id))) { console.error("360 Mail delete did not confirm every selected message."); return; }
-    allEmails = allEmails.filter(e => !ids.includes(e.id));
-    if (ids.includes(selectedId)) { selectedId = null; hideReadPane(); }
-    selectedIds.clear();
-    deleteTarget = null;
-    $("confirmOverlay").classList.remove("open");
-    updateBadge(); applyFilter();
+    const button = $("confirmDelete");
+    if (button.disabled) return;
+    const ids = Array.isArray(deleteTarget) ? deleteTarget.slice() : [deleteTarget];
+    button.disabled = true;
+    try {
+      const { data, error } = await sb.from("inbox").delete().in("id", ids).select("id");
+      if (error) throw error;
+      const deletedIds = new Set((data || []).map(row => row.id));
+      if (deletedIds.size) {
+        allEmails = allEmails.filter(email => !deletedIds.has(email.id));
+        if (deletedIds.has(selectedId)) {
+          selectedId = null;
+          hideReadPane();
+        }
+        selectedIds.forEach(id => { if (deletedIds.has(id)) selectedIds.delete(id); });
+        updateBadge();
+        applyFilter();
+      }
+      const missing = ids.filter(id => !deletedIds.has(id));
+      if (missing.length) {
+        throw new Error("Supabase confirmed deletion of " + deletedIds.size + " of " + ids.length + " selected message(s). The remaining messages were not changed.");
+      }
+      selectedIds.clear();
+      _selectionAnchorId = null;
+      deleteTarget = null;
+      $("confirmOverlay").classList.remove("open");
+      updateBadge();
+      applyFilter();
+    } catch (error) {
+      console.error("360 Mail delete failed:", error);
+      window.MailWorkspace?.notifyError?.("Could not delete message: " + (error?.message || "Unknown error"));
+    } finally {
+      button.disabled = false;
+    }
   });
 
   // ── Search ─────────────────────────────────────────────────
