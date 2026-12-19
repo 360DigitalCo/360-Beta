@@ -1291,7 +1291,25 @@ body.dark #mailApp {
 #mailApp .mail-rule-toggle[aria-pressed="false"] { color: var(--mw-muted); opacity: .8; }
 #mailApp .mail-rule-status,
 #mailApp .mail-rule-form-status { min-height: 17px; color: var(--mw-muted); font-size: 11px; }
-.mail-rule-modal-box { width: min(560px, calc(100vw - 28px)); max-height: min(88dvh, 780px); overflow-y: auto; }
+.mail-rule-modal-box {
+    --mw-panel: var(--bg, #fff);
+    --mw-panel-soft: var(--bg, #f7f8fa);
+    --mw-line: var(--br, #e5e7eb);
+    --mw-text: var(--txt, #202124);
+    --mw-muted: var(--mut, #68717d);
+    width: min(560px, calc(100vw - 28px));
+    max-height: min(88dvh, 780px);
+    overflow-y: auto;
+    color: var(--mw-text);
+    background: var(--mw-panel);
+}
+body.dark .mail-rule-modal-box {
+    --mw-panel: var(--bgd, #171b22);
+    --mw-panel-soft: var(--bgd, #1d232c);
+    --mw-line: var(--br, #303743);
+    --mw-text: var(--txtd, #e7eaf0);
+    --mw-muted: var(--mutd, #9aa4b2);
+}
 .mail-rule-form-grid { display: grid; grid-template-columns: minmax(100px, 130px) minmax(0, 1fr); align-items: center; gap: 9px 12px; margin-top: 15px; }
 .mail-rule-form-grid > label:not(.mail-rule-check) { color: var(--mw-text); font-size: 12px; font-weight: 600; }
 .mail-rule-form-grid > input,
