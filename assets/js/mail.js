@@ -405,7 +405,7 @@
       const status = $("mailLoadMoreStatus");
       if (status) status.textContent = "Loading more messages…";
       await loadMail({ append: true });
-    }, { once: true });
+    });
   }
 
   function renderList() {
@@ -902,6 +902,8 @@
         payload => {
           if (allEmails.some(e => e.id === payload.new.id)) return;
           allEmails.unshift(payload.new);
+          if (mailTotalCount !== null) mailTotalCount += 1;
+          if (mailHasMore) mailOffset += 1;
           updateBadge(); applyFilter();
           window.MailWorkspace?.onNewMail(payload.new);
         })
@@ -916,6 +918,8 @@
       .on("postgres_changes", { event:"DELETE", schema:"public", table:"inbox", filter:`owner_email=eq.${mailAddress}` },
         payload => {
           allEmails = allEmails.filter(e => e.id !== payload.old.id);
+          if (mailTotalCount !== null) mailTotalCount = Math.max(0, mailTotalCount - 1);
+          if (mailOffset > 0) mailOffset -= 1;
           if (selectedId === payload.old.id) { selectedId = null; hideReadPane(); }
           updateBadge(); applyFilter();
         })
