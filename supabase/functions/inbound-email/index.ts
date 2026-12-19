@@ -3,6 +3,8 @@ import sanitizeHtml from 'npm:sanitize-html@2.13.0';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') ?? '';
 const WEBHOOK_SECRET = Deno.env.get('RESEND_WEBHOOK_SECRET') ?? '';
+const PRIVATE_BUCKET = 'mail-attachments-private';
+const MAX_ATTACHMENT_BYTES = 24 * 1024 * 1024;
 const AUTH_VERDICTS = new Set(['pass','fail','gray','processing_failed','disabled','unknown']);
 
 function normalizedVerdict(value: unknown): string | null {
@@ -103,6 +105,10 @@ Deno.serve(async (req: Request) => {
   let bodyHtml: string | null = null;
   let bodyText: string | null = null;
   let attachments: unknown[] = [];
+  let messageId: string | null = (meta.message_id as string) || null;
+  let inReplyTo: string | null = null;
+  let referencesHeader: string | null = null;
+  let attachmentMetadata: Record<string, unknown>[] = Array.isArray(meta.attachments) ? meta.attachments as Record<string, unknown>[] : [];
   let fromAddr = meta.from as string;
   let subject = (meta.subject as string) || '(no subject)';
   let authentication: ReturnType<typeof normalizeAuthentication> = null;
@@ -119,15 +125,18 @@ Deno.serve(async (req: Request) => {
         fromAddr = (full.from as string) || fromAddr;
         subject = (full.subject as string) || subject;
         authentication = normalizeAuthentication(full.authentication);
-        if (Array.isArray(full.attachments)) {
-          attachments = (full.attachments as Record<string, unknown>[]).map(a => ({
-            filename: a.filename || a.name || 'attachment',
-            content_type: a.content_type || a.contentType || 'application/octet-stream',
-            size: a.size || 0,
-            download_url: a.download_url || a.url || null,
-            content_id: a.content_id || null,
-          }));
-        }
+        messageId = (full.message_id as string) || messageId;
+        const fullHeaders = full.headers && typeof full.headers === 'object'
+          ? full.headers as Record<string, unknown> : {};
+        const headerValue = (name: string) => {
+          const key = Object.keys(fullHeaders).find(value => value.toLowerCase() === name.toLowerCase());
+          const value = key ? fullHeaders[key] : null;
+          return typeof value === 'string' ? value.slice(0, 4000) : null;
+        };
+        inReplyTo = headerValue('in-reply-to');
+        referencesHeader = headerValue('references');
+        if (Array.isArray(full.attachments)) attachmentMetadata = full.attachments as Record<string, unknown>[];
+        // Download URLs are resolved through the receiving attachments API below.
       } else {
         console.error('Resend fetch failed:', await fullRes.text());
       }
@@ -141,6 +150,83 @@ Deno.serve(async (req: Request) => {
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
   );
 
+  const { data: recipientProfiles, error: profileError } = await sb
+    .from('profiles')
+    .select('id')
+    .eq('mail_address', toAddr);
+  if (profileError) console.error('Could not resolve recipient profile IDs for attachments:', profileError.message);
+  const recipientIds = [...new Set((recipientProfiles || []).map((profile: { id: string }) => profile.id))];
+  const downloadMetadata = new Map<string, Record<string, unknown>>();
+  if (emailId && RESEND_API_KEY && attachmentMetadata.length) {
+    try {
+      const listRes = await fetch('https://api.resend.com/emails/receiving/' + emailId + '/attachments', {
+        headers: { 'Authorization': 'Bearer ' + RESEND_API_KEY },
+      });
+      if (listRes.ok) {
+        const payload = await listRes.json() as Record<string, unknown>;
+        const list = Array.isArray(payload.data) ? payload.data : Array.isArray(payload.attachments) ? payload.attachments : [];
+        (list as Record<string, unknown>[]).forEach(item => {
+          const id = String(item.id || '');
+          if (id) downloadMetadata.set(id, item);
+        });
+      } else {
+        console.error('Resend inbound attachment list failed:', await listRes.text());
+      }
+    } catch (error) {
+      console.error('Could not list Resend inbound attachments:', error);
+    }
+  }
+
+  attachments = [];
+  for (const item of attachmentMetadata) {
+    const attachmentId = String(item.id || '');
+    const resolved = (attachmentId && downloadMetadata.get(attachmentId)) || item;
+    const filename = String(resolved.filename || item.filename || item.name || 'attachment').slice(0, 240);
+    const contentType = String(resolved.content_type || item.content_type || item.contentType || 'application/octet-stream').slice(0, 160);
+    const size = Number(resolved.size || item.size || 0);
+    const contentId = String(resolved.content_id || item.content_id || '').slice(0, 240);
+    const contentDisposition = String(resolved.content_disposition || item.content_disposition || '').slice(0, 32);
+    const paths: { owner_id: string; path: string }[] = [];
+    const downloadUrl = String(resolved.download_url || '');
+    if (downloadUrl && recipientIds.length) {
+      try {
+        const parsedUrl = new URL(downloadUrl);
+        if (parsedUrl.protocol !== 'https:' || !(parsedUrl.hostname === 'resend.com' || parsedUrl.hostname.endsWith('.resend.com'))) {
+          throw new Error('Unexpected attachment download host');
+        }
+        const download = await fetch(parsedUrl);
+        if (!download.ok) throw new Error('Attachment download failed: ' + download.status);
+        const declaredSize = Number(download.headers.get('content-length') || 0);
+        if (declaredSize > MAX_ATTACHMENT_BYTES || size > MAX_ATTACHMENT_BYTES) throw new Error('Attachment exceeds the 24 MB limit');
+        const bytes = new Uint8Array(await download.arrayBuffer());
+        if (bytes.byteLength > MAX_ATTACHMENT_BYTES) throw new Error('Attachment exceeds the 24 MB limit');
+        const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, '_') || 'attachment';
+        for (const ownerId of recipientIds) {
+          const path = ownerId + '/' + crypto.randomUUID() + '-' + safeName;
+          const { error: uploadError } = await sb.storage.from(PRIVATE_BUCKET).upload(path, bytes, {
+            contentType,
+            upsert: false,
+          });
+          if (uploadError) throw uploadError;
+          paths.push({ owner_id: ownerId, path });
+        }
+      } catch (error) {
+        console.error('Inbound attachment could not be stored privately:', filename, error);
+      }
+    }
+    attachments.push({
+      filename,
+      content_type: contentType,
+      size: Number.isFinite(size) && size >= 0 ? size : 0,
+      content_id: contentId || null,
+      content_disposition: contentDisposition || null,
+      storage_bucket: paths.length ? PRIVATE_BUCKET : null,
+      storage_paths: paths,
+      download_url: null,
+    });
+  }
+
+  const threadKey = inReplyTo || (referencesHeader ? referencesHeader.trim().split(/\\s+/).pop() : null) || messageId;
   const { data: savedMessage, error } = await sb.from('inbox').insert({
     owner_email: toAddr,
     direction: 'in',
@@ -153,6 +239,10 @@ Deno.serve(async (req: Request) => {
     resend_id: emailId || null,
     read: false,
     status: 'sent',
+    message_id: messageId,
+    in_reply_to: inReplyTo,
+    references_header: referencesHeader,
+    thread_key: threadKey,
   }).select('id,owner_email_hash').single();
 
   if (error) {
