@@ -132,6 +132,13 @@ Deno.serve(async (req: Request) => {
     return respond({ error: 'Unauthorized' }, 401);
   }
 
+  const expiredLease = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+  const { error: leaseError } = await sbAdmin.from('inbox')
+    .update({ status: 'scheduled', processing_started_at: null })
+    .eq('status', 'processing')
+    .lt('processing_started_at', expiredLease);
+  if (leaseError) console.error('Could not recover expired scheduled-mail leases:', leaseError.message);
+
   const { data: due, error } = await sbAdmin.from('inbox_readable')
     .select('id,owner_email,from_addr,to_addr,subject,body_html,body_text,attachments,scheduled_at,expires_at,self_destruct,client_request_id,sender_user_id,message_id,in_reply_to,references_header,thread_key')
     .eq('status', 'scheduled')
@@ -151,7 +158,7 @@ Deno.serve(async (req: Request) => {
 
   for (const candidate of due || []) {
     const { data: claimed, error: claimError } = await sbAdmin.from('inbox')
-      .update({ status: 'processing' })
+      .update({ status: 'processing', processing_started_at: new Date().toISOString() })
       .eq('id', candidate.id)
       .eq('status', 'scheduled')
       .select('id')
@@ -166,6 +173,9 @@ Deno.serve(async (req: Request) => {
       continue;
     }
 
+    let pendingRecipientAttachments: AttachmentMeta[] = [];
+    let providerAccepted = false;
+    let providerResendId: string | null = null;
     try {
       const toAddr = String(candidate.to_addr || '').toLowerCase().trim();
       const isInternal = toAddr.endsWith('@360-search.com') || toAddr.endsWith('@mail.360-search.com');
@@ -187,6 +197,7 @@ Deno.serve(async (req: Request) => {
         const alreadyDelivered = await existingRecipientCopy(sbAdmin, toAddr, candidate.client_request_id);
         if (!alreadyDelivered) {
           const recipientAttachments = await uploadPrivateAttachments(sbAdmin, resolvedAttachments, recipientIds);
+          pendingRecipientAttachments = recipientAttachments;
           const messageId = candidate.message_id || '<' + crypto.randomUUID() + '@360-search.com>';
           const threadKey = candidate.thread_key || candidate.in_reply_to || candidate.references_header || messageId;
           const { error: insertError } = await sbAdmin.from('inbox').insert({
@@ -211,6 +222,7 @@ Deno.serve(async (req: Request) => {
             thread_key: threadKey,
           });
           if (insertError) throw insertError;
+          pendingRecipientAttachments = [];
         }
       } else {
         if (!RESEND_API_KEY) throw new Error('Email delivery is not configured.');
@@ -245,9 +257,12 @@ Deno.serve(async (req: Request) => {
         const resendBody = await resendRes.json() as Record<string, unknown>;
         if (!resendRes.ok) throw new Error(String(resendBody.message || resendBody.error || 'Provider rejected the scheduled message.'));
         const resendId = typeof resendBody.id === 'string' ? resendBody.id : null;
+        providerAccepted = true;
+        providerResendId = resendId;
         const { error: updateError } = await sbAdmin.from('inbox').update({
           status: 'sent',
           resend_id: resendId,
+          processing_started_at: null,
         }).eq('id', candidate.id);
         if (updateError) throw updateError;
         dispatched++;
@@ -255,17 +270,30 @@ Deno.serve(async (req: Request) => {
       }
 
       const { error: updateError } = await sbAdmin.from('inbox')
-        .update({ status: 'sent', attachments: storedAttachments })
+        .update({ status: 'sent', attachments: storedAttachments, processing_started_at: null })
         .eq('id', candidate.id);
       if (updateError) throw updateError;
       dispatched++;
     } catch (error) {
       console.error('Scheduled delivery failed:', candidate.id, error);
+      const pendingPaths = pendingRecipientAttachments.flatMap(item =>
+        (Array.isArray(item.storage_paths) ? item.storage_paths : []).map(entry => entry.path)
+      );
+      if (pendingPaths.length) {
+        const { error: cleanupError } = await sbAdmin.storage.from(PRIVATE_BUCKET).remove(pendingPaths);
+        if (cleanupError) console.error('Could not clean up recipient attachment copies:', candidate.id, cleanupError.message);
+      }
+
+      // Once Resend accepted an external message, do not put it back in the queue.
+      // The provider may already have delivered it even if saving our Sent copy failed.
+      const recovery = providerAccepted
+        ? { status: 'sent', resend_id: providerResendId, processing_started_at: null }
+        : { status: 'scheduled', processing_started_at: null };
       const { error: resetError } = await sbAdmin.from('inbox')
-        .update({ status: 'scheduled' })
+        .update(recovery)
         .eq('id', candidate.id)
         .eq('status', 'processing');
-      if (resetError) console.error('Could not return scheduled message to queue:', candidate.id, resetError.message);
+      if (resetError) console.error('Could not finalize the scheduled message state:', candidate.id, resetError.message);
       failed++;
     }
   }
