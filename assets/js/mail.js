@@ -797,7 +797,7 @@
       if (blockImages && (node.tagName === "IMG" || node.tagName === "SOURCE")) {
         const src = node.getAttribute("src") || "";
         const srcset = node.getAttribute("srcset") || "";
-        if (src && !/^(?:data:image\/(?:png|gif|jpe?g|webp|avif);|cid:)/i.test(src)) {
+        if (src && !/^(?:data:image\/(?:png|gif|jpe?g|webp|avif);|cid:)/i.test(src) && !isTrustedMailAttachmentUrl(src)) {
           node.setAttribute("data-360-src", src);
           node.removeAttribute("src");
         }
@@ -841,7 +841,7 @@
     const head = parsed.head || parsed.documentElement.insertBefore(parsed.createElement("head"), parsed.body || null);
     const csp = parsed.createElement("meta");
     csp.httpEquiv = "Content-Security-Policy";
-    const imagePolicy = blockImages ? "data: blob:" : "http: https: data: blob:";
+    const imagePolicy = blockImages ? "data: blob: " + new URL(SB_URL).origin : "http: https: data: blob:";
     csp.content = "default-src 'none'; img-src " + imagePolicy + "; style-src 'unsafe-inline' data:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; child-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'nonce-" + token + "'";
     const referrer = parsed.createElement("meta");
     referrer.name = "referrer";
@@ -900,9 +900,50 @@
     }
   }
 
+  function isTrustedMailAttachmentUrl(value) {
+    try {
+      const url = new URL(value, location.href);
+      return url.protocol === "https:"
+        && url.origin === new URL(SB_URL).origin
+        && url.pathname.startsWith("/storage/v1/object/sign/mail-attachments-private/");
+    } catch {
+      return false;
+    }
+  }
+
+  async function resolveEmailAttachments(email, force = false) {
+    const now = Date.now();
+    if (!force && Array.isArray(email._resolvedAttachments) && now - (email._resolvedAttachmentsAt || 0) < 10 * 60 * 1000) {
+      return email._resolvedAttachments;
+    }
+    const attachments = Array.isArray(email.attachments) ? email.attachments : [];
+    const resolved = await Promise.all(attachments.map(async attachment => {
+      const result = { ...attachment, download_url: "" };
+      const bucket = String(attachment.storage_bucket || "");
+      const paths = Array.isArray(attachment.storage_paths) ? attachment.storage_paths : [];
+      const ownedPath = paths.find(entry => entry && entry.owner_id === currentUser?.id && typeof entry.path === "string");
+      if (bucket === "mail-attachments-private" && ownedPath) {
+        try {
+          const { data, error } = await sb.storage.from(bucket).createSignedUrl(ownedPath.path, 15 * 60);
+          if (error) throw error;
+          if (data?.signedUrl && isTrustedMailAttachmentUrl(data.signedUrl)) result.download_url = data.signedUrl;
+        } catch (error) {
+          console.warn("360 Mail could not create a private attachment link:", error?.message || error);
+        }
+      } else {
+        result.download_url = safeAttachmentUrl(attachment.download_url);
+      }
+      return result;
+    }));
+    email._resolvedAttachments = resolved;
+    email._resolvedAttachmentsAt = now;
+    return resolved;
+  }
+
   function emailHtmlWithInlineAttachments(email) {
     let html = String(email?.body_html || "");
-    (Array.isArray(email?.attachments) ? email.attachments : []).forEach(attachment => {
+    const attachments = Array.isArray(email?._resolvedAttachments) ? email._resolvedAttachments : (email?.attachments || []);
+    attachments.forEach(attachment => {
       const contentId = String(attachment.content_id || "").trim().replace(/^<|>$/g, "");
       const url = safeAttachmentUrl(attachment.download_url);
       if (!contentId || !url) return;
@@ -914,7 +955,7 @@
     return html;
   }
 
-  function refreshSelectedEmailImages(blockImages) {
+  async function refreshSelectedEmailImages(blockImages) {
     const message = allEmails.find(item => item.id === selectedId);
     const body = $("rdBody");
     const oldFrame = body?.querySelector(".mail-body-iframe");
@@ -924,6 +965,7 @@
     oldBar?.remove();
     oldFrame._360MailCleanup?.();
 
+    await resolveEmailAttachments(message, true);
     const iframe = renderEmailIframe(emailHtmlWithInlineAttachments(message), blockImages);
     if (blockImages) {
       const bar = document.createElement("div");
@@ -992,6 +1034,8 @@
         return;
       }
     }
+    if (requestId !== openEmailSequence || selectedId !== id) return;
+    await resolveEmailAttachments(e);
     if (requestId !== openEmailSequence || selectedId !== id) return;
 
     const isSent = e.direction === "out";
@@ -1071,7 +1115,7 @@
     else                   { const d = document.createElement("div"); d.className = "mail-body-plain"; d.style.opacity = ".4"; d.textContent = "No message body."; body.appendChild(d); }
 
     // Attachments display
-    const atts = e.attachments || [];
+    const atts = e._resolvedAttachments || e.attachments || [];
     if (atts.length) {
       const attWrap = document.createElement("div");
       attWrap.className = "att-list";
@@ -2375,9 +2419,9 @@
       window.dispatchEvent(new CustomEvent("mail360:selection"));
     });
 
-    $("msBlockImages")?.addEventListener("change", e => {
+    $("msBlockImages")?.addEventListener("change", async e => {
       localStorage.setItem("360mail_blockImages", e.target.checked);
-      refreshSelectedEmailImages(e.target.checked);
+      await refreshSelectedEmailImages(e.target.checked);
     });
 
     $("msRegenKey")?.addEventListener("click", async () => {
