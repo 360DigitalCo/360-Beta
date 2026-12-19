@@ -23,6 +23,7 @@
   let mailWorkspaceReady = false;
   let queuedMailRuleActions = [];
   const senderAvatarByAddress = new Map();
+  const senderNameByAddress = new Map();
   const avatarLookupCache = new Set();
   let newCatRules   = [];
   let editCatId     = null;
@@ -188,6 +189,16 @@
       : AVATAR_FALLBACK;
   }
 
+  function senderDisplayName(addressHeader) {
+    const address = normalizeMailboxAddress(addressHeader);
+    const saved = address ? senderNameByAddress.get(address) : "";
+    if (saved) return saved;
+    const raw = String(addressHeader || "").trim();
+    const match = raw.match(/^["']?([^<>]+?)["']?\s*<[^<>]+>$/);
+    const name = match ? match[1].trim().replace(/^["']|["']$/g, "") : "";
+    return name || address || raw || "Unknown sender";
+  }
+
   function hydrateAvatarImages(root) {
     root?.querySelectorAll(".mi-avatar img, .mrd-avatar img").forEach(img => {
       if (img.dataset.avatarFallbackBound) return;
@@ -207,18 +218,26 @@
     if (!todo.length) return false;
     todo.forEach(address => avatarLookupCache.add(address));
     try {
+      const columns = "email,mail_address,avatar_url,display_name,profile_public";
       const [emailResult, mailResult] = await Promise.all([
-        sb.from("profiles").select("email,mail_address,avatar_url").in("email", todo),
-        sb.from("profiles").select("email,mail_address,avatar_url").in("mail_address", todo)
+        sb.from("profiles").select(columns).eq("profile_public", true).in("email", todo),
+        sb.from("profiles").select(columns).eq("profile_public", true).in("mail_address", todo)
       ]);
+      if (emailResult.error && mailResult.error) {
+        todo.forEach(address => avatarLookupCache.delete(address));
+        throw emailResult.error;
+      }
       const profiles = [...(emailResult.data || []), ...(mailResult.data || [])];
       let changed = false;
       profiles.forEach(profile => {
+        if (profile.profile_public !== true) return;
         const url = safeAvatarUrl(profile.avatar_url);
-        if (!url) return;
+        const name = String(profile.display_name || "").trim();
         [profile.email, profile.mail_address].forEach(value => {
           const address = normalizeMailboxAddress(value);
-          if (address && !senderAvatarByAddress.has(address)) {
+          if (!address) return;
+          if (name && !senderNameByAddress.has(address)) senderNameByAddress.set(address, name);
+          if (url && !senderAvatarByAddress.has(address)) {
             senderAvatarByAddress.set(address, url);
             changed = true;
           }
@@ -588,7 +607,8 @@
     scroll.innerHTML = visible.map(e => {
       const unread  = e.direction === "in" && !e.read;
       const active  = e.id === selectedId;
-      const display = e.direction === "out" ? (e.to_addr||"") : (e.from_addr||"");
+      const raw = (e.direction === "out" ? (e.to_addr || "") : (e.from_addr || ""));
+      const display = senderDisplayName(raw);
       const preview = e.body_text || "Open to view message";
       const hasAtt  = e.attachments?.length > 0;
       const flags   = (e.status==="scheduled" ? `<span class="mi-flag" title="Scheduled for ${esc(fmtDate(e.scheduled_at))}">⏰</span>` : "")
@@ -596,7 +616,6 @@
                     + (e.self_destruct ? `<span class="mi-flag" title="Self-destructs after reading">🔥</span>` : "")
                     + (e._decrypted ? `<span class="mi-flag mi-e2ee" title="End-to-end encrypted">🔐</span>` : "")
                     + (() => { const s = scoreEmail(e); return s.level === "danger" ? `<span class="mi-flag mi-spam-danger" title="Threat detected">🚨</span>` : s.level === "warn" ? `<span class="mi-flag mi-spam-warn" title="Suspicious">⚠️</span>` : ""; })();
-      const raw = (e.direction === "out" ? e.to_addr : e.from_addr) || display;
       return `<div class="mail-item${unread?" unread":""}${active?" active":""}${selectedIds.has(e.id)?" selected":""}" data-id="${e.id}" tabindex="0">
         <label class="mi-check-wrap" title="Select message">
           <input type="checkbox" class="mi-check" data-id="${e.id}" aria-label="Select message from ${esc(display)}" ${selectedIds.has(e.id)?"checked":""}>
@@ -854,14 +873,19 @@
       rdAvatar.innerHTML = avatarMarkup(senderRaw);
       hydrateAvatarImages(rdAvatar.parentElement || rdAvatar);
     }
+    const rdFromEl = $("rdFrom");
+    if (rdFromEl) rdFromEl.textContent = senderDisplayName(senderRaw);
     loadSenderAvatars([e]).then(changed => {
-      if (changed && selectedId === id && rdAvatar) {
-        rdAvatar.innerHTML = avatarMarkup(senderRaw);
-        hydrateAvatarImages(rdAvatar.parentElement || rdAvatar);
+      if (changed && selectedId === id) {
+        if (rdAvatar) {
+          rdAvatar.innerHTML = avatarMarkup(senderRaw);
+          hydrateAvatarImages(rdAvatar.parentElement || rdAvatar);
+        }
+        if (rdFromEl) rdFromEl.textContent = senderDisplayName(senderRaw);
+        renderList();
       }
     });
 
-    const rdFromEl = $("rdFrom"); if (rdFromEl) rdFromEl.textContent = isSent ? (e.to_addr||"") : (e.from_addr||"");
     const rdAddrEl = $("rdAddr"); if (rdAddrEl) rdAddrEl.textContent = isSent ? "Sent" : "→ "+(e.to_addr||"");
     const rdTimeEl = $("rdTime"); if (rdTimeEl) rdTimeEl.textContent = e.status === "scheduled" ? "Scheduled for "+fmtDate(e.scheduled_at) : fmtDate(e.received_at);
 
@@ -1686,13 +1710,13 @@
     });
     if (toRead.size) {
       const ids = [...toRead];
-      const { error } = await sb.from("inbox").update({ read: true }).in("id", ids);
+      const { error } = await sb.from("inbox").update({ read: true }).in("id", ids).eq("owner_email", mailAddress);
       if (!error) messages.forEach(email => { if (toRead.has(email.id)) email.read = true; });
       else console.warn("360 Mail rule could not mark messages as read:", error.message);
     }
     if (toStar.size) {
       const ids = [...toStar];
-      const { error } = await sb.from("inbox").update({ starred: true }).in("id", ids);
+      const { error } = await sb.from("inbox").update({ starred: true }).in("id", ids).eq("owner_email", mailAddress);
       if (!error) messages.forEach(email => { if (toStar.has(email.id)) email.starred = true; });
       else console.warn("360 Mail rule could not star messages:", error.message);
     }
