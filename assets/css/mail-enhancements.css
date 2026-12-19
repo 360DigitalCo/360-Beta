@@ -342,3 +342,25 @@
 }
 
 #mailApp .mw-action-icon[hidden] { display: none !important; }
+
+/* Colored icon treatment for status indicators and message metadata. */
+#mailApp .mail-empty-icon { color: var(--a); opacity: .72; }
+#mailApp .mail-empty-icon svg { width: 36px; height: 36px; }
+#mailApp .mi-flag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+#mailApp .mi-flag svg { width: 13px; height: 13px; }
+#mailApp .mi-flag.mi-e2ee { color: #3978c8; opacity: 1; }
+#mailApp .mi-flag.mi-scheduled { color: #7b70cc; }
+#mailApp .mi-flag.mi-expiring { color: #bf7b2c; }
+#mailApp .mi-flag.mi-self-destruct,
+#mailApp .mi-flag.mi-spam-danger,
+#mailApp .mi-flag.mi-spam-warn { color: #c44b4b; }
+#mailApp .mrh-badge { display: inline-flex; align-items: center; gap: 5px; }
+#mailApp .mrh-badge svg { width: 13px; height: 13px; }
+#mailApp .mrh-badge.e2ee { color: #3978c8; }
+#mailApp .mrh-badge.scheduled { color: #7b70cc; }
+#mailApp .mrh-badge.burn { color: #c44b4b; }
