@@ -1610,9 +1610,17 @@
     $("cSendBtn").addEventListener("click", sendMail);
     $("cTo").addEventListener("input", updateE2EEIndicator);
     setupRichEditor();
-    ["cTo", "cSubject", "cEditor", "cHtmlSource"].forEach(id => $(id)?.addEventListener("input", () => {
+    const invalidateSendRequest = () => {
       if (pendingSendRequestId && !$("cSendBtn").disabled) pendingSendRequestId = null;
-    }));
+    };
+    ["cTo", "cSubject", "cEditor", "cHtmlSource", "cExpireAt", "cScheduleAt"].forEach(id => {
+      $(id)?.addEventListener("input", invalidateSendRequest);
+      $(id)?.addEventListener("change", invalidateSendRequest);
+    });
+    ["cExpireToggle", "cSelfDestructToggle", "cScheduleBtn"].forEach(id => {
+      $(id)?.addEventListener("change", invalidateSendRequest);
+      $(id)?.addEventListener("click", invalidateSendRequest);
+    });
     setupAttachmentPicker();
     setupMailOptions();
   }
@@ -1703,11 +1711,19 @@
     $("cAttachBtn").addEventListener("click", () => input.click());
     input.addEventListener("change", async () => {
       for (const file of Array.from(input.files)) {
+        if (pendingAttachments.length >= 20) { alert("A message can include up to 20 attachments."); break; }
         if (file.size > 10 * 1024 * 1024) { alert(`${file.name} is too large (max 10MB).`); continue; }
+        const combinedSize = pendingAttachments.reduce((total, item) => total + Number(item.size || 0), 0) + file.size;
+        if (combinedSize > 24 * 1024 * 1024) { alert("Combined attachments must be 24 MB or smaller."); continue; }
         if (DANGEROUS_EXT.test(file.name) &&
             !confirm(`"${file.name}" is an executable file type. Most email providers block these and recipients may not receive it. Attach anyway?`)) continue;
-        const b64 = await fileToBase64(file);
-        pendingAttachments.push({ filename: file.name, content_type: file.type || "application/octet-stream", content: b64, size: file.size });
+        try {
+          const b64 = await fileToBase64(file);
+          pendingSendRequestId = null;
+          pendingAttachments.push({ filename: file.name, content_type: file.type || "application/octet-stream", content: b64, size: file.size });
+        } catch (error) {
+          alert(`Could not read ${file.name}: ${error?.message || "Unknown file error"}`);
+        }
       }
       input.value = "";
       renderPendingAttachments();
@@ -1728,6 +1744,7 @@
     wrap.querySelectorAll(".c-att-remove").forEach(btn =>
       btn.addEventListener("click", () => {
         pendingAttachments.splice(parseInt(btn.dataset.idx), 1);
+        pendingSendRequestId = null;
         renderPendingAttachments();
       })
     );
@@ -1792,6 +1809,15 @@
     if (!to || !subject || !text) {
       status.textContent = "To, subject, and message are required.";
       status.className   = "compose-status err"; return;
+    }
+    if (pendingAttachments.length > 20) {
+      status.textContent = "A message can include up to 20 attachments.";
+      status.className = "compose-status err"; return;
+    }
+    const totalAttachmentBytes = pendingAttachments.reduce((total, item) => total + Number(item.size || 0), 0);
+    if (totalAttachmentBytes > 24 * 1024 * 1024) {
+      status.textContent = "Combined attachments must be 24 MB or smaller.";
+      status.className = "compose-status err"; return;
     }
 
     const expireOn    = $("cExpireToggle").checked;
