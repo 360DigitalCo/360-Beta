@@ -808,8 +808,8 @@
         ],
         ALLOWED_ATTR: [
           "href","title","target","rel","referrerpolicy","src","srcset","sizes","alt","width","height","style",
-          "color","size","face","colspan","rowspan","class","id","align","valign","bgcolor","border",
-          "cellpadding","cellspacing","charset","name","content","dir","lang","type","media","role"
+          "color","size","face","colspan","rowspan","class","id","align","valign","bgcolor","background","border",
+          "cellpadding","cellspacing","hspace","vspace","nowrap","scope","headers","rules","frame","summary","charset","name","content","dir","lang","type","media","role"
         ],
         FORBID_TAGS: ["script","object","embed","form","input","button","select","textarea","noscript","iframe","svg","math","link","base"],
         FORBID_ATTR: [
