@@ -36,7 +36,7 @@ const SANITIZE_OPTS = {
     img: ['src','srcset','sizes','alt','width','height','style','align','border'],
     source: ['srcset','sizes','type','media'],
     meta: ['charset','name','content'],
-    '*': ['style','class','id','align','valign','bgcolor','background','border','cellpadding','cellspacing','dir','lang','width','height','role'],
+    '*': ['style','class','id','align','valign','bgcolor','background','border','cellpadding','cellspacing','hspace','vspace','nowrap','scope','headers','rules','frame','summary','dir','lang','width','height','role'],
     font: ['color','size','face'],
     td: ['colspan','rowspan'],
     th: ['colspan','rowspan'],
