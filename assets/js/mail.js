@@ -29,6 +29,7 @@
   let mailLoading = false;
   let mailPageNavigationLoading = false;
   let mailVisiblePage = 0;
+  let mailLoadError = "";
   let openEmailSequence = 0;
 
   // ── E2EE — Hybrid RSA-OAEP + AES-GCM ──────────────────────
@@ -244,6 +245,7 @@
     const initialSkeleton = $("mailSkeletons");
     mailLoading = true;
 
+    mailLoadError = "";
     if (!append) {
       allEmails = [];
       mailOffset = 0;
@@ -265,6 +267,7 @@
           allEmails = page;
         }
 
+        mailLoadError = "";
         offset += page.length;
         mailOffset = offset;
         mailHasMore = page.length === MAIL_PAGE_SIZE;
@@ -289,8 +292,7 @@
       console.error("360 Mail failed to load:", error);
       const scroll = $("mailListScroll");
       if (append) {
-        const status = $("mailLoadMoreStatus");
-        if (status) status.textContent = "Couldn't load older messages. Try again.";
+        mailLoadError = "Couldn't load older messages. Try again.";
       } else if (scroll) {
         scroll.innerHTML = `<div class="mail-empty">
           <div class="mail-empty-icon">⚠️</div>
@@ -304,7 +306,6 @@
       mailLoading = false;
       const currentSkeleton = $("mailSkeletons");
       if (currentSkeleton) currentSkeleton.style.display = "none";
-      applyFilter();
     }
   }
 
@@ -405,7 +406,7 @@
     filteredEmails = list;
 
     const maxVisiblePage = Math.max(0, Math.ceil(filteredEmails.length / MAIL_PAGE_SIZE) - 1);
-    if (!mailHasMore && mailVisiblePage > maxVisiblePage) mailVisiblePage = maxVisiblePage;
+    if (!mailPageNavigationLoading && mailVisiblePage > maxVisiblePage) mailVisiblePage = maxVisiblePage;
 
     // Selection and DOM work stay limited to the visible 30-message page.
     const visibleIds = new Set(visibleEmails().map(email => email.id));
@@ -431,7 +432,7 @@
     const olderButton = hasOlder
       ? `<button type="button" class="mail-load-more-btn" id="mailLoadMore" ${mailPageNavigationLoading || mailLoading ? "disabled" : ""}>Older messages</button>`
       : "";
-    const status = `Page ${mailVisiblePage + 1} · ${filteredEmails.length}${mailHasMore ? "+" : ""} matching messages loaded`;
+    const status = mailLoadError || `Page ${mailVisiblePage + 1} · ${filteredEmails.length}${mailHasMore ? "+" : ""} matching messages loaded`;
 
     return `<div class="mail-load-more-wrap">
       ${newerButton}
@@ -451,14 +452,16 @@
     $("mailLoadMore")?.addEventListener("click", async () => {
       if (mailPageNavigationLoading || mailLoading) return;
       mailPageNavigationLoading = true;
-      mailVisiblePage += 1;
+      const targetPage = mailVisiblePage + 1;
+      mailVisiblePage = targetPage;
+      mailLoadError = "";
       selectedIds.clear();
       _lastSelIdx = -1;
 
       try {
         let batches = 0;
         while (
-          filteredEmails.length <= mailVisiblePage * MAIL_PAGE_SIZE &&
+          filteredEmails.length <= targetPage * MAIL_PAGE_SIZE &&
           mailHasMore &&
           batches < 5
         ) {
@@ -467,7 +470,7 @@
         }
 
         const maxPage = Math.max(0, Math.ceil(filteredEmails.length / MAIL_PAGE_SIZE) - 1);
-        if (!mailHasMore && mailVisiblePage > maxPage) mailVisiblePage = maxPage;
+        if (mailVisiblePage > maxPage) mailVisiblePage = maxPage;
       } finally {
         mailPageNavigationLoading = false;
         applyFilter();
