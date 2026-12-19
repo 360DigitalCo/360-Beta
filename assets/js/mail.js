@@ -602,7 +602,7 @@
     const scroll = $("mailListScroll");
     const visible = visibleEmails();
     if (!visible.length) {
-      const icons = { inbox:"📭", sent:"📨", starred:"⭐", scheduled:"⏰", category:"📂", archive:"🗂", spam:"🛡", trash:"🗑" };
+      const icons = { inbox:"mail", sent:"paper-airplane", starred:"star", scheduled:"hourglass", category:"file", archive:"file", spam:"alert", trash:"trash" };
       const emptyText = filteredEmails.length
         ? "No messages on this page"
         : (mailHasMore ? "No messages match this view yet" : "No messages found");
@@ -610,10 +610,11 @@
         ? "Load older messages or change the current filter."
         : ($("mailSearch").value ? "Try a different search." : "");
       scroll.innerHTML = `<div class="mail-empty">
-        <div class="mail-empty-icon">${icons[currentFolder]||"📭"}</div>
+        <div class="mail-empty-icon"><span data-octicon="${icons[currentFolder]||"mail"}"></span></div>
         <div class="mail-empty-text">${emptyText}</div>
         <div class="mail-empty-sub">${emptySub}</div>
       </div>` + loadMoreMarkup();
+      if (window.Octicons) Octicons.hydrate(scroll);
       attachLoadMoreHandler();
       return;
     }
@@ -624,11 +625,11 @@
       const display = senderDisplayName(raw);
       const preview = e.body_text || "Open to view message";
       const hasAtt  = e.attachments?.length > 0;
-      const flags   = (e.status==="scheduled" ? `<span class="mi-flag" title="Scheduled for ${esc(fmtDate(e.scheduled_at))}">⏰</span>` : "")
-                    + (e.expires_at ? `<span class="mi-flag" title="Expires ${esc(fmtDate(e.expires_at))}">⏳</span>` : "")
-                    + (e.self_destruct ? `<span class="mi-flag" title="Self-destructs after reading">🔥</span>` : "")
-                    + (e._decrypted ? `<span class="mi-flag mi-e2ee" title="End-to-end encrypted">🔐</span>` : "")
-                    + (() => { const s = scoreEmail(e); return s.level === "danger" ? `<span class="mi-flag mi-spam-danger" title="Threat detected">🚨</span>` : s.level === "warn" ? `<span class="mi-flag mi-spam-warn" title="Suspicious">⚠️</span>` : ""; })();
+      const flags   = (e.status==="scheduled" ? `<span class="mi-flag mi-scheduled" title="Scheduled for ${esc(fmtDate(e.scheduled_at))}"><span data-octicon="hourglass"></span></span>` : "")
+                    + (e.expires_at ? `<span class="mi-flag mi-expiring" title="Expires ${esc(fmtDate(e.expires_at))}"><span data-octicon="hourglass"></span></span>` : "")
+                    + (e.self_destruct ? `<span class="mi-flag mi-self-destruct" title="Self-destructs after reading"><span data-octicon="alert"></span></span>` : "")
+                    + (e._decrypted ? `<span class="mi-flag mi-e2ee" title="End-to-end encrypted"><span data-octicon="lock"></span></span>` : "")
+                    + (() => { const s = scoreEmail(e); return s.level === "danger" ? `<span class="mi-flag mi-spam-danger" title="Threat detected"><span data-octicon="alert"></span></span>` : s.level === "warn" ? `<span class="mi-flag mi-spam-warn" title="Suspicious"><span data-octicon="alert"></span></span>` : ""; })();
       return `<div class="mail-item${unread?" unread":""}${active?" active":""}${selectedIds.has(e.id)?" selected":""}" data-id="${e.id}" tabindex="0">
         <label class="mi-check-wrap" title="Select message">
           <input type="checkbox" class="mi-check" data-id="${e.id}" aria-label="Select message from ${esc(display)}" ${selectedIds.has(e.id)?"checked":""}>
@@ -905,14 +906,15 @@
     // Badges
     const { score, flags, level } = scoreEmail(e, true);
     const badges = [];
-    if (e.e2ee && !e._decryptFailed) badges.push(`<span class="mrh-badge e2ee">🔐 E2EE</span>`);
-    if (e._decryptFailed)            badges.push(`<span class="mrh-badge burn">⚠️ Decrypt failed</span>`);
-    if (level === "danger") badges.push(`<span class="mrh-badge burn">🚨 ${flags.map(f=>f.text).join(" · ")}</span>`);
-    else if (level === "warn") badges.push(`<span class="mrh-badge">⚠️ ${flags.map(f=>f.text).join(" · ")}</span>`);
-    if (e.status === "scheduled") badges.push(`<span class="mrh-badge scheduled">⏰ Scheduled — ${esc(fmtDate(e.scheduled_at))}</span>`);
-    if (e.expires_at)             badges.push(`<span class="mrh-badge">⏳ Expires ${esc(fmtDate(e.expires_at))}</span>`);
-    if (e.self_destruct)          badges.push(`<span class="mrh-badge burn">🔥 Self-destructs after reading</span>`);
+    if (e.e2ee && !e._decryptFailed) badges.push(`<span class="mrh-badge e2ee"><span data-octicon="lock"></span> E2EE</span>`);
+    if (e._decryptFailed)            badges.push(`<span class="mrh-badge burn"><span data-octicon="alert"></span> Decrypt failed</span>`);
+    if (level === "danger") badges.push(`<span class="mrh-badge burn"><span data-octicon="alert"></span> ${flags.map(f=>f.text).join(" · ")}</span>`);
+    else if (level === "warn") badges.push(`<span class="mrh-badge"><span data-octicon="alert"></span> ${flags.map(f=>f.text).join(" · ")}</span>`);
+    if (e.status === "scheduled") badges.push(`<span class="mrh-badge scheduled"><span data-octicon="hourglass"></span> Scheduled · ${esc(fmtDate(e.scheduled_at))}</span>`);
+    if (e.expires_at)             badges.push(`<span class="mrh-badge"><span data-octicon="hourglass"></span> Expires ${esc(fmtDate(e.expires_at))}</span>`);
+    if (e.self_destruct)          badges.push(`<span class="mrh-badge burn"><span data-octicon="alert"></span> Self-destructs after reading</span>`);
     $("rdBadges").innerHTML = badges.join("");
+    if (window.Octicons) Octicons.hydrate($("rdBadges"));
 
     // Body — HTML renders inside a sandboxed iframe (real email HTML is
     // often a full <html><head><body> document; injecting that into a
