@@ -18,6 +18,12 @@
   let deleteTarget  = null;
   let categories    = [];
   let rules         = {};
+  let mailRules     = [];
+  let currentMailRuleId = null;
+  let mailWorkspaceReady = false;
+  let queuedMailRuleActions = [];
+  const senderAvatarByAddress = new Map();
+  const avatarLookupCache = new Set();
   let newCatRules   = [];
   let editCatId     = null;
   let editCatRules  = [];
@@ -154,6 +160,77 @@
   // ── DOM helpers ────────────────────────────────────────────
   const $ = id => document.getElementById(id);
 
+  const AVATAR_FALLBACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path></svg>';
+
+  function normalizeMailboxAddress(value) {
+    const raw = String(value || "");
+    const angle = raw.match(/<\s*([^<>]+)\s*>/);
+    const candidate = angle ? angle[1] : raw;
+    const match = candidate.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+    return match ? match[0].toLowerCase() : "";
+  }
+
+  function safeAvatarUrl(value) {
+    if (!value || typeof value !== "string") return "";
+    try {
+      const url = new URL(value, location.href);
+      return url.protocol === "https:" ? url.href : "";
+    } catch {
+      return "";
+    }
+  }
+
+  function avatarMarkup(addressHeader) {
+    const address = normalizeMailboxAddress(addressHeader);
+    const url = senderAvatarByAddress.get(address) || "";
+    return url
+      ? '<img src="' + esc(url) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">'
+      : AVATAR_FALLBACK;
+  }
+
+  function hydrateAvatarImages(root) {
+    root?.querySelectorAll(".mi-avatar img, .mrd-avatar img").forEach(img => {
+      if (img.dataset.avatarFallbackBound) return;
+      img.dataset.avatarFallbackBound = "true";
+      img.addEventListener("error", () => {
+        const host = img.parentElement;
+        if (host) host.innerHTML = AVATAR_FALLBACK;
+      }, { once: true });
+    });
+  }
+
+  async function loadSenderAvatars(messages) {
+    const addresses = [...new Set((messages || []).map(email =>
+      normalizeMailboxAddress(email.direction === "out" ? email.to_addr : email.from_addr)
+    ).filter(Boolean))];
+    const todo = addresses.filter(address => !avatarLookupCache.has(address));
+    if (!todo.length) return false;
+    todo.forEach(address => avatarLookupCache.add(address));
+    try {
+      const [emailResult, mailResult] = await Promise.all([
+        sb.from("profiles").select("email,mail_address,avatar_url").in("email", todo),
+        sb.from("profiles").select("email,mail_address,avatar_url").in("mail_address", todo)
+      ]);
+      const profiles = [...(emailResult.data || []), ...(mailResult.data || [])];
+      let changed = false;
+      profiles.forEach(profile => {
+        const url = safeAvatarUrl(profile.avatar_url);
+        if (!url) return;
+        [profile.email, profile.mail_address].forEach(value => {
+          const address = normalizeMailboxAddress(value);
+          if (address && !senderAvatarByAddress.has(address)) {
+            senderAvatarByAddress.set(address, url);
+            changed = true;
+          }
+        });
+      });
+      return changed;
+    } catch (error) {
+      console.warn("360 Mail sender avatars could not be loaded:", error?.message || error);
+      return false;
+    }
+  }
+
   // ── Boot ───────────────────────────────────────────────────
   let appBooted = false;
 
@@ -174,10 +251,14 @@
     showSecurityStrip();
     setupSettingsPanel();
     setupCategoryTabs();
+    setupMailRuleControls();
     await loadCategories();
+    await loadMailRules();
     await loadMail();
     if (window.Octicons) Octicons.hydrate($("mailApp"));
     window.dispatchEvent(new CustomEvent("mail360:ready"));
+    mailWorkspaceReady = true;
+    flushQueuedMailRuleActions();
   }
 
   function showSecurityStrip() {
