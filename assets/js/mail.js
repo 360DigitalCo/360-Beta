@@ -894,7 +894,8 @@
       const contentId = String(attachment.content_id || "").trim().replace(/^<|>$/g, "");
       const url = safeAttachmentUrl(attachment.download_url);
       if (!contentId || !url) return;
-      const escapedId = contentId.replace(/[.$|\\{}()[\]^+*?]/g, "\\  function refreshSelectedEmailImages(blockImages) {");
+      const regexSpecial = ".*+?^$|()[]{}";
+      const escapedId = Array.from(contentId, char => regexSpecial.includes(char) || char.charCodeAt(0) === 92 ? String.fromCharCode(92) + char : char).join("");
       const cidPattern = new RegExp("cid:\\s*<?" + escapedId + ">?", "gi");
       html = html.replace(cidPattern, () => url);
     });
