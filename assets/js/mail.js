@@ -23,10 +23,13 @@
   let editCatRules  = [];
   let pendingAttachments = []; // [{ filename, content_type, content (base64), size }]
   const MAIL_PAGE_SIZE = 30;
+  const MAIL_LIST_COLUMNS = "id,direction,from_addr,to_addr,subject,body_text,resend_id,read,starred,received_at,attachments,status,scheduled_at,expires_at,self_destruct";
   let mailOffset = 0;
   let mailHasMore = false;
-  let mailTotalCount = null;
   let mailLoading = false;
+  let mailPageNavigationLoading = false;
+  let mailVisiblePage = 0;
+  let openEmailSequence = 0;
 
   // ── E2EE — Hybrid RSA-OAEP + AES-GCM ──────────────────────
   // Every 360Mail user has an RSA-4096 key pair. The private key is stored
@@ -221,49 +224,73 @@
   }
 
   // ── Load mail ──────────────────────────────────────────────
+  async function fetchMailPage(offset) {
+    const { data, error } = await sb.from("inbox_readable")
+      .select(MAIL_LIST_COLUMNS)
+      .eq("owner_email", mailAddress)
+      .order("received_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(offset, offset + MAIL_PAGE_SIZE - 1);
+
+    if (error) throw error;
+    return data || [];
+  }
+
   async function loadMail(options = {}) {
     if (!mailAddress || mailLoading) return;
 
     const append = options.append === true;
-    const offset = append ? mailOffset : 0;
+    let offset = append ? mailOffset : 0;
     const initialSkeleton = $("mailSkeletons");
     mailLoading = true;
+
+    if (!append) {
+      allEmails = [];
+      mailOffset = 0;
+      mailHasMore = false;
+      mailVisiblePage = 0;
+      selectedIds.clear();
+      _lastSelIdx = -1;
+    }
     if (!append && initialSkeleton) initialSkeleton.style.display = "block";
 
     try {
-      const { data, error, count } = await sb.from("inbox_readable")
-        .select("*", { count: "exact" })
-        .eq("owner_email", mailAddress)
-        .order("received_at", { ascending: false })
-        .order("id", { ascending: false })
-        .range(offset, offset + MAIL_PAGE_SIZE - 1);
+      let batches = 0;
+      do {
+        const page = await fetchMailPage(offset);
+        if (append || batches > 0) {
+          const knownIds = new Set(allEmails.map(email => email.id));
+          allEmails.push(...page.filter(email => !knownIds.has(email.id)));
+        } else {
+          allEmails = page;
+        }
 
-      if (error) throw error;
+        offset += page.length;
+        mailOffset = offset;
+        mailHasMore = page.length === MAIL_PAGE_SIZE;
 
-      const page = data || [];
-      if (append) {
-        const knownIds = new Set(allEmails.map(email => email.id));
-        allEmails.push(...page.filter(email => !knownIds.has(email.id)));
-      } else {
-        allEmails = page;
-      }
+        // Message bodies are fetched only when opened. Decrypt the lightweight
+        // list fields for the current batch only.
+        await Promise.all(page.map(decryptEmail));
+        updateBadge();
+        applyFilter();
+        batches++;
 
-      mailOffset = offset + page.length;
-      if (typeof count === "number") mailTotalCount = count;
-      mailHasMore = page.length === MAIL_PAGE_SIZE
-        && (mailTotalCount === null || mailOffset < mailTotalCount);
-
-      // Only decrypt the current page. Do not fan out crypto work across the
-      // entire mailbox during startup.
-      await Promise.all(page.map(decryptEmail));
-      updateBadge();
-      applyFilter();
+        // The first 30 may all be hidden in local folders or other inbox tabs.
+        // Check a few more batches before showing an empty inbox state.
+      } while (
+        !append &&
+        currentFolder === "inbox" &&
+        filteredEmails.length === 0 &&
+        mailHasMore &&
+        batches < 5
+      );
     } catch (error) {
       console.error("360 Mail failed to load:", error);
       const scroll = $("mailListScroll");
       if (append) {
         const status = $("mailLoadMoreStatus");
-        if (status) status.textContent = "Couldn't load more messages. Try again.";
+        if (status) status.textContent = "Couldn't load older messages. Try again.";
       } else if (scroll) {
         scroll.innerHTML = `<div class="mail-empty">
           <div class="mail-empty-icon">⚠️</div>
@@ -277,11 +304,7 @@
       mailLoading = false;
       const currentSkeleton = $("mailSkeletons");
       if (currentSkeleton) currentSkeleton.style.display = "none";
-      const moreButton = $("mailLoadMore");
-      if (moreButton) {
-        moreButton.disabled = false;
-        moreButton.textContent = `Load ${MAIL_PAGE_SIZE} more`;
-      }
+      applyFilter();
     }
   }
 
@@ -380,52 +403,102 @@
     if (currentFolder === "inbox" && typeof tabFilter === "function") list = list.filter(tabFilter);
     if (q) list = list.filter(email => matchesMailSearch(email, parsedSearch));
     filteredEmails = list;
-    // never leave hidden rows selected (bulk delete would remove them too)
-    const visible = new Set(list.map(e => e.id));
-    [...selectedIds].forEach(id => { if (!visible.has(id)) selectedIds.delete(id); });
+
+    const maxVisiblePage = Math.max(0, Math.ceil(filteredEmails.length / MAIL_PAGE_SIZE) - 1);
+    if (!mailHasMore && mailVisiblePage > maxVisiblePage) mailVisiblePage = maxVisiblePage;
+
+    // Selection and DOM work stay limited to the visible 30-message page.
+    const visibleIds = new Set(visibleEmails().map(email => email.id));
+    [...selectedIds].forEach(id => { if (!visibleIds.has(id)) selectedIds.delete(id); });
     $("listCount").textContent = list.length;
     renderList();
     window.dispatchEvent(new CustomEvent("mail360:selection"));
   }
 
+  function visibleEmails() {
+    const start = mailVisiblePage * MAIL_PAGE_SIZE;
+    return filteredEmails.slice(start, start + MAIL_PAGE_SIZE);
+  }
+
   function loadMoreMarkup() {
-    if (!mailHasMore) return "";
-    const total = mailTotalCount === null ? "more" : mailTotalCount;
+    const hasNewer = mailVisiblePage > 0;
+    const hasOlder = filteredEmails.length > (mailVisiblePage + 1) * MAIL_PAGE_SIZE || mailHasMore;
+    if (!hasNewer && !hasOlder) return "";
+
+    const newerButton = hasNewer
+      ? `<button type="button" class="mail-load-more-btn" id="mailLoadNewer">Newer messages</button>`
+      : "";
+    const olderButton = hasOlder
+      ? `<button type="button" class="mail-load-more-btn" id="mailLoadMore" ${mailPageNavigationLoading || mailLoading ? "disabled" : ""}>Older messages</button>`
+      : "";
+    const status = `Page ${mailVisiblePage + 1} · ${filteredEmails.length}${mailHasMore ? "+" : ""} matching messages loaded`;
+
     return `<div class="mail-load-more-wrap">
-      <button type="button" class="mail-load-more-btn" id="mailLoadMore">Load ${MAIL_PAGE_SIZE} more</button>
-      <span class="mail-load-more-status" id="mailLoadMoreStatus">Showing ${mailOffset} of ${total}</span>
+      ${newerButton}
+      ${olderButton}
+      <span class="mail-load-more-status" id="mailLoadMoreStatus">${status}</span>
     </div>`;
   }
 
   function attachLoadMoreHandler() {
-    $("mailLoadMore")?.addEventListener("click", async event => {
-      const button = event.currentTarget;
-      button.disabled = true;
-      button.textContent = "Loading…";
-      const status = $("mailLoadMoreStatus");
-      if (status) status.textContent = "Loading more messages…";
-      await loadMail({ append: true });
+    $("mailLoadNewer")?.addEventListener("click", () => {
+      mailVisiblePage = Math.max(0, mailVisiblePage - 1);
+      selectedIds.clear();
+      _lastSelIdx = -1;
+      applyFilter();
+    });
+
+    $("mailLoadMore")?.addEventListener("click", async () => {
+      if (mailPageNavigationLoading || mailLoading) return;
+      mailPageNavigationLoading = true;
+      mailVisiblePage += 1;
+      selectedIds.clear();
+      _lastSelIdx = -1;
+
+      try {
+        let batches = 0;
+        while (
+          filteredEmails.length <= mailVisiblePage * MAIL_PAGE_SIZE &&
+          mailHasMore &&
+          batches < 5
+        ) {
+          await loadMail({ append: true });
+          batches++;
+        }
+
+        const maxPage = Math.max(0, Math.ceil(filteredEmails.length / MAIL_PAGE_SIZE) - 1);
+        if (!mailHasMore && mailVisiblePage > maxPage) mailVisiblePage = maxPage;
+      } finally {
+        mailPageNavigationLoading = false;
+        applyFilter();
+      }
     });
   }
 
   function renderList() {
     const scroll = $("mailListScroll");
-    if (!filteredEmails.length) {
+    const visible = visibleEmails();
+    if (!visible.length) {
       const icons = { inbox:"📭", sent:"📨", starred:"⭐", scheduled:"⏰", category:"📂", archive:"🗂", spam:"🛡", trash:"🗑" };
-      const msgs  = { inbox:"No messages in this batch", sent:"No sent messages in this batch", starred:"Nothing starred in this batch", scheduled:"Nothing scheduled in this batch", category:"No messages from these senders in this batch", archive:"No archived messages in this batch", spam:"No spam messages in this batch", trash:"Trash is empty" };
+      const emptyText = filteredEmails.length
+        ? "No messages on this page"
+        : (mailHasMore ? "No messages match this view yet" : "No messages found");
+      const emptySub = mailHasMore
+        ? "Load older messages or change the current filter."
+        : ($("mailSearch").value ? "Try a different search." : "");
       scroll.innerHTML = `<div class="mail-empty">
         <div class="mail-empty-icon">${icons[currentFolder]||"📭"}</div>
-        <div class="mail-empty-text">${msgs[currentFolder]||"No matching messages in this batch"}</div>
-        <div class="mail-empty-sub">${$("mailSearch").value ? "Load older messages to search further" : ""}</div>
+        <div class="mail-empty-text">${emptyText}</div>
+        <div class="mail-empty-sub">${emptySub}</div>
       </div>` + loadMoreMarkup();
       attachLoadMoreHandler();
       return;
     }
-    scroll.innerHTML = filteredEmails.map(e => {
+    scroll.innerHTML = visible.map(e => {
       const unread  = e.direction === "in" && !e.read;
       const active  = e.id === selectedId;
       const display = e.direction === "out" ? (e.to_addr||"") : (e.from_addr||"");
-      const preview = e.body_text || (e.body_html ? "HTML message" : "");
+      const preview = e.body_text || "Open to view message";
       const hasAtt  = e.attachments?.length > 0;
       const flags   = (e.status==="scheduled" ? `<span class="mi-flag" title="Scheduled for ${esc(fmtDate(e.scheduled_at))}">⏰</span>` : "")
                     + (e.expires_at ? `<span class="mi-flag" title="Expires ${esc(fmtDate(e.expires_at))}">⏳</span>` : "")
@@ -473,10 +546,11 @@
   let _lastSelIdx = -1;
 
   function toggleSelect(id, ev) {
-    const idx = filteredEmails.findIndex(e => e.id === id);
+    const visible = visibleEmails();
+    const idx = visible.findIndex(e => e.id === id);
     if (ev && ev.shiftKey && _lastSelIdx >= 0 && idx >= 0) {
       const lo = Math.min(_lastSelIdx, idx), hi = Math.max(_lastSelIdx, idx);
-      for (let i = lo; i <= hi; i++) selectedIds.add(filteredEmails[i].id);
+      for (let i = lo; i <= hi; i++) selectedIds.add(visible[i].id);
     } else {
       if (selectedIds.has(id)) selectedIds.delete(id); else selectedIds.add(id);
     }
@@ -486,17 +560,18 @@
   }
 
   function updateBulkBar() {
+    const visible = visibleEmails();
     const bar = $("bulkBar");
     if (!bar) return;
     if (!selectedIds.size) { bar.classList.remove("open"); } else { bar.classList.add("open"); }
     const cnt = $("bulkCount"); if (cnt) cnt.textContent = `${selectedIds.size} selected`;
     const all = $("checkAllBox");
-    if (all) all.indeterminate = selectedIds.size > 0 && selectedIds.size < filteredEmails.length;
-    if (all) all.checked = filteredEmails.length > 0 && selectedIds.size === filteredEmails.length;
+    if (all) all.indeterminate = selectedIds.size > 0 && selectedIds.size < visible.length;
+    if (all) all.checked = visible.length > 0 && selectedIds.size === visible.length;
   }
 
   $("checkAllBox")?.addEventListener("change", e => {
-    if (e.target.checked) filteredEmails.forEach(m => selectedIds.add(m.id));
+    if (e.target.checked) visibleEmails().forEach(m => selectedIds.add(m.id));
     else selectedIds.clear();
     updateBulkBar(); renderList();
     window.dispatchEvent(new CustomEvent("mail360:selection"));
@@ -512,7 +587,7 @@
     window.dispatchEvent(new CustomEvent("mail360:selection"));
   });
   $("bulkSelectAllBtn")?.addEventListener("click", () => {
-    filteredEmails.forEach(e => selectedIds.add(e.id));
+    visibleEmails().forEach(e => selectedIds.add(e.id));
     renderList();
     window.dispatchEvent(new CustomEvent("mail360:selection"));
   });
@@ -605,7 +680,9 @@
 
 
   async function openEmail(id) {
-    selectedId = id; renderList();
+    const requestId = ++openEmailSequence;
+    selectedId = id;
+    renderList();
     const e = allEmails.find(x => x.id === id);
     if (!e) return;
 
@@ -613,9 +690,15 @@
     const settingsPanel = $("mailSettings");
     if (settingsPanel) settingsPanel.style.display = "none";
 
-    // Show the reading pane content, hide the no-select placeholder
-    $("noMailSelected").style.display   = "none";
-    $("mailReadContent").style.display  = "flex";
+    // Show the reading pane while the message body is fetched on demand.
+    $("noMailSelected").style.display = "none";
+    $("mailReadContent").style.display = "flex";
+    const body = $("rdBody");
+    body.replaceChildren();
+    const loadingBody = document.createElement("div");
+    loadingBody.className = "mail-body-plain";
+    loadingBody.textContent = "Loading message…";
+    body.appendChild(loadingBody);
 
     const willBurn = !!e.self_destruct && e.direction === "in";
     if (!e.read && e.direction === "in") {
@@ -625,6 +708,30 @@
       updateBadge();
       applyFilter();
     }
+    if (!e._bodyLoaded) {
+      try {
+        const { data, error } = await sb.from("inbox_readable")
+          .select("body_html")
+          .eq("id", id)
+          .eq("owner_email", mailAddress)
+          .maybeSingle();
+        if (error) throw error;
+        if (!data) throw new Error("This message is no longer available.");
+        e.body_html = data.body_html || "";
+        await decryptEmail(e);
+        e._bodyLoaded = true;
+      } catch (error) {
+        if (requestId !== openEmailSequence || selectedId !== id) return;
+        body.replaceChildren();
+        const failedBody = document.createElement("div");
+        failedBody.className = "mail-body-plain";
+        failedBody.textContent = "Could not load this message: " + (error?.message || "Unknown error");
+        body.appendChild(failedBody);
+        return;
+      }
+    }
+    if (requestId !== openEmailSequence || selectedId !== id) return;
+
     const isSent = e.direction === "out";
     $("rdSubject").textContent = e.subject || "(no subject)";
 
@@ -654,8 +761,7 @@
     // often a full <html><head><body> document; injecting that into a
     // page <div> via innerHTML is invalid nesting and breaks layout/styles).
     // Remote images are blocked by default to prevent tracking pixels.
-    const body = $("rdBody");
-    body.innerHTML = "";
+    body.replaceChildren();
     if (willBurn) {
       const banner = document.createElement("div");
       banner.className = "burn-banner";
@@ -856,7 +962,14 @@
   });
 
   // ── Search ─────────────────────────────────────────────────
-  function setupSearch() { $("mailSearch").addEventListener("input", applyFilter); }
+  function setupSearch() {
+    $("mailSearch").addEventListener("input", () => {
+      mailVisiblePage = 0;
+      selectedIds.clear();
+      _lastSelIdx = -1;
+      applyFilter();
+    });
+  }
 
   // ── Folder navigation ──────────────────────────────────────
   function setupBuiltinFolders() {
@@ -876,6 +989,7 @@
     const tabs = $("mlTabs"); if (tabs) tabs.style.display = folder === "inbox" ? "" : "none";
     selectedId = null; hideReadPane();
     selectedIds.clear(); _lastSelIdx = -1;
+    mailVisiblePage = 0;
     document.querySelectorAll(".folder-item").forEach(f => f.classList.remove("active"));
     const target = catId
       ? document.querySelector(`.folder-item[data-cat-id="${catId}"]`)
@@ -903,8 +1017,7 @@
           if (allEmails.some(e => e.id === payload.new.id)) return;
           allEmails.unshift(payload.new);
           mailOffset += 1;
-          if (mailTotalCount !== null) mailTotalCount += 1;
-          mailHasMore = mailTotalCount === null || mailOffset < mailTotalCount;
+          mailVisiblePage = 0;
           updateBadge(); applyFilter();
           window.MailWorkspace?.onNewMail(payload.new);
         })
@@ -920,9 +1033,7 @@
         payload => {
           const wasLoaded = allEmails.some(e => e.id === payload.old.id);
           allEmails = allEmails.filter(e => e.id !== payload.old.id);
-          if (mailTotalCount !== null) mailTotalCount = Math.max(0, mailTotalCount - 1);
           if (wasLoaded && mailOffset > 0) mailOffset -= 1;
-          mailHasMore = mailTotalCount === null ? mailHasMore : mailOffset < mailTotalCount;
           if (selectedId === payload.old.id) { selectedId = null; hideReadPane(); }
           updateBadge(); applyFilter();
         })
@@ -1558,6 +1669,9 @@
         $("mlTabs").querySelectorAll(".ml-tab").forEach(t => t.classList.remove("active"));
         tab.classList.add("active");
         _activeTab = tab.dataset.tab;
+        mailVisiblePage = 0;
+        selectedIds.clear();
+        _lastSelIdx = -1;
         applyFilter();
       });
     });
