@@ -760,6 +760,19 @@
     window.dispatchEvent(new CustomEvent("mail360:selection"));
   });
 
+  document.addEventListener("keydown", ev => {
+    if (ev.key !== "Escape" || !selectedIds.size) return;
+    if (!ev.target.closest("#mailListScroll, #bulkBar")) return;
+    if (ev.target.closest("input, textarea, select, [contenteditable='true']")) return;
+    ev.preventDefault();
+    selectedIds.clear();
+    _selectionAnchorId = null;
+    updateBulkBar();
+    renderList();
+    window.dispatchEvent(new CustomEvent("mail360:selection"));
+  });
+
+
   function purifyEmailBody(html, blockImages) {
     if (!window.DOMPurify) return esc(html);
     const stripped = String(html || "").replace(/<script[\s\S]*?<\/script>/gi, "");
@@ -1045,10 +1058,9 @@
     if (willBurn) await burnEmail(id);
   }
 
-  // ── Spam & virus detection ─────────────────────────────────
-  // Client-side heuristic scoring. Server-side SpamAssassin/ClamAV scores
-  // come in via e.spam_score / e.virus_detected flags if the edge function
-  // sets them. We augment with client analysis of subject, body, and attachments.
+  // ── Spam & authentication signals ───────────────────────────
+  // Combine receiving-provider SPF/DKIM/DMARC verdicts with local wording,
+  // sender-domain, link and attachment-filename heuristics. No AV scan is run.
   const PHISHING_PATTERNS = [
     /verify.{0,24}(account|identity|password|payment)/i,
     /unusual.{0,24}(sign.?in|activity|login|device)/i,
