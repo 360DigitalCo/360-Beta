@@ -986,6 +986,8 @@
             const folder = context()?.currentFolder;
             const actions = document.createElement('div');
             actions.className = 'mi-row-actions mw-row-actions';
+            const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches === true;
+            let actionWrap = null;
             let definitions = [];
             const item = context()?.emails.find(email => email.id === id);
             if (folder === 'trash') definitions = [['restore', 'Restore', 'reply'], ['delete-forever', 'Delete forever', 'trash']];
@@ -1008,10 +1010,27 @@
                 if (animationId) button.dataset.animationId = animationId;
                 button.innerHTML = '<span class="mw-action-icon">' + (window.Octicons
                     ? window.Octicons.icon(def[2])
-                    : '<span data-octicon="' + def[2] + '"></span>') + '</span>';
+                    : '<span data-octicon="' + def[2] + '"></span>') + '</span><span class="mw-action-label">' + def[1] + '</span>';
                 actions.appendChild(button);
             });
-            row.appendChild(actions);
+            if (coarsePointer) {
+                actionWrap = document.createElement('div');
+                actionWrap.className = 'mi-row-action-wrap';
+                const trigger = document.createElement('button');
+                trigger.type = 'button';
+                trigger.className = 'mi-more-trigger';
+                trigger.setAttribute('aria-label', 'More message actions');
+                trigger.setAttribute('aria-haspopup', 'menu');
+                trigger.setAttribute('aria-expanded', 'false');
+                trigger.innerHTML = '<span data-octicon="kebab-horizontal" aria-hidden="true"></span>';
+                actions.setAttribute('role', 'menu');
+                actions.hidden = true;
+                actions.querySelectorAll('.mi-action').forEach(button => button.setAttribute('role', 'menuitem'));
+                actionWrap.append(trigger, actions);
+                row.appendChild(actionWrap);
+            } else {
+                row.appendChild(actions);
+            }
         });
         // Do not hydrate the observed list here. Rewriting icon innerHTML inside
         // this MutationObserver would trigger itself continuously.
@@ -1023,6 +1042,23 @@
         if (!scroll.dataset.mailWorkspaceActionsBound) {
             scroll.dataset.mailWorkspaceActionsBound = 'true';
             scroll.addEventListener('click', event => {
+                const trigger = event.target.closest('.mi-more-trigger');
+                if (trigger) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    event.stopImmediatePropagation();
+                    const menu = trigger.parentElement?.querySelector('.mi-row-actions');
+                    if (!menu) return;
+                    const open = menu.hidden;
+                    scroll.querySelectorAll('.mi-row-action-wrap .mi-row-actions:not([hidden])').forEach(other => {
+                        other.hidden = true;
+                        other.parentElement?.querySelector('.mi-more-trigger')?.setAttribute('aria-expanded', 'false');
+                    });
+                    menu.hidden = !open;
+                    trigger.setAttribute('aria-expanded', String(open));
+                    if (open) menu.querySelector('.mi-action')?.focus();
+                    return;
+                }
                 const button = event.target.closest('.mi-action');
                 if (!button) return;
                 event.preventDefault();
@@ -1030,6 +1066,26 @@
                 event.stopImmediatePropagation();
                 performAction(button.dataset.action, [button.dataset.id]);
             }, true);
+            scroll.addEventListener('keydown', event => {
+                if (event.key !== 'Escape') return;
+                const wrap = event.target.closest('.mi-row-action-wrap');
+                if (!wrap) return;
+                const menu = wrap.querySelector('.mi-row-actions');
+                const trigger = wrap.querySelector('.mi-more-trigger');
+                if (!menu || menu.hidden) return;
+                event.preventDefault();
+                event.stopPropagation();
+                menu.hidden = true;
+                trigger?.setAttribute('aria-expanded', 'false');
+                trigger?.focus();
+            }, true);
+            document.addEventListener('pointerdown', event => {
+                if (event.target.closest('.mi-row-action-wrap')) return;
+                scroll.querySelectorAll('.mi-row-action-wrap .mi-row-actions:not([hidden])').forEach(menu => {
+                    menu.hidden = true;
+                    menu.parentElement?.querySelector('.mi-more-trigger')?.setAttribute('aria-expanded', 'false');
+                });
+            });
             scroll.addEventListener('change', event => {
                 if (event.target.matches('.mi-check')) updateReaderActions();
             });
