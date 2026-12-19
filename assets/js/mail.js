@@ -847,11 +847,18 @@
     const isSent = e.direction === "out";
     $("rdSubject").textContent = e.subject || "(no subject)";
 
-    // Avatar initials
     const senderRaw = isSent ? (e.to_addr||"") : (e.from_addr||"");
-    const initials  = senderRaw.split(/[\s@]/)[0].slice(0,2).toUpperCase() || "?";
-    const rdAvatar  = $("rdAvatar");
-    if (rdAvatar) rdAvatar.textContent = initials;
+    const rdAvatar = $("rdAvatar");
+    if (rdAvatar) {
+      rdAvatar.innerHTML = avatarMarkup(senderRaw);
+      hydrateAvatarImages(rdAvatar.parentElement || rdAvatar);
+    }
+    loadSenderAvatars([e]).then(changed => {
+      if (changed && selectedId === id && rdAvatar) {
+        rdAvatar.innerHTML = avatarMarkup(senderRaw);
+        hydrateAvatarImages(rdAvatar.parentElement || rdAvatar);
+      }
+    });
 
     const rdFromEl = $("rdFrom"); if (rdFromEl) rdFromEl.textContent = isSent ? (e.to_addr||"") : (e.from_addr||"");
     const rdAddrEl = $("rdAddr"); if (rdAddrEl) rdAddrEl.textContent = isSent ? "Sent" : "→ "+(e.to_addr||"");
@@ -1410,6 +1417,271 @@
       status.textContent = err.message; status.className = "compose-status err";
       btn.innerHTML = `<span data-octicon="paper-airplane"></span> Send`; btn.disabled = false;
     }
+  }
+
+  // ── Mailbox rules ──────────────────────────────────────────
+  async function loadMailRules() {
+    if (!mailAddress) return;
+    const { data, error } = await sb.from("mail_rules")
+      .select("id,name,conditions,actions,enabled,created_at,updated_at")
+      .eq("owner_email", mailAddress)
+      .order("created_at", { ascending: true });
+    if (error) {
+      const status = $("mailRuleListStatus");
+      if (status) status.textContent = "Mailbox rules could not be loaded.";
+      console.warn("360 Mail rules could not be loaded:", error.message);
+      return;
+    }
+    mailRules = data || [];
+    renderMailRules();
+  }
+
+  function ruleConditionSummary(conditions) {
+    const summary = [];
+    if (conditions.from) summary.push("From contains " + conditions.from);
+    if (conditions.to) summary.push("To contains " + conditions.to);
+    if (conditions.subject) summary.push("Subject contains " + conditions.subject);
+    if (conditions.contains) summary.push("Message contains " + conditions.contains);
+    if (conditions.has_attachment) summary.push("Has an attachment");
+    return summary.join(" · ") || "No conditions";
+  }
+
+  function ruleActionSummary(actions) {
+    const summary = [];
+    if (actions.mark_read) summary.push("Mark read");
+    if (actions.star) summary.push("Star");
+    if (actions.archive) summary.push("Archive on this browser");
+    if (actions.spam) summary.push("Move to Spam on this browser");
+    if (actions.trash) summary.push("Move to Trash on this browser");
+    return summary.join(" · ") || "No actions";
+  }
+
+  function renderMailRules() {
+    const list = $("msMailRuleList");
+    if (!list) return;
+    if (!mailRules.length) {
+      list.innerHTML = '<div class="mail-rules-empty">No rules yet. Create one to organize incoming mail automatically.</div>';
+    } else {
+      list.innerHTML = mailRules.map(rule =>
+        '<div class="mail-rule-entry" data-rule-id="' + esc(rule.id) + '">' +
+          '<div class="mail-rule-entry-main"><strong>' + esc(rule.name) + '</strong>' +
+          '<span>' + esc(ruleConditionSummary(rule.conditions || {})) + '</span>' +
+          '<small>' + esc(ruleActionSummary(rule.actions || {})) + '</small></div>' +
+          '<div class="mail-rule-entry-actions">' +
+          '<button type="button" class="msettings-btn mail-rule-toggle" data-rule-toggle="' + esc(rule.id) + '" aria-pressed="' + (rule.enabled ? "true" : "false") + '">' + (rule.enabled ? "Enabled" : "Paused") + '</button>' +
+          '<button type="button" class="msettings-btn" data-rule-edit="' + esc(rule.id) + '">Edit</button></div></div>'
+      ).join("");
+    }
+    const status = $("mailRuleListStatus");
+    if (status && !status.textContent) status.textContent = "";
+  }
+
+  function setupMailRuleControls() {
+    const add = $("msAddMailRule");
+    if (add && !add.dataset.mailRuleBound) {
+      add.dataset.mailRuleBound = "true";
+      add.addEventListener("click", () => openMailRuleEditor());
+    }
+    const list = $("msMailRuleList");
+    if (list && !list.dataset.mailRulesBound) {
+      list.dataset.mailRulesBound = "true";
+      list.addEventListener("click", async event => {
+        const edit = event.target.closest("[data-rule-edit]");
+        const toggle = event.target.closest("[data-rule-toggle]");
+        if (edit) {
+          const rule = mailRules.find(item => item.id === edit.dataset.ruleEdit);
+          if (rule) openMailRuleEditor(rule);
+        } else if (toggle) {
+          const rule = mailRules.find(item => item.id === toggle.dataset.ruleToggle);
+          if (rule) await toggleMailRule(rule);
+        }
+      });
+    }
+    $("mailRuleCancel")?.addEventListener("click", closeMailRuleEditor);
+    const save = $("mailRuleSave");
+    if (save && !save.dataset.mailRuleBound) {
+      save.dataset.mailRuleBound = "true";
+      save.addEventListener("click", saveMailRule);
+    }
+    const remove = $("mailRuleDelete");
+    if (remove && !remove.dataset.mailRuleBound) {
+      remove.dataset.mailRuleBound = "true";
+      remove.addEventListener("click", deleteMailRule);
+    }
+  }
+
+  function openMailRuleEditor(rule = null) {
+    currentMailRuleId = rule?.id || null;
+    const conditions = rule?.conditions || {};
+    const actions = rule?.actions || {};
+    $("mailRuleName").value = rule?.name || "";
+    $("mailRuleFrom").value = conditions.from || "";
+    $("mailRuleTo").value = conditions.to || "";
+    $("mailRuleSubject").value = conditions.subject || "";
+    $("mailRuleContains").value = conditions.contains || "";
+    $("mailRuleHasAttachment").checked = !!conditions.has_attachment;
+    $("mailRuleMarkRead").checked = !!actions.mark_read;
+    $("mailRuleStar").checked = !!actions.star;
+    $("mailRuleDisposition").value = actions.trash ? "trash" : actions.spam ? "spam" : actions.archive ? "archive" : "none";
+    $("mailRuleEnabled").checked = rule ? rule.enabled !== false : true;
+    $("mailRuleDelete").hidden = !rule;
+    $("mailRuleStatus").textContent = "";
+    $("mailRuleModalTitle").textContent = rule ? "Edit mailbox rule" : "New mailbox rule";
+    $("mailRuleModal").classList.add("open");
+    setTimeout(() => $("mailRuleName").focus(), 50);
+  }
+
+  function closeMailRuleEditor() {
+    $("mailRuleModal")?.classList.remove("open");
+    currentMailRuleId = null;
+  }
+
+  function readMailRuleForm() {
+    const name = $("mailRuleName").value.trim();
+    const conditions = {};
+    ["from", "to", "subject", "contains"].forEach(key => {
+      const value = $("mailRule" + key[0].toUpperCase() + key.slice(1)).value.trim();
+      if (value) conditions[key] = value;
+    });
+    if ($("mailRuleHasAttachment").checked) conditions.has_attachment = true;
+    const disposition = $("mailRuleDisposition").value;
+    const actions = {
+      mark_read: $("mailRuleMarkRead").checked,
+      star: $("mailRuleStar").checked,
+      archive: disposition === "archive",
+      spam: disposition === "spam",
+      trash: disposition === "trash"
+    };
+    return { name, conditions, actions, enabled: $("mailRuleEnabled").checked };
+  }
+
+  async function saveMailRule() {
+    const status = $("mailRuleStatus");
+    const button = $("mailRuleSave");
+    const value = readMailRuleForm();
+    if (!value.name || value.name.length > 80) {
+      status.textContent = "Enter a rule name of 1 to 80 characters.";
+      $("mailRuleName").focus();
+      return;
+    }
+    if (!Object.keys(value.conditions).length) {
+      status.textContent = "Add at least one matching condition.";
+      return;
+    }
+    if (!value.actions.mark_read && !value.actions.star && !value.actions.archive && !value.actions.spam && !value.actions.trash) {
+      status.textContent = "Choose at least one action.";
+      return;
+    }
+    button.disabled = true;
+    status.textContent = "Saving…";
+    try {
+      const payload = { name: value.name, conditions: value.conditions, actions: value.actions, enabled: value.enabled, updated_at: new Date().toISOString() };
+      const result = currentMailRuleId
+        ? await sb.from("mail_rules").update(payload).eq("id", currentMailRuleId).eq("owner_email", mailAddress).select().maybeSingle()
+        : await sb.from("mail_rules").insert({ ...payload, owner_email: mailAddress }).select().maybeSingle();
+      if (result.error || !result.data) throw result.error || new Error("The rule could not be saved.");
+      await loadMailRules();
+      closeMailRuleEditor();
+    } catch (error) {
+      status.textContent = error?.message || "The rule could not be saved.";
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function deleteMailRule() {
+    if (!currentMailRuleId) return;
+    const button = $("mailRuleDelete");
+    const status = $("mailRuleStatus");
+    button.disabled = true;
+    status.textContent = "Deleting…";
+    try {
+      const { error } = await sb.from("mail_rules").delete().eq("id", currentMailRuleId).eq("owner_email", mailAddress);
+      if (error) throw error;
+      await loadMailRules();
+      closeMailRuleEditor();
+    } catch (error) {
+      status.textContent = error?.message || "The rule could not be deleted.";
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function toggleMailRule(rule) {
+    const enabled = !rule.enabled;
+    const updated_at = new Date().toISOString();
+    const { error } = await sb.from("mail_rules").update({ enabled, updated_at })
+      .eq("id", rule.id).eq("owner_email", mailAddress);
+    if (error) {
+      if ($("mailRuleListStatus")) $("mailRuleListStatus").textContent = error.message;
+      return;
+    }
+    rule.enabled = enabled;
+    rule.updated_at = updated_at;
+    renderMailRules();
+  }
+
+  function matchesMailRule(email, rule) {
+    if (!email || email.direction !== "in") return false;
+    const conditions = rule.conditions || {};
+    const includes = (source, needle) => !needle || String(source || "").toLowerCase().includes(String(needle).trim().toLowerCase());
+    if (!includes(email.from_addr, conditions.from)) return false;
+    if (!includes(email.to_addr, conditions.to)) return false;
+    if (!includes(email.subject, conditions.subject)) return false;
+    if (!includes((email.subject || "") + " " + (email.body_text || ""), conditions.contains)) return false;
+    if (conditions.has_attachment && !(email.attachments || []).length) return false;
+    const ruleTime = Date.parse(rule.updated_at || rule.created_at || "");
+    const mailTime = Date.parse(email.received_at || "");
+    if (Number.isFinite(ruleTime) && Number.isFinite(mailTime) && mailTime < ruleTime) return false;
+    return true;
+  }
+
+  function queueMailRuleDispositions(entries) {
+    if (!entries.length) return;
+    if (mailWorkspaceReady && window.MailWorkspace?.applyRuleActions) {
+      window.MailWorkspace.applyRuleActions(entries);
+    } else {
+      queuedMailRuleActions.push(...entries);
+    }
+  }
+
+  function flushQueuedMailRuleActions() {
+    if (!queuedMailRuleActions.length || !window.MailWorkspace?.applyRuleActions) return;
+    const latest = new Map();
+    queuedMailRuleActions.forEach(entry => latest.set(entry.id, entry.action));
+    queuedMailRuleActions = [];
+    window.MailWorkspace.applyRuleActions([...latest].map(([id, action]) => ({ id, action })));
+  }
+
+  async function applyMailRulesToBatch(messages) {
+    if (!mailRules.length || !messages?.length) return;
+    const toRead = new Set();
+    const toStar = new Set();
+    const dispositions = new Map();
+    messages.forEach(email => {
+      mailRules.forEach(rule => {
+        if (rule.enabled === false || !matchesMailRule(email, rule)) return;
+        const actions = rule.actions || {};
+        if (actions.mark_read && !email.read) toRead.add(email.id);
+        if (actions.star && !email.starred) toStar.add(email.id);
+        if (actions.archive) dispositions.set(email.id, "archive");
+        else if (actions.spam) dispositions.set(email.id, "spam");
+        else if (actions.trash) dispositions.set(email.id, "trash");
+      });
+    });
+    if (toRead.size) {
+      const ids = [...toRead];
+      const { error } = await sb.from("inbox").update({ read: true }).in("id", ids);
+      if (!error) messages.forEach(email => { if (toRead.has(email.id)) email.read = true; });
+      else console.warn("360 Mail rule could not mark messages as read:", error.message);
+    }
+    if (toStar.size) {
+      const ids = [...toStar];
+      const { error } = await sb.from("inbox").update({ starred: true }).in("id", ids);
+      if (!error) messages.forEach(email => { if (toStar.has(email.id)) email.starred = true; });
+      else console.warn("360 Mail rule could not star messages:", error.message);
+    }
+    queueMailRuleDispositions([...dispositions].map(([id, action]) => ({ id, action })));
   }
 
   // ── Categories ─────────────────────────────────────────────
