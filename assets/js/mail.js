@@ -677,12 +677,16 @@
     scroll.querySelectorAll(".mi-star").forEach(btn =>
       btn.addEventListener("click", ev => { ev.stopPropagation(); toggleStar(btn.dataset.id); })
     );
-    scroll.querySelectorAll(".mi-check").forEach(cb =>
+    scroll.querySelectorAll(".mi-check").forEach(cb => {
+      cb.addEventListener("click", ev => {
+        ev.stopPropagation();
+        if (cb.checked !== selectedIds.has(cb.dataset.id)) toggleSelect(cb.dataset.id, ev);
+      });
       cb.addEventListener("change", ev => {
         ev.stopPropagation();
         if (cb.checked !== selectedIds.has(cb.dataset.id)) toggleSelect(cb.dataset.id, ev);
-      })
-    );
+      });
+    });
     updateBulkBar();
     hydrateAvatarImages(scroll);
     if (window.Octicons) Octicons.hydrate(scroll);
