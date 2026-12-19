@@ -1481,9 +1481,9 @@
 
   // ── Mailbox rules ──────────────────────────────────────────
   async function loadMailRules() {
-    if (!mailAddress) return;
     mailRules = [];
     renderMailRules();
+    if (!mailAddress) return;
     const status = $("mailRuleListStatus");
     if (status) status.textContent = "";
     const { data, error } = await sb.from("mail_rules")
