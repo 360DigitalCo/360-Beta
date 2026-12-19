@@ -888,6 +888,32 @@
     }
   }
 
+  function refreshSelectedEmailImages(blockImages) {
+    const message = allEmails.find(item => item.id === selectedId);
+    const body = $("rdBody");
+    const oldFrame = body?.querySelector(".mail-body-iframe");
+    if (!message?.body_html || !oldFrame) return;
+
+    const oldBar = body.querySelector(".mail-img-bar");
+    oldBar?.remove();
+    oldFrame._360MailCleanup?.();
+
+    const iframe = renderEmailIframe(message.body_html, blockImages);
+    if (blockImages) {
+      const bar = document.createElement("div");
+      bar.className = "mail-img-bar";
+      bar.innerHTML = '<span>Remote images are blocked to prevent tracking.</span><button class="mail-img-load-btn" type="button">Load images</button>';
+      bar.querySelector(".mail-img-load-btn").addEventListener("click", () => {
+        bar.remove();
+        iframe._360MailCleanup?.();
+        const loadedFrame = renderEmailIframe(message.body_html, false);
+        iframe.replaceWith(loadedFrame);
+      });
+      oldFrame.before(bar);
+    }
+    oldFrame.replaceWith(iframe);
+  }
+
   async function openEmail(id) {
     const requestId = ++openEmailSequence;
     selectedId = id;
@@ -2214,7 +2240,7 @@
 
     $("msBlockImages")?.addEventListener("change", e => {
       localStorage.setItem("360mail_blockImages", e.target.checked);
-      if (selectedId) openEmail(selectedId);
+      refreshSelectedEmailImages(e.target.checked);
     });
 
     $("msRegenKey")?.addEventListener("click", async () => {
