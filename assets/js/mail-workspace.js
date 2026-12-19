@@ -18,6 +18,9 @@
     let listenersBound = false;
     let rowObserver = null;
     let snoozeTimer = null;
+    let lottieScriptPromise = null;
+    const rowActionAnimations = new WeakMap();
+    const rowActionAnimationIds = { archive: 'archive', trash: 'trash', 'delete-forever': 'trash', 'read-toggle': 'mail', restore: 'mail' };
     let contactDebounce = 0;
     let displayPrefsKey = '';
     let displayPrefs = { readerLayout: 'split', density: 'comfortable', inboxView: 'classic' };
@@ -866,6 +869,79 @@
         });
     }
 
+    function loadRowAnimationPlayer() {
+        if (window.lottie) return Promise.resolve(window.lottie);
+        if (!lottieScriptPromise) {
+            lottieScriptPromise = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/lottie-web@5.13.0/build/player/lottie_light.min.js';
+                script.async = true;
+                script.onload = () => window.lottie ? resolve(window.lottie) : reject(new Error('Animation player did not initialize.'));
+                script.onerror = () => reject(new Error('Animation player could not be loaded.'));
+                document.head.appendChild(script);
+            }).catch(error => {
+                lottieScriptPromise = null;
+                throw error;
+            });
+        }
+        return lottieScriptPromise;
+    }
+
+    async function setRowActionMotion(button, active) {
+        const animationId = button?.dataset.animationId;
+        if (!button || !animationId || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+        button.dataset.animationActive = active ? 'true' : 'false';
+        let instance = rowActionAnimations.get(button);
+        if (instance) {
+            instance.setDirection(active ? 1 : -1);
+            instance.play();
+            return;
+        }
+
+        let container = button.querySelector('.mw-action-animation');
+        if (!container) {
+            container = document.createElement('span');
+            container.className = 'mw-action-animation';
+            container.setAttribute('aria-hidden', 'true');
+            button.appendChild(container);
+        }
+
+        try {
+            const player = await loadRowAnimationPlayer();
+            if (!button.isConnected) return;
+            if (rowActionAnimations.has(button)) {
+                setRowActionMotion(button, button.dataset.animationActive === 'true');
+                return;
+            }
+            const animation = player.loadAnimation({
+                container,
+                renderer: 'svg',
+                loop: false,
+                autoplay: false,
+                path: 'https://useanimations.com/icons/' + animationId + '.json'
+            });
+            rowActionAnimations.set(button, animation);
+            animation.addEventListener('DOMLoaded', () => {
+                const staticIcon = button.querySelector('.mw-action-icon');
+                if (staticIcon) staticIcon.hidden = true;
+                container.dataset.ready = 'true';
+                if (button.dataset.animationActive === 'true') {
+                    animation.setDirection(1);
+                    animation.goToAndPlay(0, true);
+                }
+            });
+            animation.addEventListener('data_failed', () => {
+                if (button.dataset.animationActive !== 'true') {
+                    rowActionAnimations.delete(button);
+                    container.remove();
+                }
+            });
+        } catch (error) {
+            container.remove();
+            console.warn('360 Mail animated icon could not be loaded:', error?.message || error);
+        }
+    }
+
     function enhanceRows() {
         const scroll = $('mailListScroll');
         if (!scroll) return;
@@ -893,9 +969,11 @@
                 button.dataset.id = id;
                 button.title = def[1];
                 button.setAttribute('aria-label', def[1]);
-                button.innerHTML = window.Octicons
+                const animationId = rowActionAnimationIds[def[0]];
+                if (animationId) button.dataset.animationId = animationId;
+                button.innerHTML = '<span class="mw-action-icon">' + (window.Octicons
                     ? window.Octicons.icon(def[2])
-                    : '<span data-octicon="' + def[2] + '"></span>';
+                    : '<span data-octicon="' + def[2] + '"></span>') + '</span>';
                 actions.appendChild(button);
             });
             row.appendChild(actions);
@@ -919,6 +997,24 @@
             }, true);
             scroll.addEventListener('change', event => {
                 if (event.target.matches('.mi-check')) updateReaderActions();
+            });
+            scroll.addEventListener('pointerover', event => {
+                const button = event.target.closest('.mi-action');
+                if (!button || button.contains(event.relatedTarget)) return;
+                setRowActionMotion(button, true);
+            });
+            scroll.addEventListener('pointerout', event => {
+                const button = event.target.closest('.mi-action');
+                if (!button || button.contains(event.relatedTarget)) return;
+                setRowActionMotion(button, false);
+            });
+            scroll.addEventListener('focusin', event => {
+                const button = event.target.closest('.mi-action');
+                if (button) setRowActionMotion(button, true);
+            });
+            scroll.addEventListener('focusout', event => {
+                const button = event.target.closest('.mi-action');
+                if (button && !button.contains(event.relatedTarget)) setRowActionMotion(button, false);
             });
             $('checkAllBox')?.addEventListener('change', updateReaderActions);
         }
