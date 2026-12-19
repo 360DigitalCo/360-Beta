@@ -20,7 +20,7 @@
     let snoozeTimer = null;
     let contactDebounce = 0;
     let displayPrefsKey = '';
-    let displayPrefs = { readerLayout: 'split', density: 'comfortable' };
+    let displayPrefs = { readerLayout: 'split', density: 'comfortable', inboxView: 'classic' };
 
     const labels = {
         inbox: 'Inbox', sent: 'Sent', starred: 'Starred', scheduled: 'Scheduled',
@@ -128,9 +128,11 @@
         try { saved = JSON.parse(localStorage.getItem(displayPrefsKey) || '{}'); } catch {}
         const layouts = ['split', 'bottom', 'focus', 'full'];
         const densities = ['compact', 'comfortable', 'spacious'];
+        const inboxViews = ['classic', 'gmail'];
         displayPrefs = {
             readerLayout: layouts.includes(saved.readerLayout) ? saved.readerLayout : 'split',
-            density: densities.includes(saved.density) ? saved.density : 'comfortable'
+            density: densities.includes(saved.density) ? saved.density : 'comfortable',
+            inboxView: inboxViews.includes(saved.inboxView) ? saved.inboxView : 'classic'
         };
         applyDisplayPrefs();
     }
@@ -155,6 +157,7 @@
 
         app.dataset.readerLayout = displayPrefs.readerLayout;
         app.dataset.density = displayPrefs.density;
+        app.dataset.inboxView = displayPrefs.inboxView;
         app.classList.toggle('reader-open', readerOpen);
 
         ['mailLayoutSelect', 'msReadingLayout'].forEach(id => {
@@ -163,6 +166,8 @@
         });
         const densityControl = $('msMailDensity');
         if (densityControl && densityControl.value !== displayPrefs.density) densityControl.value = displayPrefs.density;
+        const inboxViewControl = $('msInboxView');
+        if (inboxViewControl && inboxViewControl.value !== displayPrefs.inboxView) inboxViewControl.value = displayPrefs.inboxView;
 
         const back = $('rdBack');
         if (back) {
@@ -185,6 +190,14 @@
         const densities = ['compact', 'comfortable', 'spacious'];
         if (!densities.includes(value)) return;
         displayPrefs.density = value;
+        saveDisplayPrefs();
+        applyDisplayPrefs();
+    }
+
+    function setInboxView(value) {
+        const inboxViews = ['classic', 'gmail'];
+        if (!inboxViews.includes(value)) return;
+        displayPrefs.inboxView = value;
         saveDisplayPrefs();
         applyDisplayPrefs();
     }
@@ -1124,6 +1137,11 @@
             density.dataset.mailDensityBound = 'true';
             density.addEventListener('change', () => setMailDensity(density.value));
         }
+        const inboxView = $('msInboxView');
+        if (inboxView && !inboxView.dataset.mailInboxViewBound) {
+            inboxView.dataset.mailInboxViewBound = 'true';
+            inboxView.addEventListener('change', () => setInboxView(inboxView.value));
+        }
         if (!window._mailDisplayResizeBound) {
             window.addEventListener('resize', applyDisplayPrefs);
             window._mailDisplayResizeBound = true;
@@ -1139,6 +1157,7 @@
         getThreatSettings,
         onNewMail,
         setReaderLayout,
+        setInboxView,
         closeReader,
         notifyError: showToast
     };
