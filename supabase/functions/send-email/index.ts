@@ -278,7 +278,8 @@ Deno.serve(async (req: Request) => {
   const inReplyTo = safeHeader(body.inReplyTo);
   const referencesHeader = safeHeader(body.references);
   const internalMessageId = isInternal ? '<' + crypto.randomUUID() + '@360-search.com>' : null;
-  const threadKey = inReplyTo || (referencesHeader ? referencesHeader.split(/\s+/).pop() || null : null) || internalMessageId;
+  const requestedThreadKey = safeHeader(body.threadKey);
+  const threadKey = requestedThreadKey || (referencesHeader ? referencesHeader.split(/\s+/)[0] || null : null) || inReplyTo || internalMessageId;
 
   let senderAttachments: StoredAttachment[] = [];
   let recipientAttachments: StoredAttachment[] = [];
@@ -440,7 +441,7 @@ Deno.serve(async (req: Request) => {
       in_reply_to: inReplyTo,
       references_header: referencesHeader,
       message_id: providerMessageId,
-      thread_key: inReplyTo || (referencesHeader ? referencesHeader.split(/\s+/).pop() || null : null) || providerMessageId,
+      thread_key: threadKey || providerMessageId,
     }).select('id').single();
 
     if (saved.error) {
