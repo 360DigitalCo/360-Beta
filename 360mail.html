@@ -18,7 +18,7 @@
 <link href="/assets/css/mail.css?v=9" rel="stylesheet"/>
 <link href="/assets/css/mail-redesign.css?v=2" rel="stylesheet"/>
 <link href="/assets/css/mail-workspace.css?v=5" rel="stylesheet"/>
-<link href="/assets/css/mail-enhancements.css?v=2" rel="stylesheet"/>
+<link href="/assets/css/mail-enhancements.css?v=3" rel="stylesheet"/>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
 <meta name="description" content="360 Mail with recipient-key encryption for supported 360 addresses, custom domains, scheduled delivery, and no ads."/>
@@ -329,6 +329,34 @@
           <select class="msettings-select" id="msMailDensity" aria-label="Message list density">
             <option value="compact">Compact</option><option value="comfortable">Comfortable</option><option value="spacious">Spacious</option>
           </select>
+        </div>
+        <div class="msettings-row mail-layout-setting">
+          <div class="msettings-info">
+            <div class="msettings-label">Preview text</div>
+            <div class="msettings-sub">Show the first lines of message content beneath the subject.</div>
+          </div>
+          <select class="msettings-select" id="msPreviewLines" aria-label="Message preview lines">
+            <option value="0">Off</option>
+            <option value="1">1 line</option>
+            <option value="2" selected>2 lines</option>
+          </select>
+        </div>
+        <div class="msettings-row mail-layout-setting">
+          <div class="msettings-info">
+            <div class="msettings-label">Message order</div>
+            <div class="msettings-sub">Choose which appears first in the message list.</div>
+          </div>
+          <select class="msettings-select" id="msListOrder" aria-label="Message list order">
+            <option value="sender" selected>Sender first</option>
+            <option value="subject">Subject first</option>
+          </select>
+        </div>
+        <div class="msettings-row mail-layout-setting">
+          <div class="msettings-info">
+            <div class="msettings-label">Sender images</div>
+            <div class="msettings-sub">Show public profile photos beside messages when available.</div>
+          </div>
+          <label class="opt-switch"><input type="checkbox" id="msSenderImages" checked/><span class="slider"></span></label>
         </div>
         <div class="msettings-row mail-layout-setting">
           <div class="msettings-info"><div class="msettings-label">Inbox view</div><div class="msettings-sub">Choose the compact inbox layout or the standard 360 Mail reader split.</div></div>
@@ -645,7 +673,7 @@
 <script src="/assets/js/gallium.js"></script>
 <script src="/assets/js/cookie.js"></script>
 <script src="/assets/js/cursor.js"></script>
-<script src="/assets/js/mail.js?v=20261219-12"></script>
+<script src="/assets/js/mail.js?v=20261219-13"></script>
 <script src="/assets/js/mail-workspace.js?v=5"></script>
 </body>
 </html>
