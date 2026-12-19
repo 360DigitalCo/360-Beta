@@ -888,6 +888,19 @@
     }
   }
 
+  function emailHtmlWithInlineAttachments(email) {
+    let html = String(email?.body_html || "");
+    (Array.isArray(email?.attachments) ? email.attachments : []).forEach(attachment => {
+      const contentId = String(attachment.content_id || "").trim().replace(/^<|>$/g, "");
+      const url = safeAttachmentUrl(attachment.download_url);
+      if (!contentId || !url) return;
+      const escapedId = contentId.replace(/[.$|\\{}()[\]^+*?]/g, "\\  function refreshSelectedEmailImages(blockImages) {");
+      const cidPattern = new RegExp("cid:\\s*<?" + escapedId + ">?", "gi");
+      html = html.replace(cidPattern, () => url);
+    });
+    return html;
+  }
+
   function refreshSelectedEmailImages(blockImages) {
     const message = allEmails.find(item => item.id === selectedId);
     const body = $("rdBody");
@@ -898,7 +911,7 @@
     oldBar?.remove();
     oldFrame._360MailCleanup?.();
 
-    const iframe = renderEmailIframe(message.body_html, blockImages);
+    const iframe = renderEmailIframe(emailHtmlWithInlineAttachments(message), blockImages);
     if (blockImages) {
       const bar = document.createElement("div");
       bar.className = "mail-img-bar";
@@ -906,7 +919,7 @@
       bar.querySelector(".mail-img-load-btn").addEventListener("click", () => {
         bar.remove();
         iframe._360MailCleanup?.();
-        const loadedFrame = renderEmailIframe(message.body_html, false);
+        const loadedFrame = renderEmailIframe(emailHtmlWithInlineAttachments(message), false);
         iframe.replaceWith(loadedFrame);
       });
       oldFrame.before(bar);
@@ -1032,13 +1045,13 @@
         imgBar.innerHTML = `<span>Remote images are blocked to prevent tracking.</span><button class="mail-img-load-btn" type="button">Load images</button>`;
         body.appendChild(imgBar);
       }
-      let iframe = renderEmailIframe(e.body_html, blockImages);
+      let iframe = renderEmailIframe(emailHtmlWithInlineAttachments(e), blockImages);
       body.appendChild(iframe);
       imgBar?.querySelector(".mail-img-load-btn").addEventListener("click", () => {
         imgBar.remove();
         iframe._360MailCleanup?.();
         iframe.remove();
-        iframe = renderEmailIframe(e.body_html, false);
+        iframe = renderEmailIframe(emailHtmlWithInlineAttachments(e), false);
         body.appendChild(iframe);
       });
     } else if (e.body_text)  { const pre = document.createElement("pre"); pre.className = "mail-body-plain"; pre.textContent = e.body_text; body.appendChild(pre); }
