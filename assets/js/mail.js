@@ -762,8 +762,7 @@
 
   document.addEventListener("keydown", ev => {
     if (ev.key !== "Escape" || !selectedIds.size) return;
-    if (!ev.target.closest("#mailListScroll, #bulkBar")) return;
-    if (ev.target.closest("input, textarea, select, [contenteditable='true']")) return;
+    if (ev.target?.closest("input, textarea, select, [contenteditable='true']")) return;
     ev.preventDefault();
     selectedIds.clear();
     _selectionAnchorId = null;
