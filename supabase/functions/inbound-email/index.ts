@@ -55,7 +55,7 @@ const SANITIZE_OPTS = {
     },
   },
   allowedSchemes: ['http','https','mailto'],
-  allowedSchemesByTag: { img: ['http','https','data'], source: ['http','https','data'] },
+  allowedSchemesByTag: { img: ['http','https','data','cid'], source: ['http','https','data','cid'] },
   allowProtocolRelative: false,
   disallowedTagsMode: 'discard' as const,
   allowVulnerableTags: true,
