@@ -237,6 +237,7 @@
         displayPrefs.senderImages = !!value;
         saveDisplayPrefs();
         applyDisplayPrefs();
+        if (displayPrefs.senderImages) window.Mail360?.refreshSenderAvatars?.();
     }
 
     function closeReader() {
