@@ -446,8 +446,12 @@ Deno.serve(async (req: Request) => {
     if (saved.error) {
       if (saved.error.code === '23505') {
         const existing = await queryExistingRequest(sbAdmin, senderEmail, clientRequestId);
-        if (existing) return json({ success: true, duplicate: true, delivery: 'external', resendId: resendData.id });
+        if (existing) {
+          await removeStoredAttachments(sbAdmin, senderAttachments);
+          return json({ success: true, duplicate: true, delivery: 'external', resendId: resendData.id });
+        }
       }
+      await removeStoredAttachments(sbAdmin, senderAttachments);
       console.error('Mail was sent externally but its Sent copy could not be saved:', saved.error.message);
       return json({
         success: true,
