@@ -1051,6 +1051,8 @@
     if (btn) {
       btn.classList.toggle("starred", e.starred);
       btn.title = e.starred ? "Unstar" : "Star";
+      btn.setAttribute("aria-label", e.starred ? "Unstar message" : "Star message");
+      btn.setAttribute("aria-pressed", String(e.starred));
       btn.querySelector("[data-octicon]").dataset.octicon = e.starred ? "star-fill" : "star";
       if (window.Octicons) Octicons.hydrate(btn);
     }
@@ -1134,11 +1136,23 @@
       .on("postgres_changes", { event:"INSERT", schema:"public", table:"inbox", filter:`owner_email=eq.${mailAddress}` },
         payload => {
           if (allEmails.some(e => e.id === payload.new.id)) return;
-          allEmails.unshift(payload.new);
-          mailOffset += 1;
-          mailVisiblePage = 0;
-          updateBadge(); applyFilter();
-          window.MailWorkspace?.onNewMail(payload.new);
+          const incoming = payload.new;
+          void (async () => {
+            await decryptEmail(incoming);
+            await applyMailRulesToBatch([incoming]);
+            allEmails.unshift(incoming);
+            mailOffset += 1;
+            mailVisiblePage = 0;
+            updateBadge();
+            applyFilter();
+            loadSenderAvatars([incoming]).then(changed => {
+              if (changed) {
+                renderList();
+                hydrateAvatarImages($("mailListScroll"));
+              }
+            });
+            window.MailWorkspace?.onNewMail(incoming);
+          })().catch(error => console.error("360 Mail could not process a new message:", error));
         })
       .on("postgres_changes", { event:"UPDATE", schema:"public", table:"inbox", filter:`owner_email=eq.${mailAddress}` },
         payload => {
