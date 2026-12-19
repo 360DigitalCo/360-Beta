@@ -149,9 +149,8 @@
         const ctx = context();
         const reader = $('mailReadContent');
         const settings = $('mailSettings');
-        const readerOpen = !!ctx?.selectedId
-            && reader?.style.display !== 'none'
-            && settings?.style.display === 'none';
+        const settingsOpen = !!settings && settings.style.display !== 'none';
+        const readerOpen = settingsOpen || (!!ctx?.selectedId && reader?.style.display !== 'none');
 
         app.dataset.readerLayout = displayPrefs.readerLayout;
         app.dataset.density = displayPrefs.density;
