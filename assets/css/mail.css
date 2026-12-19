@@ -627,3 +627,28 @@ body.dark .msettings-btn { background: #1a1f2e; border-color: #2a3045; color: #9
   color: #fff;
   background: var(--a, #3b82f6);
 }
+
+
+/* Mailbox pagination keeps large folders light during startup. */
+.mail-load-more-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 18px 12px;
+  border-top: 1px solid var(--br, #e5e7eb);
+}
+.mail-load-more-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--br, #d1d5db);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tx, inherit);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.mail-load-more-btn:hover { border-color: var(--a, #3b82f6); color: var(--a, #3b82f6); }
+.mail-load-more-btn:disabled { opacity: .55; cursor: wait; }
+.mail-load-more-status { color: var(--mut, #9ca3af); font-size: 11px; }
