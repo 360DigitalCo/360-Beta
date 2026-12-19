@@ -1086,6 +1086,13 @@
                     menu.parentElement?.querySelector('.mi-more-trigger')?.setAttribute('aria-expanded', 'false');
                 });
             });
+            scroll.addEventListener('focusin', event => {
+                if (event.target.closest('.mi-row-action-wrap')) return;
+                scroll.querySelectorAll('.mi-row-action-wrap .mi-row-actions:not([hidden])').forEach(menu => {
+                    menu.hidden = true;
+                    menu.parentElement?.querySelector('.mi-more-trigger')?.setAttribute('aria-expanded', 'false');
+                });
+            });
             scroll.addEventListener('change', event => {
                 if (event.target.matches('.mi-check')) updateReaderActions();
             });
