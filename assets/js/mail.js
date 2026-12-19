@@ -1936,13 +1936,13 @@
     });
     if (toRead.size) {
       const ids = [...toRead];
-      const { error } = await sb.from("inbox").update({ read: true }).in("id", ids).eq("owner_email", mailAddress);
+      const { error } = await sb.from("inbox").update({ read: true }).in("id", ids);
       if (!error) messages.forEach(email => { if (toRead.has(email.id)) email.read = true; });
       else console.warn("360 Mail rule could not mark messages as read:", error.message);
     }
     if (toStar.size) {
       const ids = [...toStar];
-      const { error } = await sb.from("inbox").update({ starred: true }).in("id", ids).eq("owner_email", mailAddress);
+      const { error } = await sb.from("inbox").update({ starred: true }).in("id", ids);
       if (!error) messages.forEach(email => { if (toStar.has(email.id)) email.starred = true; });
       else console.warn("360 Mail rule could not star messages:", error.message);
     }
