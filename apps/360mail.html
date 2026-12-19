@@ -246,6 +246,22 @@
       </button>
       <span id="listTitle" style="display:none;"></span>
       <div class="mail-list-count" id="listCount">0</div>
+      <div class="mail-category-picker" id="mailCategoryPicker">
+        <button class="mail-category-trigger" id="mailCategoryMenuBtn" type="button" aria-label="Browse categories" aria-haspopup="menu" aria-expanded="false" aria-controls="mailCategoryMenu">
+          <span data-octicon="tag" aria-hidden="true"></span>
+          <span id="mailCategoryLabel">Categories</span>
+          <span class="mail-category-chevron" data-octicon="chevron-down" aria-hidden="true"></span>
+        </button>
+        <div class="mail-category-menu" id="mailCategoryMenu" role="menu" aria-labelledby="mailCategoryMenuBtn" hidden>
+          <div class="mail-category-menu-heading">Your categories</div>
+          <div class="mail-category-menu-items" id="mailCategoryMenuItems"></div>
+          <div class="mail-category-menu-footer">
+            <button class="mail-category-create" id="mailCategoryCreateButton" type="button" role="menuitem">
+              <span data-octicon="plus" aria-hidden="true"></span> New category
+            </button>
+          </div>
+        </div>
+      </div>
       <button class="ml-toolbar-btn mail-empty-trash-btn" id="emptyTrashBtn" type="button" style="display:none;" title="Empty Trash">Empty Trash</button>
     </div>
     <!-- Category tabs -->
