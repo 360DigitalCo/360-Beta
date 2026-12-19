@@ -168,6 +168,7 @@
     await loadCategories();
     await loadMail();
     if (window.Octicons) Octicons.hydrate($("mailApp"));
+    window.dispatchEvent(new CustomEvent("mail360:ready"));
   }
 
   function showSecurityStrip() {
@@ -187,6 +188,7 @@
       currentUser = null; mailAddress = null;
       $("mailGate").style.display = "flex";
       $("mailApp").style.display  = "none";
+      window.dispatchEvent(new CustomEvent("mail360:signed-out"));
       return;
     }
     if (ev === "SIGNED_IN" || ev === "TOKEN_REFRESHED" || ev === "INITIAL_SESSION") {
@@ -306,11 +308,26 @@
     else if (currentFolder === "sent")     list = list.filter(e => e.direction === "out" && e.status !== "scheduled");
     else if (currentFolder === "starred")  list = list.filter(e => e.starred);
     else if (currentFolder === "scheduled")list = list.filter(e => e.direction === "out" && e.status === "scheduled");
+    else if (["archive", "spam", "trash", "snoozed", "drafts"].includes(currentFolder)) {
+      list = currentFolder === "drafts" ? [] : list;
+    }
     else if (currentFolder === "category" && currentCatId) {
       const senders = (rules[currentCatId] || []).map(s => s.toLowerCase());
       list = list.filter(e => e.direction === "in" && senders.includes((e.from_addr||"").toLowerCase()));
     }
-    // Apply Primary/Social/Promotions tab filter only on inbox
+    // Local-only folders are implemented in the workspace layer without changing the mail schema.
+    if (window.MailWorkspace && typeof window.MailWorkspace.filterList === "function") {
+      list = window.MailWorkspace.filterList(list, currentFolder);
+    }
+    // Drafts are stored locally and rendered by the workspace layer.
+    if (currentFolder === "drafts" && window.MailWorkspace && typeof window.MailWorkspace.renderDrafts === "function") {
+      filteredEmails = [];
+      $("listCount").textContent = window.MailWorkspace.getDrafts().length;
+      window.MailWorkspace.renderDrafts();
+      window.dispatchEvent(new CustomEvent("mail360:selection"));
+      return;
+    }
+    // Apply Primary/Social/Promotions tab filter only on inbox.
     if (currentFolder === "inbox" && typeof tabFilter === "function") list = list.filter(tabFilter);
     if (q) list = list.filter(email => matchesMailSearch(email, parsedSearch));
     filteredEmails = list;
@@ -319,6 +336,7 @@
     [...selectedIds].forEach(id => { if (!visible.has(id)) selectedIds.delete(id); });
     $("listCount").textContent = list.length;
     renderList();
+    window.dispatchEvent(new CustomEvent("mail360:selection"));
   }
 
   function renderList() {
@@ -391,6 +409,7 @@
     }
     if (idx >= 0) _lastSelIdx = idx;
     updateBulkBar(); renderList();
+    window.dispatchEvent(new CustomEvent("mail360:selection"));
   }
 
   function updateBulkBar() {
@@ -407,6 +426,7 @@
     if (e.target.checked) filteredEmails.forEach(m => selectedIds.add(m.id));
     else selectedIds.clear();
     updateBulkBar(); renderList();
+    window.dispatchEvent(new CustomEvent("mail360:selection"));
   });
 
   $("bulkDeleteBtn")?.addEventListener("click", () => {
@@ -414,10 +434,14 @@
     deleteTarget = [...selectedIds];
     $("confirmOverlay").classList.add("open");
   });
-  $("bulkClearBtn")?.addEventListener("click", () => { selectedIds.clear(); renderList(); });
+  $("bulkClearBtn")?.addEventListener("click", () => {
+    selectedIds.clear(); renderList();
+    window.dispatchEvent(new CustomEvent("mail360:selection"));
+  });
   $("bulkSelectAllBtn")?.addEventListener("click", () => {
     filteredEmails.forEach(e => selectedIds.add(e.id));
     renderList();
+    window.dispatchEvent(new CustomEvent("mail360:selection"));
   });
 
   function purifyEmailBody(html, blockImages) {
@@ -519,8 +543,10 @@
     const willBurn = !!e.self_destruct && e.direction === "in";
     if (!e.read && e.direction === "in") {
       e.read = true;
-      await sb.from("inbox").update({ read: true }).eq("id", id);
+      const { error } = await sb.from("inbox").update({ read: true }).eq("id", id);
+      if (error) e.read = false;
       updateBadge();
+      applyFilter();
     }
     const isSent = e.direction === "out";
     $("rdSubject").textContent = e.subject || "(no subject)";
@@ -610,6 +636,7 @@
     $("rdCancelSchedule").style.display = e.status === "scheduled" ? "flex" : "none";
     $("rdCancelSchedule").onclick = () => cancelScheduled(id);
     if (window.Octicons) Octicons.hydrate($("mailReadContent"));
+    window.dispatchEvent(new CustomEvent("mail360:opened"));
 
     if (willBurn) await burnEmail(id);
   }
@@ -642,26 +669,33 @@
     if (e.dkim_fail) { score += 15; flags.push({ level:"warn",   text:"DKIM fail" }); }
     if (e.dmarc_fail){ score += 20; flags.push({ level:"warn",   text:"DMARC fail" }); }
 
-    // Subject & body patterns
-    const text = [(e.subject||""), (e.body_text||""), (e.body_html||"").replace(/<[^>]+>/g,"")].join(" ");
-    let phishHits = 0;
-    PHISHING_PATTERNS.forEach(re => { if (re.test(text)) phishHits++; });
-    if (phishHits >= 3) { score += 40; flags.push({ level:"danger", text:"Phishing likely" }); }
-    else if (phishHits >= 1) { score += 15; flags.push({ level:"warn", text:"Suspicious content" }); }
+    const settings = window.MailWorkspace?.getThreatSettings?.() || { threatDetect:true, warnExec:true, spoofDetect:true };
 
-    // Attachments
+    // Subject and body checks are optional in Mail Settings.
+    if (settings.threatDetect) {
+      const text = [(e.subject||""), (e.body_text||""), (e.body_html||"").replace(/<[^>]+>/g,"")].join(" ");
+      let phishHits = 0;
+      PHISHING_PATTERNS.forEach(re => { if (re.test(text)) phishHits++; });
+      if (phishHits >= 3) { score += 40; flags.push({ level:"danger", text:"Phishing likely" }); }
+      else if (phishHits >= 1) { score += 15; flags.push({ level:"warn", text:"Suspicious content" }); }
+    }
+
+    // Attachment and sender checks follow their separate settings.
     const atts = e.attachments || [];
-    const dangerous = atts.filter(a => DANGEROUS_EXTENSIONS.test(a.filename||""));
-    const macros    = atts.filter(a => MACRO_EXTENSIONS.test(a.filename||""));
-    if (dangerous.length) { score += 50; flags.push({ level:"danger", text:`Executable attachment${dangerous.length>1?"s":""}` }); }
-    if (macros.length)    { score += 20; flags.push({ level:"warn",   text:`Macro-enabled file${macros.length>1?"s":""}` }); }
+    if (settings.warnExec) {
+      const dangerous = atts.filter(a => DANGEROUS_EXTENSIONS.test(a.filename||""));
+      const macros = atts.filter(a => MACRO_EXTENSIONS.test(a.filename||""));
+      if (dangerous.length) { score += 50; flags.push({ level:"danger", text:"Executable attachment" + (dangerous.length > 1 ? "s" : "") }); }
+      if (macros.length) { score += 20; flags.push({ level:"warn", text:"Macro-enabled file" + (macros.length > 1 ? "s" : "") }); }
+    }
 
-    // From spoofing: display name contains "bank", "paypal" etc but domain doesn't match
-    const fromAddr = (e.from_addr||"").toLowerCase();
-    const fromName = (e.from_name||fromAddr).toLowerCase();
-    const brandKeywords = ["paypal","amazon","apple","google","microsoft","chase","wellsfargo","citibank","bank of america"];
-    if (brandKeywords.some(b => fromName.includes(b) && !fromAddr.includes(b.replace(/ /g,"")))) {
-      score += 30; flags.push({ level:"danger", text:"Sender spoofing" });
+    if (settings.spoofDetect) {
+      const fromAddr = (e.from_addr||"").toLowerCase();
+      const fromName = (e.from_name||fromAddr).toLowerCase();
+      const brandKeywords = ["paypal","amazon","apple","google","microsoft","chase","wellsfargo","citibank","bank of america"];
+      if (brandKeywords.some(b => fromName.includes(b) && !fromAddr.includes(b.replace(/ /g,"")))) {
+        score += 30; flags.push({ level:"danger", text:"Sender spoofing" });
+      }
     }
 
     return { score, flags, level: score >= 60 ? "danger" : score >= 25 ? "warn" : "safe" };
@@ -737,7 +771,7 @@
       el.addEventListener("click", ev => {
         if (ev.target.classList.contains("folder-reload-btn")) return;
         setFolder(el.dataset.folder, null,
-          { inbox:"Inbox", sent:"Sent", starred:"Starred", scheduled:"Scheduled" }[el.dataset.folder] || el.dataset.folder);
+          { inbox:"Inbox", sent:"Sent", starred:"Starred", scheduled:"Scheduled", snoozed:"Snoozed", drafts:"Drafts", archive:"Archive", spam:"Spam", trash:"Trash" }[el.dataset.folder] || el.dataset.folder);
       });
     });
   }
@@ -755,6 +789,7 @@
       : document.querySelector(`.folder-item[data-builtin][data-folder="${folder}"]`);
     if (target) target.classList.add("active");
     applyFilter();
+    window.dispatchEvent(new CustomEvent("mail360:folder"));
   }
 
   // ── Reload ─────────────────────────────────────────────────
@@ -775,6 +810,7 @@
           if (allEmails.some(e => e.id === payload.new.id)) return;
           allEmails.unshift(payload.new);
           updateBadge(); applyFilter();
+          window.MailWorkspace?.onNewMail(payload.new);
         })
       .on("postgres_changes", { event:"UPDATE", schema:"public", table:"inbox", filter:`owner_email=eq.${mailAddress}` },
         payload => {
@@ -1425,5 +1461,85 @@
       });
     });
   }
+
+  // Narrow bridge for browser-local workspace features. Authentication, delivery,
+  // encryption and the existing mail database operations stay in this module.
+  window.Mail360 = {
+    getContext() {
+      return {
+        user: currentUser,
+        address: mailAddress,
+        emails: allEmails,
+        selectedId,
+        selectedIds: [...selectedIds],
+        currentFolder,
+        deleteTarget: Array.isArray(deleteTarget) ? [...deleteTarget] : deleteTarget
+      };
+    },
+    refresh() {
+      updateBadge();
+      applyFilter();
+      if (window.Octicons) Octicons.hydrate($("mailApp"));
+    },
+    setFolder(folder, title) {
+      setFolder(folder, null, title || folder);
+    },
+    openEmail(id) {
+      return openEmail(id);
+    },
+    openCompose(to = "", subject = "", htmlBody = null, textBody = "") {
+      return openCompose(to, subject, htmlBody, textBody);
+    },
+    closeCompose() {
+      closeCompose();
+    },
+    toggleStar(id) {
+      return toggleStar(id);
+    },
+    async setRead(id, read) {
+      const email = allEmails.find(item => item.id === id);
+      if (!email || email.direction !== "in") return false;
+      const previousRead = email.read;
+      email.read = !!read;
+      const { error } = await sb.from("inbox").update({ read: !!read }).eq("id", id);
+      if (error) {
+        email.read = previousRead;
+        throw error;
+      }
+      updateBadge();
+      if (!read && selectedId === id) {
+        selectedId = null;
+        hideReadPane();
+      }
+      applyFilter();
+      return true;
+    },
+    confirmDelete(ids) {
+      deleteTarget = Array.isArray(ids) ? [...ids] : ids;
+      const count = Array.isArray(deleteTarget) ? deleteTarget.length : 1;
+      const title = $("confirmOverlay").querySelector(".modal-title");
+      if (title) title.textContent = currentFolder === "trash"
+        ? (count === 1 ? "Permanently delete message?" : "Permanently delete " + count + " messages?")
+        : (count === 1 ? "Move message to Trash?" : "Move " + count + " messages to Trash?");
+      $("confirmOverlay").classList.add("open");
+    },
+    clearDeleteTarget() {
+      deleteTarget = null;
+    },
+    async deleteFromServer(ids) {
+      const list = Array.isArray(ids) ? ids : [ids];
+      if (!list.length) return;
+      const { error } = await sb.from("inbox").delete().in("id", list);
+      if (error) throw error;
+      allEmails = allEmails.filter(item => !list.includes(item.id));
+      if (list.includes(selectedId)) {
+        selectedId = null;
+        hideReadPane();
+      }
+      selectedIds.clear();
+      updateBadge();
+      applyFilter();
+    }
+  };
 
 })();
