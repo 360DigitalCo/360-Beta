@@ -714,6 +714,8 @@
 #mailApp .mi-row-actions[hidden] { display: none !important; }
 #mailApp .mw-action-label { display: none; }
 @media (pointer: coarse), (any-pointer: coarse) {
+    #mailApp .mi-check-wrap { opacity: 1 !important; }
+    #mailApp .mi-star { opacity: 1 !important; }
     #mailApp .mi-row-action-wrap {
         position: relative;
         flex: 0 0 44px;
