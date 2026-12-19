@@ -223,6 +223,12 @@
 
   async function loadSenderAvatars(messages) {
     if ($("mailApp")?.dataset.senderImages === "off") return false;
+    try {
+      const savedPrefs = currentUser?.id
+        ? JSON.parse(localStorage.getItem("360mail_display:" + currentUser.id) || "{}")
+        : {};
+      if (savedPrefs.senderImages === false) return false;
+    } catch {}
     const addresses = [...new Set((messages || []).map(email =>
       normalizeMailboxAddress(email.direction === "out" ? email.to_addr : email.from_addr)
     ).filter(Boolean))];
@@ -535,8 +541,8 @@
 
     for (const flag of parsed.flags) {
       if (flag === "attachment" && !(Array.isArray(email.attachments) && email.attachments.length)) return false;
-      if (flag === "unread" && !(email.direction === "in" && !email.read)) return false;
-      if (flag === "read" && !(email.direction === "in" && !!email.read)) return false;
+      if (flag === "unread" && email.read) return false;
+      if (flag === "read" && !email.read) return false;
       if (flag === "starred" && !email.starred) return false;
       if (flag === "scheduled" && email.status !== "scheduled") return false;
       if (flag === "encrypted" && !email._decrypted) return false;
