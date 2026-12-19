@@ -30,6 +30,7 @@
   let editCatRules  = [];
   let pendingAttachments = []; // [{ filename, content_type, content (base64), size }]
   let pendingSendRequestId = null;
+  let pendingSendFingerprint = null;
   let currentReplyContext = null;
   let mailRealtimeChannel = null;
   const MAIL_PAGE_SIZE = 30;
@@ -377,6 +378,7 @@
       selectedIds.clear();
       _selectionAnchorId = null;
       pendingSendRequestId = null;
+      pendingSendFingerprint = null;
       currentReplyContext = null;
       _privKey = null;
       _pubKey = null;
@@ -1785,6 +1787,7 @@
         try {
           const b64 = await fileToBase64(file);
           pendingSendRequestId = null;
+          pendingSendFingerprint = null;
           pendingAttachments.push({ filename: file.name, content_type: file.type || "application/octet-stream", content: b64, size: file.size });
         } catch (error) {
           alert(`Could not read ${file.name}: ${error?.message || "Unknown file error"}`);
@@ -1810,6 +1813,7 @@
       btn.addEventListener("click", () => {
         pendingAttachments.splice(parseInt(btn.dataset.idx), 1);
         pendingSendRequestId = null;
+        pendingSendFingerprint = null;
         renderPendingAttachments();
       })
     );
@@ -1817,6 +1821,7 @@
 
   function openCompose(to = "", subject = "", htmlBody = null, textBody = "") {
     pendingSendRequestId = null;
+    pendingSendFingerprint = null;
     currentReplyContext = null;
     $("cTo").value      = to;
     $("cSubject").value = subject;
@@ -1857,7 +1862,7 @@
     }
   }
 
-  function closeCompose() { $("composeModal").classList.remove("open"); pendingSendRequestId = null; currentReplyContext = null; }
+  function closeCompose() { $("composeModal").classList.remove("open"); pendingSendRequestId = null; pendingSendFingerprint = null; currentReplyContext = null; }
 
   async function sendMail() {
     const to      = $("cTo").value.trim();
@@ -1925,7 +1930,21 @@
           e2ee = true;
         }
       }
-      if (!pendingSendRequestId) pendingSendRequestId = crypto.randomUUID();
+      const requestFingerprint = JSON.stringify({
+        to, subject, html, text, expiresAt, selfDestruct, scheduledAt,
+        reply: currentReplyContext || null,
+        attachments: pendingAttachments.map(item => ({
+          filename: item.filename,
+          content_type: item.content_type,
+          content_id: item.content_id || null,
+          content_disposition: item.content_disposition || "attachment",
+          content: item.content
+        }))
+      });
+      if (!pendingSendRequestId || pendingSendFingerprint !== requestFingerprint) {
+        pendingSendRequestId = crypto.randomUUID();
+        pendingSendFingerprint = requestFingerprint;
+      }
       const payload = {
         to, expiresAt, selfDestruct, scheduledAt,
         subject: encSubject, html: encHtml, text: encText, e2ee,
@@ -1953,6 +1972,7 @@
       else if (is360Address(to)) encryptionNote = " Sent without E2EE because a recipient key was unavailable.";
       else encryptionNote = " External delivery is not E2EE.";
       pendingSendRequestId = null;
+      pendingSendFingerprint = null;
       const warning = json.sentCopySaved === false ? " The message was sent, but its Sent-folder copy could not be saved. Do not resend it." : "";
       status.textContent = (json.duplicate ? "Already submitted ✓" : deliveryLabel) + encryptionNote + warning;
       status.className = "compose-status ok";
