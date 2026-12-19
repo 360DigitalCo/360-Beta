@@ -245,6 +245,7 @@
       });
       return changed;
     } catch (error) {
+      todo.forEach(address => avatarLookupCache.delete(address));
       console.warn("360 Mail sender avatars could not be loaded:", error?.message || error);
       return false;
     }
@@ -255,6 +256,12 @@
 
   async function bootApp(user) {
     if (appBooted) return;
+    mailWorkspaceReady = false;
+    queuedMailRuleActions = [];
+    mailRules = [];
+    senderAvatarByAddress.clear();
+    senderNameByAddress.clear();
+    avatarLookupCache.clear();
     appBooted = true;
     currentUser = user;
     await loadProfile();
@@ -294,6 +301,12 @@
   sb.auth.onAuthStateChange((ev, session) => {
     if (ev === "SIGNED_OUT" || !session) {
       appBooted = false;
+      mailWorkspaceReady = false;
+      queuedMailRuleActions = [];
+      mailRules = [];
+      senderAvatarByAddress.clear();
+      senderNameByAddress.clear();
+      avatarLookupCache.clear();
       currentUser = null; mailAddress = null;
       $("mailGate").style.display = "flex";
       $("mailApp").style.display  = "none";
