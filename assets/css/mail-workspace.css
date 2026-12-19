@@ -1383,3 +1383,7 @@ body.dark .mail-rule-modal-box {
     #mailApp .ml-check-all-wrap > span,
     .mail-rule-check input { transition: none !important; }
 }
+
+
+/* The root /360mail route predates the nested app shell and keeps its panels as direct children. */
+#mailApp[data-mail-layout="legacy"] { flex-direction: row; }
