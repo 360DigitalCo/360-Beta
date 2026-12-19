@@ -18,6 +18,13 @@
   let deleteTarget  = null;
   let categories    = [];
   let rules         = {};
+  let mailRules     = [];
+  let currentMailRuleId = null;
+  let mailWorkspaceReady = false;
+  let queuedMailRuleActions = [];
+  const senderAvatarByAddress = new Map();
+  const senderNameByAddress = new Map();
+  const avatarLookupCache = new Set();
   let newCatRules   = [];
   let editCatId     = null;
   let editCatRules  = [];
@@ -154,11 +161,107 @@
   // ── DOM helpers ────────────────────────────────────────────
   const $ = id => document.getElementById(id);
 
+  const AVATAR_FALLBACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path></svg>';
+
+  function normalizeMailboxAddress(value) {
+    const raw = String(value || "");
+    const angle = raw.match(/<\s*([^<>]+)\s*>/);
+    const candidate = angle ? angle[1] : raw;
+    const match = candidate.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+    return match ? match[0].toLowerCase() : "";
+  }
+
+  function safeAvatarUrl(value) {
+    if (!value || typeof value !== "string") return "";
+    try {
+      const url = new URL(value, location.href);
+      return url.protocol === "https:" && !url.username && !url.password ? url.href : "";
+    } catch {
+      return "";
+    }
+  }
+
+  function avatarMarkup(addressHeader) {
+    const address = normalizeMailboxAddress(addressHeader);
+    const url = senderAvatarByAddress.get(address) || "";
+    return url
+      ? '<img src="' + esc(url) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">'
+      : AVATAR_FALLBACK;
+  }
+
+  function senderDisplayName(addressHeader) {
+    const address = normalizeMailboxAddress(addressHeader);
+    const saved = address ? senderNameByAddress.get(address) : "";
+    if (saved) return saved;
+    const raw = String(addressHeader || "").trim();
+    const match = raw.match(/^["']?([^<>]+?)["']?\s*<[^<>]+>$/);
+    const name = match ? match[1].trim().replace(/^["']|["']$/g, "") : "";
+    return name || address || raw || "Unknown sender";
+  }
+
+  function hydrateAvatarImages(root) {
+    root?.querySelectorAll(".mi-avatar img, .mrd-avatar img").forEach(img => {
+      if (img.dataset.avatarFallbackBound) return;
+      img.dataset.avatarFallbackBound = "true";
+      img.addEventListener("error", () => {
+        const host = img.parentElement;
+        if (host) host.innerHTML = AVATAR_FALLBACK;
+      }, { once: true });
+    });
+  }
+
+  async function loadSenderAvatars(messages) {
+    const addresses = [...new Set((messages || []).map(email =>
+      normalizeMailboxAddress(email.direction === "out" ? email.to_addr : email.from_addr)
+    ).filter(Boolean))];
+    const todo = addresses.filter(address => !avatarLookupCache.has(address));
+    if (!todo.length) return false;
+    const lookupUserId = currentUser?.id;
+    if (!lookupUserId) return false;
+    todo.forEach(address => avatarLookupCache.add(address));
+    try {
+      const columns = "email,mail_address,avatar_url,display_name,profile_public";
+      const [emailResult, mailResult] = await Promise.all([
+        sb.from("profiles").select(columns).eq("profile_public", true).in("email", todo),
+        sb.from("profiles").select(columns).eq("profile_public", true).in("mail_address", todo)
+      ]);
+      if (emailResult.error && mailResult.error) throw emailResult.error;
+      if (currentUser?.id !== lookupUserId) return false;
+      const profiles = [...(emailResult.data || []), ...(mailResult.data || [])];
+      let changed = false;
+      profiles.forEach(profile => {
+        if (profile.profile_public !== true) return;
+        const url = safeAvatarUrl(profile.avatar_url);
+        const name = String(profile.display_name || "").trim();
+        [profile.email, profile.mail_address].forEach(value => {
+          const address = normalizeMailboxAddress(value);
+          if (!address) return;
+          if (name && !senderNameByAddress.has(address)) { senderNameByAddress.set(address, name); changed = true; }
+          if (url && !senderAvatarByAddress.has(address)) {
+            senderAvatarByAddress.set(address, url);
+            changed = true;
+          }
+        });
+      });
+      return changed;
+    } catch (error) {
+      if (currentUser?.id === lookupUserId) todo.forEach(address => avatarLookupCache.delete(address));
+      console.warn("360 Mail sender avatars could not be loaded:", error?.message || error);
+      return false;
+    }
+  }
+
   // ── Boot ───────────────────────────────────────────────────
   let appBooted = false;
 
   async function bootApp(user) {
     if (appBooted) return;
+    mailWorkspaceReady = false;
+    queuedMailRuleActions = [];
+    mailRules = [];
+    senderAvatarByAddress.clear();
+    senderNameByAddress.clear();
+    avatarLookupCache.clear();
     appBooted = true;
     currentUser = user;
     await loadProfile();
@@ -174,10 +277,14 @@
     showSecurityStrip();
     setupSettingsPanel();
     setupCategoryTabs();
+    setupMailRuleControls();
     await loadCategories();
+    await loadMailRules();
     await loadMail();
     if (window.Octicons) Octicons.hydrate($("mailApp"));
     window.dispatchEvent(new CustomEvent("mail360:ready"));
+    mailWorkspaceReady = true;
+    flushQueuedMailRuleActions();
   }
 
   function showSecurityStrip() {
@@ -194,7 +301,15 @@
   sb.auth.onAuthStateChange((ev, session) => {
     if (ev === "SIGNED_OUT" || !session) {
       appBooted = false;
+      mailWorkspaceReady = false;
+      queuedMailRuleActions = [];
+      mailRules = [];
+      senderAvatarByAddress.clear();
+      senderNameByAddress.clear();
+      avatarLookupCache.clear();
       currentUser = null; mailAddress = null;
+      currentMailRuleId = null;
+      $("mailRuleModal")?.classList.remove("open");
       $("mailGate").style.display = "flex";
       $("mailApp").style.display  = "none";
       window.dispatchEvent(new CustomEvent("mail360:signed-out"));
@@ -275,8 +390,15 @@
         // Message bodies are fetched only when opened. Decrypt the lightweight
         // list fields for the current batch only.
         await Promise.all(page.map(decryptEmail));
+        await applyMailRulesToBatch(page);
         updateBadge();
         applyFilter();
+        loadSenderAvatars(page).then(changed => {
+          if (changed && page.some(email => allEmails.some(item => item.id === email.id))) {
+            renderList();
+            hydrateAvatarImages($("mailListScroll"));
+          }
+        });
         batches++;
 
         // The first 30 may all be hidden in local folders or other inbox tabs.
@@ -295,11 +417,12 @@
         mailLoadError = "Couldn't load older messages. Try again.";
       } else if (scroll) {
         scroll.innerHTML = `<div class="mail-empty">
-          <div class="mail-empty-icon">⚠️</div>
+          <div class="mail-empty-icon"><span data-octicon="alert"></span></div>
           <div class="mail-empty-text">Failed to load mail</div>
           <div class="mail-empty-sub">${esc(error?.message || "Unknown error")}</div>
           <button type="button" class="mail-retry-load" id="mailRetryLoad">Try again</button>
         </div>`;
+        if (window.Octicons) Octicons.hydrate(scroll);
         $("mailRetryLoad")?.addEventListener("click", () => loadMail(), { once: true });
       }
     } finally {
@@ -482,7 +605,7 @@
     const scroll = $("mailListScroll");
     const visible = visibleEmails();
     if (!visible.length) {
-      const icons = { inbox:"📭", sent:"📨", starred:"⭐", scheduled:"⏰", category:"📂", archive:"🗂", spam:"🛡", trash:"🗑" };
+      const icons = { inbox:"mail", sent:"paper-airplane", starred:"star", scheduled:"hourglass", category:"file", archive:"file", spam:"alert", trash:"trash" };
       const emptyText = filteredEmails.length
         ? "No messages on this page"
         : (mailHasMore ? "No messages match this view yet" : "No messages found");
@@ -490,56 +613,82 @@
         ? "Load older messages or change the current filter."
         : ($("mailSearch").value ? "Try a different search." : "");
       scroll.innerHTML = `<div class="mail-empty">
-        <div class="mail-empty-icon">${icons[currentFolder]||"📭"}</div>
+        <div class="mail-empty-icon"><span data-octicon="${icons[currentFolder]||"mail"}"></span></div>
         <div class="mail-empty-text">${emptyText}</div>
         <div class="mail-empty-sub">${emptySub}</div>
       </div>` + loadMoreMarkup();
+      if (window.Octicons) Octicons.hydrate(scroll);
       attachLoadMoreHandler();
       return;
     }
     scroll.innerHTML = visible.map(e => {
       const unread  = e.direction === "in" && !e.read;
       const active  = e.id === selectedId;
-      const display = e.direction === "out" ? (e.to_addr||"") : (e.from_addr||"");
+      const raw = (e.direction === "out" ? (e.to_addr || "") : (e.from_addr || ""));
+      const display = senderDisplayName(raw);
       const preview = e.body_text || "Open to view message";
       const hasAtt  = e.attachments?.length > 0;
-      const flags   = (e.status==="scheduled" ? `<span class="mi-flag" title="Scheduled for ${esc(fmtDate(e.scheduled_at))}">⏰</span>` : "")
-                    + (e.expires_at ? `<span class="mi-flag" title="Expires ${esc(fmtDate(e.expires_at))}">⏳</span>` : "")
-                    + (e.self_destruct ? `<span class="mi-flag" title="Self-destructs after reading">🔥</span>` : "")
-                    + (e._decrypted ? `<span class="mi-flag mi-e2ee" title="End-to-end encrypted">🔐</span>` : "")
-                    + (() => { const s = scoreEmail(e); return s.level === "danger" ? `<span class="mi-flag mi-spam-danger" title="Threat detected">🚨</span>` : s.level === "warn" ? `<span class="mi-flag mi-spam-warn" title="Suspicious">⚠️</span>` : ""; })();
-      const raw     = (e.direction === "out" ? e.to_addr : e.from_addr) || display;
-      const initials = raw.replace(/<[^>]+>/g,"").trim().split(/[\s@]/)[0].slice(0,2).toUpperCase() || "?";
-      return `<div class="mail-item${unread?" unread":""}${active?" active":""}${selectedIds.has(e.id)?" selected":""}" data-id="${e.id}" data-initials="${esc(initials)}">
-        <input type="checkbox" class="mi-check" data-id="${e.id}" ${selectedIds.has(e.id)?"checked":""} />
-        <div style="flex:1;min-width:0;">
+      const flags   = (e.status==="scheduled" ? `<span class="mi-flag mi-scheduled" title="Scheduled for ${esc(fmtDate(e.scheduled_at))}"><span data-octicon="hourglass"></span></span>` : "")
+                    + (e.expires_at ? `<span class="mi-flag mi-expiring" title="Expires ${esc(fmtDate(e.expires_at))}"><span data-octicon="hourglass"></span></span>` : "")
+                    + (e.self_destruct ? `<span class="mi-flag mi-self-destruct" title="Self-destructs after reading"><span data-octicon="alert"></span></span>` : "")
+                    + (e._decrypted ? `<span class="mi-flag mi-e2ee" title="End-to-end encrypted"><span data-octicon="lock"></span></span>` : "")
+                    + (() => { const s = scoreEmail(e); return s.level === "danger" ? `<span class="mi-flag mi-spam-danger" title="Threat detected"><span data-octicon="alert"></span></span>` : s.level === "warn" ? `<span class="mi-flag mi-spam-warn" title="Suspicious"><span data-octicon="alert"></span></span>` : ""; })();
+      return `<div class="mail-item${unread?" unread":""}${active?" active":""}${selectedIds.has(e.id)?" selected":""}" data-id="${e.id}" tabindex="0">
+        <label class="mi-check-wrap" title="Select message">
+          <input type="checkbox" class="mi-check" data-id="${e.id}" aria-label="Select message from ${esc(display)}" ${selectedIds.has(e.id)?"checked":""}>
+          <span aria-hidden="true"></span>
+        </label>
+        <span class="mi-avatar" aria-hidden="true">${avatarMarkup(raw)}</span>
+        <div class="mi-content">
           <div class="mi-row1">
             <span class="mi-from">${esc(display)}</span>
-            ${hasAtt ? `<span class="mi-att" title="Has attachments"><span data-octicon="attach"></span></span>` : ''}
-            ${flags}
-            <span class="mi-time">${e.status==="scheduled" ? relTime(e.scheduled_at) : relTime(e.received_at)}</span>
+            <span class="mi-flags">
+              ${hasAtt ? `<span class="mi-att" title="Has attachments"><span data-octicon="attach"></span></span>` : ''}
+              ${flags}
+            </span>
+            <time class="mi-time">${e.status==="scheduled" ? relTime(e.scheduled_at) : relTime(e.received_at)}</time>
           </div>
-          <div class="mi-subject">${esc(e.subject||"(no subject)")}</div>
-          <div class="mi-preview">${esc(preview.slice(0,90))}</div>
+          <div class="mi-secondary">
+            <span class="mi-subject">${esc(e.subject||"(no subject)")}</span>
+            <span class="mi-preview">${esc(preview.slice(0,90))}</span>
+          </div>
         </div>
-        <button class="mi-star${e.starred?" starred":""}" data-id="${e.id}" title="${e.starred?"Unstar":"Star"}">
+        <button class="mi-star${e.starred?" starred":""}" data-id="${e.id}" title="${e.starred?"Unstar":"Star"}" aria-label="${e.starred?"Unstar":"Star"} message" aria-pressed="${e.starred?"true":"false"}">
           <span data-octicon="${e.starred?"star-fill":"star"}"></span>
         </button>
       </div>`;
     }).join("");
-    scroll.querySelectorAll(".mail-item").forEach(el =>
+    scroll.querySelectorAll(".mail-item").forEach(el => {
       el.addEventListener("click", ev => {
-        if(ev.target.classList.contains("mi-star") || ev.target.classList.contains("mi-check")) return;
+        if (ev.target.closest(".mi-star") || ev.target.closest(".mi-check-wrap") || ev.target.classList.contains("mi-check")) return;
+        if (selectedIds.size) {
+          toggleSelect(el.dataset.id, ev);
+          return;
+        }
         openEmail(el.dataset.id);
-      })
-    );
+      });
+      el.addEventListener("keydown", ev => {
+        if (ev.target !== el || (ev.key !== "Enter" && ev.key !== " ")) return;
+        ev.preventDefault();
+        if (selectedIds.size) toggleSelect(el.dataset.id, ev);
+        else openEmail(el.dataset.id);
+      });
+    });
     scroll.querySelectorAll(".mi-star").forEach(btn =>
       btn.addEventListener("click", ev => { ev.stopPropagation(); toggleStar(btn.dataset.id); })
     );
-    scroll.querySelectorAll(".mi-check").forEach(cb =>
-      cb.addEventListener("click", ev => { ev.stopPropagation(); toggleSelect(cb.dataset.id, ev); })
-    );
+    scroll.querySelectorAll(".mi-check").forEach(cb => {
+      cb.addEventListener("click", ev => {
+        ev.stopPropagation();
+        if (cb.checked !== selectedIds.has(cb.dataset.id)) toggleSelect(cb.dataset.id, ev);
+      });
+      cb.addEventListener("change", ev => {
+        ev.stopPropagation();
+        if (cb.checked !== selectedIds.has(cb.dataset.id)) toggleSelect(cb.dataset.id, ev);
+      });
+    });
     updateBulkBar();
+    hydrateAvatarImages(scroll);
     if (window.Octicons) Octicons.hydrate(scroll);
     scroll.insertAdjacentHTML("beforeend", loadMoreMarkup());
     attachLoadMoreHandler();
@@ -565,6 +714,7 @@
   function updateBulkBar() {
     const visible = visibleEmails();
     const bar = $("bulkBar");
+    $("mailApp")?.classList.toggle("has-mail-selection", selectedIds.size > 0);
     if (!bar) return;
     if (!selectedIds.size) { bar.classList.remove("open"); } else { bar.classList.add("open"); }
     const cnt = $("bulkCount"); if (cnt) cnt.textContent = `${selectedIds.size} selected`;
@@ -738,27 +888,40 @@
     const isSent = e.direction === "out";
     $("rdSubject").textContent = e.subject || "(no subject)";
 
-    // Avatar initials
     const senderRaw = isSent ? (e.to_addr||"") : (e.from_addr||"");
-    const initials  = senderRaw.split(/[\s@]/)[0].slice(0,2).toUpperCase() || "?";
-    const rdAvatar  = $("rdAvatar");
-    if (rdAvatar) rdAvatar.textContent = initials;
+    const rdAvatar = $("rdAvatar");
+    if (rdAvatar) {
+      rdAvatar.innerHTML = avatarMarkup(senderRaw);
+      hydrateAvatarImages(rdAvatar.parentElement || rdAvatar);
+    }
+    const rdFromEl = $("rdFrom");
+    if (rdFromEl) rdFromEl.textContent = senderDisplayName(senderRaw);
+    loadSenderAvatars([e]).then(changed => {
+      if (changed && selectedId === id) {
+        if (rdAvatar) {
+          rdAvatar.innerHTML = avatarMarkup(senderRaw);
+          hydrateAvatarImages(rdAvatar.parentElement || rdAvatar);
+        }
+        if (rdFromEl) rdFromEl.textContent = senderDisplayName(senderRaw);
+        renderList();
+      }
+    });
 
-    const rdFromEl = $("rdFrom"); if (rdFromEl) rdFromEl.textContent = isSent ? (e.to_addr||"") : (e.from_addr||"");
     const rdAddrEl = $("rdAddr"); if (rdAddrEl) rdAddrEl.textContent = isSent ? "Sent" : "→ "+(e.to_addr||"");
     const rdTimeEl = $("rdTime"); if (rdTimeEl) rdTimeEl.textContent = e.status === "scheduled" ? "Scheduled for "+fmtDate(e.scheduled_at) : fmtDate(e.received_at);
 
     // Badges
     const { score, flags, level } = scoreEmail(e, true);
     const badges = [];
-    if (e.e2ee && !e._decryptFailed) badges.push(`<span class="mrh-badge e2ee">🔐 E2EE</span>`);
-    if (e._decryptFailed)            badges.push(`<span class="mrh-badge burn">⚠️ Decrypt failed</span>`);
-    if (level === "danger") badges.push(`<span class="mrh-badge burn">🚨 ${flags.map(f=>f.text).join(" · ")}</span>`);
-    else if (level === "warn") badges.push(`<span class="mrh-badge">⚠️ ${flags.map(f=>f.text).join(" · ")}</span>`);
-    if (e.status === "scheduled") badges.push(`<span class="mrh-badge scheduled">⏰ Scheduled — ${esc(fmtDate(e.scheduled_at))}</span>`);
-    if (e.expires_at)             badges.push(`<span class="mrh-badge">⏳ Expires ${esc(fmtDate(e.expires_at))}</span>`);
-    if (e.self_destruct)          badges.push(`<span class="mrh-badge burn">🔥 Self-destructs after reading</span>`);
+    if (e.e2ee && !e._decryptFailed) badges.push(`<span class="mrh-badge e2ee"><span data-octicon="lock"></span> E2EE</span>`);
+    if (e._decryptFailed)            badges.push(`<span class="mrh-badge burn"><span data-octicon="alert"></span> Decrypt failed</span>`);
+    if (level === "danger") badges.push(`<span class="mrh-badge burn"><span data-octicon="alert"></span> ${flags.map(f=>f.text).join(" · ")}</span>`);
+    else if (level === "warn") badges.push(`<span class="mrh-badge"><span data-octicon="alert"></span> ${flags.map(f=>f.text).join(" · ")}</span>`);
+    if (e.status === "scheduled") badges.push(`<span class="mrh-badge scheduled"><span data-octicon="hourglass"></span> Scheduled · ${esc(fmtDate(e.scheduled_at))}</span>`);
+    if (e.expires_at)             badges.push(`<span class="mrh-badge"><span data-octicon="hourglass"></span> Expires ${esc(fmtDate(e.expires_at))}</span>`);
+    if (e.self_destruct)          badges.push(`<span class="mrh-badge burn"><span data-octicon="alert"></span> Self-destructs after reading</span>`);
     $("rdBadges").innerHTML = badges.join("");
+    if (window.Octicons) Octicons.hydrate($("rdBadges"));
 
     // Body — HTML renders inside a sandboxed iframe (real email HTML is
     // often a full <html><head><body> document; injecting that into a
@@ -768,8 +931,9 @@
     if (willBurn) {
       const banner = document.createElement("div");
       banner.className = "burn-banner";
-      banner.textContent = "🔥 This message will self-destruct now that you've opened it.";
+      banner.innerHTML = '<span data-octicon="alert"></span> This message will self-destruct now that you have opened it.';
       body.appendChild(banner);
+      if (window.Octicons) Octicons.hydrate(banner);
     }
     if (e.body_html) {
       // Show "Load images" bar above the iframe
@@ -794,8 +958,8 @@
       const attWrap = document.createElement("div");
       attWrap.className = "att-list";
       const risky = atts.filter(a => DANGEROUS_EXT.test(a.filename || ""));
-      attWrap.innerHTML = `<div class="att-list-title">📎 ${atts.length} attachment${atts.length>1?"s":""}</div>
-        ${risky.length ? `<div class="att-warning">⚠️ ${risky.length} attachment${risky.length>1?"s are":" is"} an executable file type — only open if you trust the sender.</div>` : ""}
+      attWrap.innerHTML = `<div class="att-list-title"><span data-octicon="attach"></span> ${atts.length} attachment${atts.length>1?"s":""}</div>
+        ${risky.length ? `<div class="att-warning"><span data-octicon="alert"></span> ${risky.length} attachment${risky.length>1?"s are":" is"} an executable file type. Only open it when you trust the sender.</div>` : ""}
         ${atts.map(a => `
           <div class="att-chip${DANGEROUS_EXT.test(a.filename||"")?" att-risky":""}">
             <span class="att-icon">${attIcon(a.content_type)}</span>
@@ -804,6 +968,7 @@
             ${a.download_url ? `<a class="att-dl" href="${esc(a.download_url)}" target="_blank" rel="noopener" download="${esc(a.filename)}">⬇</a>` : `<span class="att-dl" style="opacity:.4" title="Not available for download">⬇</span>`}
           </div>`).join("")}`;
       body.appendChild(attWrap);
+      if (window.Octicons) Octicons.hydrate(attWrap);
     }
 
     $("noMailSelected").style.display  = "none";
@@ -935,6 +1100,8 @@
     if (btn) {
       btn.classList.toggle("starred", e.starred);
       btn.title = e.starred ? "Unstar" : "Star";
+      btn.setAttribute("aria-label", e.starred ? "Unstar message" : "Star message");
+      btn.setAttribute("aria-pressed", String(e.starred));
       btn.querySelector("[data-octicon]").dataset.octicon = e.starred ? "star-fill" : "star";
       if (window.Octicons) Octicons.hydrate(btn);
     }
@@ -1018,11 +1185,23 @@
       .on("postgres_changes", { event:"INSERT", schema:"public", table:"inbox", filter:`owner_email=eq.${mailAddress}` },
         payload => {
           if (allEmails.some(e => e.id === payload.new.id)) return;
-          allEmails.unshift(payload.new);
-          mailOffset += 1;
-          mailVisiblePage = 0;
-          updateBadge(); applyFilter();
-          window.MailWorkspace?.onNewMail(payload.new);
+          const incoming = payload.new;
+          void (async () => {
+            await decryptEmail(incoming);
+            await applyMailRulesToBatch([incoming]);
+            allEmails.unshift(incoming);
+            mailOffset += 1;
+            mailVisiblePage = 0;
+            updateBadge();
+            applyFilter();
+            loadSenderAvatars([incoming]).then(changed => {
+              if (changed) {
+                renderList();
+                hydrateAvatarImages($("mailListScroll"));
+              }
+            });
+            window.MailWorkspace?.onNewMail(incoming);
+          })().catch(error => console.error("360 Mail could not process a new message:", error));
         })
       .on("postgres_changes", { event:"UPDATE", schema:"public", table:"inbox", filter:`owner_email=eq.${mailAddress}` },
         payload => {
@@ -1161,8 +1340,9 @@
         <span class="att-icon">${attIcon(a.content_type)}</span>
         <span class="c-att-name">${esc(a.filename)}</span>
         <span class="att-size">${fmtSize(a.size)}</span>
-        <button class="c-att-remove" data-idx="${i}">✕</button>
+        <button class="c-att-remove" data-idx="${i}" aria-label="Remove attachment">✕</button>
       </div>`).join("");
+    if (window.Octicons) Octicons.hydrate(wrap);
     wrap.querySelectorAll(".c-att-remove").forEach(btn =>
       btn.addEventListener("click", () => {
         pendingAttachments.splice(parseInt(btn.dataset.idx), 1);
@@ -1301,6 +1481,286 @@
       status.textContent = err.message; status.className = "compose-status err";
       btn.innerHTML = `<span data-octicon="paper-airplane"></span> Send`; btn.disabled = false;
     }
+  }
+
+  // ── Mailbox rules ──────────────────────────────────────────
+  async function loadMailRules() {
+    mailRules = [];
+    renderMailRules();
+    if (!mailAddress) return;
+    const status = $("mailRuleListStatus");
+    if (status) status.textContent = "";
+    const { data, error } = await sb.from("mail_rules")
+      .select("id,name,conditions,actions,enabled,created_at,updated_at")
+      .eq("owner_email", mailAddress)
+      .order("created_at", { ascending: true });
+    if (error) {
+      const status = $("mailRuleListStatus");
+      if (status) status.textContent = "Mailbox rules could not be loaded.";
+      console.warn("360 Mail rules could not be loaded:", error.message);
+      return;
+    }
+    mailRules = data || [];
+    renderMailRules();
+  }
+
+  function ruleConditionSummary(conditions) {
+    const summary = [];
+    if (conditions.from) summary.push("From contains " + conditions.from);
+    if (conditions.to) summary.push("To contains " + conditions.to);
+    if (conditions.subject) summary.push("Subject contains " + conditions.subject);
+    if (conditions.contains) summary.push("Message contains " + conditions.contains);
+    if (conditions.has_attachment) summary.push("Has an attachment");
+    return summary.join(" · ") || "No conditions";
+  }
+
+  function ruleActionSummary(actions) {
+    const summary = [];
+    if (actions.mark_read) summary.push("Mark read");
+    if (actions.star) summary.push("Star");
+    if (actions.archive) summary.push("Archive on this browser");
+    if (actions.spam) summary.push("Move to Spam on this browser");
+    if (actions.trash) summary.push("Move to Trash on this browser");
+    return summary.join(" · ") || "No actions";
+  }
+
+  function renderMailRules() {
+    const list = $("msMailRuleList");
+    if (!list) return;
+    if (!mailRules.length) {
+      list.innerHTML = '<div class="mail-rules-empty">No rules yet. Create one to organize incoming mail automatically.</div>';
+    } else {
+      list.innerHTML = mailRules.map(rule =>
+        '<div class="mail-rule-entry" data-rule-id="' + esc(rule.id) + '">' +
+          '<div class="mail-rule-entry-main"><strong>' + esc(rule.name) + '</strong>' +
+          '<span>' + esc(ruleConditionSummary(rule.conditions || {})) + '</span>' +
+          '<small>' + esc(ruleActionSummary(rule.actions || {})) + '</small></div>' +
+          '<div class="mail-rule-entry-actions">' +
+          '<button type="button" class="msettings-btn mail-rule-toggle" data-rule-toggle="' + esc(rule.id) + '" aria-pressed="' + (rule.enabled ? "true" : "false") + '">' + (rule.enabled ? "Enabled" : "Paused") + '</button>' +
+          '<button type="button" class="msettings-btn" data-rule-edit="' + esc(rule.id) + '">Edit</button></div></div>'
+      ).join("");
+    }
+    const status = $("mailRuleListStatus");
+    if (status && !status.textContent) status.textContent = "";
+  }
+
+  function setupMailRuleControls() {
+    const add = $("msAddMailRule");
+    if (add && !add.dataset.mailRuleBound) {
+      add.dataset.mailRuleBound = "true";
+      add.addEventListener("click", () => openMailRuleEditor());
+    }
+    const list = $("msMailRuleList");
+    if (list && !list.dataset.mailRulesBound) {
+      list.dataset.mailRulesBound = "true";
+      list.addEventListener("click", async event => {
+        const edit = event.target.closest("[data-rule-edit]");
+        const toggle = event.target.closest("[data-rule-toggle]");
+        if (edit) {
+          const rule = mailRules.find(item => item.id === edit.dataset.ruleEdit);
+          if (rule) openMailRuleEditor(rule);
+        } else if (toggle) {
+          const rule = mailRules.find(item => item.id === toggle.dataset.ruleToggle);
+          if (rule) await toggleMailRule(rule);
+        }
+      });
+    }
+    const cancel = $("mailRuleCancel");
+    if (cancel && !cancel.dataset.mailRuleBound) {
+      cancel.dataset.mailRuleBound = "true";
+      cancel.addEventListener("click", closeMailRuleEditor);
+    }
+    const modal = $("mailRuleModal");
+    if (modal && !modal.dataset.mailRuleBound) {
+      modal.dataset.mailRuleBound = "true";
+      modal.addEventListener("click", event => {
+        if (event.target === modal) closeMailRuleEditor();
+      });
+    }
+    const save = $("mailRuleSave");
+    if (save && !save.dataset.mailRuleBound) {
+      save.dataset.mailRuleBound = "true";
+      save.addEventListener("click", saveMailRule);
+    }
+    const remove = $("mailRuleDelete");
+    if (remove && !remove.dataset.mailRuleBound) {
+      remove.dataset.mailRuleBound = "true";
+      remove.addEventListener("click", deleteMailRule);
+    }
+  }
+
+  function openMailRuleEditor(rule = null) {
+    currentMailRuleId = rule?.id || null;
+    const conditions = rule?.conditions || {};
+    const actions = rule?.actions || {};
+    $("mailRuleName").value = rule?.name || "";
+    $("mailRuleFrom").value = conditions.from || "";
+    $("mailRuleTo").value = conditions.to || "";
+    $("mailRuleSubject").value = conditions.subject || "";
+    $("mailRuleContains").value = conditions.contains || "";
+    $("mailRuleHasAttachment").checked = !!conditions.has_attachment;
+    $("mailRuleMarkRead").checked = !!actions.mark_read;
+    $("mailRuleStar").checked = !!actions.star;
+    $("mailRuleDisposition").value = actions.trash ? "trash" : actions.spam ? "spam" : actions.archive ? "archive" : "none";
+    $("mailRuleEnabled").checked = rule ? rule.enabled !== false : true;
+    $("mailRuleDelete").hidden = !rule;
+    $("mailRuleStatus").textContent = "";
+    $("mailRuleModalTitle").textContent = rule ? "Edit mailbox rule" : "New mailbox rule";
+    $("mailRuleModal").classList.add("open");
+    setTimeout(() => $("mailRuleName").focus(), 50);
+  }
+
+  function closeMailRuleEditor() {
+    $("mailRuleModal")?.classList.remove("open");
+    currentMailRuleId = null;
+  }
+
+  function readMailRuleForm() {
+    const name = $("mailRuleName").value.trim();
+    const conditions = {};
+    ["from", "to", "subject", "contains"].forEach(key => {
+      const value = $("mailRule" + key[0].toUpperCase() + key.slice(1)).value.trim();
+      if (value) conditions[key] = value;
+    });
+    if ($("mailRuleHasAttachment").checked) conditions.has_attachment = true;
+    const disposition = $("mailRuleDisposition").value;
+    const actions = {
+      mark_read: $("mailRuleMarkRead").checked,
+      star: $("mailRuleStar").checked,
+      archive: disposition === "archive",
+      spam: disposition === "spam",
+      trash: disposition === "trash"
+    };
+    return { name, conditions, actions, enabled: $("mailRuleEnabled").checked };
+  }
+
+  async function saveMailRule() {
+    const status = $("mailRuleStatus");
+    const button = $("mailRuleSave");
+    const value = readMailRuleForm();
+    if (!value.name || value.name.length > 80) {
+      status.textContent = "Enter a rule name of 1 to 80 characters.";
+      $("mailRuleName").focus();
+      return;
+    }
+    if (!Object.keys(value.conditions).length) {
+      status.textContent = "Add at least one matching condition.";
+      return;
+    }
+    if (!value.actions.mark_read && !value.actions.star && !value.actions.archive && !value.actions.spam && !value.actions.trash) {
+      status.textContent = "Choose at least one action.";
+      return;
+    }
+    button.disabled = true;
+    status.textContent = "Saving…";
+    try {
+      const payload = { name: value.name, conditions: value.conditions, actions: value.actions, enabled: value.enabled, updated_at: new Date().toISOString() };
+      const result = currentMailRuleId
+        ? await sb.from("mail_rules").update(payload).eq("id", currentMailRuleId).eq("owner_email", mailAddress).select().maybeSingle()
+        : await sb.from("mail_rules").insert({ ...payload, owner_email: mailAddress }).select().maybeSingle();
+      if (result.error || !result.data) throw result.error || new Error("The rule could not be saved.");
+      await loadMailRules();
+      closeMailRuleEditor();
+    } catch (error) {
+      status.textContent = error?.message || "The rule could not be saved.";
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function deleteMailRule() {
+    if (!currentMailRuleId) return;
+    const button = $("mailRuleDelete");
+    const status = $("mailRuleStatus");
+    button.disabled = true;
+    status.textContent = "Deleting…";
+    try {
+      const { error } = await sb.from("mail_rules").delete().eq("id", currentMailRuleId).eq("owner_email", mailAddress);
+      if (error) throw error;
+      await loadMailRules();
+      closeMailRuleEditor();
+    } catch (error) {
+      status.textContent = error?.message || "The rule could not be deleted.";
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function toggleMailRule(rule) {
+    const enabled = !rule.enabled;
+    const updated_at = new Date().toISOString();
+    const { error } = await sb.from("mail_rules").update({ enabled, updated_at })
+      .eq("id", rule.id).eq("owner_email", mailAddress);
+    if (error) {
+      if ($("mailRuleListStatus")) $("mailRuleListStatus").textContent = error.message;
+      return;
+    }
+    rule.enabled = enabled;
+    rule.updated_at = updated_at;
+    renderMailRules();
+  }
+
+  function matchesMailRule(email, rule) {
+    if (!email || email.direction !== "in") return false;
+    const conditions = rule.conditions || {};
+    const includes = (source, needle) => !needle || String(source || "").toLowerCase().includes(String(needle).trim().toLowerCase());
+    if (!includes(email.from_addr, conditions.from)) return false;
+    if (!includes(email.to_addr, conditions.to)) return false;
+    if (!includes(email.subject, conditions.subject)) return false;
+    if (!includes((email.subject || "") + " " + (email.body_text || ""), conditions.contains)) return false;
+    if (conditions.has_attachment && !(email.attachments || []).length) return false;
+    const ruleTime = Date.parse(rule.updated_at || rule.created_at || "");
+    const mailTime = Date.parse(email.received_at || "");
+    if (Number.isFinite(ruleTime) && Number.isFinite(mailTime) && mailTime < ruleTime) return false;
+    return true;
+  }
+
+  function queueMailRuleDispositions(entries) {
+    if (!entries.length) return;
+    if (mailWorkspaceReady && window.MailWorkspace?.applyRuleActions) {
+      window.MailWorkspace.applyRuleActions(entries);
+    } else {
+      queuedMailRuleActions.push(...entries);
+    }
+  }
+
+  function flushQueuedMailRuleActions() {
+    if (!queuedMailRuleActions.length || !window.MailWorkspace?.applyRuleActions) return;
+    const latest = new Map();
+    queuedMailRuleActions.forEach(entry => latest.set(entry.id, entry.action));
+    queuedMailRuleActions = [];
+    window.MailWorkspace.applyRuleActions([...latest].map(([id, action]) => ({ id, action })));
+  }
+
+  async function applyMailRulesToBatch(messages) {
+    if (!mailRules.length || !messages?.length) return;
+    const toRead = new Set();
+    const toStar = new Set();
+    const dispositions = new Map();
+    messages.forEach(email => {
+      mailRules.forEach(rule => {
+        if (rule.enabled === false || !matchesMailRule(email, rule)) return;
+        const actions = rule.actions || {};
+        if (actions.mark_read && !email.read) toRead.add(email.id);
+        if (actions.star && !email.starred) toStar.add(email.id);
+        if (actions.archive) dispositions.set(email.id, "archive");
+        else if (actions.spam) dispositions.set(email.id, "spam");
+        else if (actions.trash) dispositions.set(email.id, "trash");
+      });
+    });
+    if (toRead.size) {
+      const ids = [...toRead];
+      const { error } = await sb.from("inbox").update({ read: true }).in("id", ids).eq("owner_email", mailAddress);
+      if (!error) messages.forEach(email => { if (toRead.has(email.id)) email.read = true; });
+      else console.warn("360 Mail rule could not mark messages as read:", error.message);
+    }
+    if (toStar.size) {
+      const ids = [...toStar];
+      const { error } = await sb.from("inbox").update({ starred: true }).in("id", ids).eq("owner_email", mailAddress);
+      if (!error) messages.forEach(email => { if (toStar.has(email.id)) email.starred = true; });
+      else console.warn("360 Mail rule could not star messages:", error.message);
+    }
+    queueMailRuleDispositions([...dispositions].map(([id, action]) => ({ id, action })));
   }
 
   // ── Categories ─────────────────────────────────────────────
@@ -1565,13 +2025,13 @@
   function fmtDate(ts){ return new Date(ts).toLocaleString(undefined,{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}); }
   function fmtSize(b){ if(!b)return ""; if(b<1024)return b+"B"; if(b<1048576)return (b/1024).toFixed(1)+"KB"; return (b/1048576).toFixed(1)+"MB"; }
   function attIcon(ct){
-    if(!ct)return "📎";
-    if(ct.startsWith("image/"))  return "🖼";
-    if(ct.includes("pdf"))       return "📄";
-    if(ct.includes("word")||ct.includes("document")) return "📝";
-    if(ct.includes("sheet")||ct.includes("excel"))   return "📊";
-    if(ct.includes("zip")||ct.includes("compressed")) return "🗜";
-    return "📎";
+    if(!ct)return '<span data-octicon="attach"></span>';
+    if(ct.startsWith("image/")) return '<span class="att-type-image" data-octicon="file"></span>';
+    if(ct.includes("pdf")) return '<span class="att-type-pdf" data-octicon="file"></span>';
+    if(ct.includes("word")||ct.includes("document")) return '<span class="att-type-document" data-octicon="file"></span>';
+    if(ct.includes("sheet")||ct.includes("excel")) return '<span class="att-type-sheet" data-octicon="graph"></span>';
+    if(ct.includes("zip")||ct.includes("compressed")) return '<span class="att-type-archive" data-octicon="file"></span>';
+    return '<span data-octicon="attach"></span>';
   }
   function fileToBase64(file){
     return new Promise((res,rej)=>{
@@ -1748,6 +2208,12 @@
       selectedId = null;
       selectedIds.clear();
       hideReadPane();
+      renderList();
+      window.dispatchEvent(new CustomEvent("mail360:selection"));
+    },
+    clearBulkSelection() {
+      selectedIds.clear();
+      _lastSelIdx = -1;
       renderList();
       window.dispatchEvent(new CustomEvent("mail360:selection"));
     },

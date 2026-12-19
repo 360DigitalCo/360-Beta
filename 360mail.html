@@ -17,6 +17,8 @@
 <link href="/assets/css/responsive.css" rel="stylesheet"/>
 <link href="/assets/css/mail.css?v=9" rel="stylesheet"/>
 <link href="/assets/css/mail-redesign.css?v=2" rel="stylesheet"/>
+<link href="/assets/css/mail-workspace.css?v=5" rel="stylesheet"/>
+<link href="/assets/css/mail-enhancements.css?v=1" rel="stylesheet"/>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
 <meta name="description" content="360 Mail with recipient-key encryption for supported 360 addresses, custom domains, scheduled delivery, and no ads."/>
@@ -122,12 +124,12 @@
 </div>
 
 <!-- ── APP ───────────────────────────────────────────────── -->
-<div class="mail-root" id="mailApp" style="display:none;">
+<div class="mail-root" id="mailApp" data-mail-layout="legacy" style="display:none;">
 
   <!-- Sidebar -->
   <div class="mail-left" id="mailLeft">
-    <button class="mail-compose-btn" id="composeBtn">
-      <span data-octicon="pencil"></span><span>Compose</span>
+    <button class="mail-compose-btn" id="composeBtn" type="button">
+      <svg data-useanimations="edit-2" data-useanimations-interaction="hover-replay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg><span>Compose</span>
     </button>
 
     <div class="folder-label">Mailbox</div>
@@ -152,6 +154,26 @@
       <span class="fi-name">Scheduled</span>
       <button class="folder-reload-btn" title="Reload"><span data-octicon="hourglass"></span></button>
       <span class="folder-badge" id="scheduledBadge" style="display:none;"></span>
+    </div>
+    <div class="folder-item" data-builtin="1" data-folder="archive">
+      <span class="fi-icon"><span data-octicon="archive"></span></span>
+      <span class="fi-name">Archive</span>
+    </div>
+    <div class="folder-item" data-builtin="1" data-folder="spam">
+      <span class="fi-icon"><span data-octicon="alert"></span></span>
+      <span class="fi-name">Spam</span>
+    </div>
+    <div class="folder-item" data-builtin="1" data-folder="trash">
+      <span class="fi-icon"><span data-octicon="trash"></span></span>
+      <span class="fi-name">Trash</span>
+    </div>
+    <div class="folder-item" data-builtin="1" data-folder="snoozed">
+      <span class="fi-icon"><span data-octicon="clock"></span></span>
+      <span class="fi-name">Snoozed</span>
+    </div>
+    <div class="folder-item" data-builtin="1" data-folder="drafts">
+      <span class="fi-icon"><span data-octicon="file"></span></span>
+      <span class="fi-name">Drafts</span>
     </div>
 
     <div class="folder-label" id="customFolderLabel" style="display:none;">
@@ -196,8 +218,11 @@
     <div class="ml-toolbar">
       <label class="ml-check-all-wrap" title="Select all">
         <input type="checkbox" id="checkAllBox" class="ml-check-all" aria-label="Select all messages"/>
+        <span aria-hidden="true"></span>
       </label>
-      <button class="ml-toolbar-btn" id="listReloadBtn" title="Reload" aria-label="Reload"><span data-octicon="hourglass"></span></button>
+      <button class="ml-toolbar-btn" id="listReloadBtn" type="button" title="Reload" aria-label="Reload">
+        <svg data-useanimations="refresh" data-useanimations-interaction="click-replay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 0 0-13.7-5.7L4 8.5M4 17v-5h5"/><path d="M4 12a8 8 0 0 0 13.7 5.7L20 15.5"/></svg>
+      </button>
       <div class="ml-search-wrap">
         <span class="ml-search-icon"><span data-octicon="search"></span></span>
         <input id="mailSearch" placeholder="Search mail" type="search" autocomplete="off" aria-label="Search mail" title="Search operators: from:, to:, subject:, is:unread, is:read, is:starred, is:scheduled, is:encrypted, has:attachment"/>
@@ -214,9 +239,13 @@
     <!-- Bulk action bar -->
     <div class="mail-bulk-bar" id="bulkBar">
       <span id="bulkCount">0 selected</span>
-      <button id="bulkSelectAllBtn">All</button>
-      <button id="bulkClearBtn">Clear</button>
-      <button class="mail-bulk-delete" id="bulkDeleteBtn">Delete</button>
+      <button id="bulkSelectAllBtn" type="button">All</button>
+      <button id="bulkClearBtn" type="button">Clear</button>
+      <button id="bulkArchiveBtn" type="button">Archive</button>
+      <button id="bulkSpamBtn" type="button">Spam</button>
+      <button id="bulkSnoozeBtn" type="button">Snooze</button>
+      <button id="bulkUnreadBtn" type="button">Mark unread</button>
+      <button class="mail-bulk-delete" id="bulkDeleteBtn" type="button">Move to Trash</button>
     </div>
     <div class="mail-list-scroll" id="mailListScroll">
       <div id="mailSkeletons">
@@ -253,7 +282,7 @@
       </div>
       <!-- Sender row with avatar -->
       <div class="mrd-sender-row">
-        <div class="mrd-avatar" id="rdAvatar">?</div>
+        <div class="mrd-avatar" id="rdAvatar" aria-label="Sender profile photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></div>
         <div class="mrd-sender-info">
           <div class="mrd-sender-name" id="rdFrom"></div>
           <div class="mrd-sender-addr" id="rdAddr"></div>
@@ -266,6 +295,41 @@
     <div id="mailSettings" style="display:none;flex-direction:column;flex:1;overflow-y:auto;">
       <div class="msettings-wrap">
         <div class="msettings-title">Mail Settings</div>
+
+
+        <div class="msettings-section">Display &amp; Layout</div>
+        <div class="msettings-row mail-layout-setting">
+          <div class="msettings-info">
+            <div class="msettings-label">Reading layout</div>
+            <div class="msettings-sub">Choose where a message opens. Focus and full reader hide the list while you read.</div>
+          </div>
+          <select class="msettings-select" id="msReadingLayout" aria-label="Reading layout">
+            <option value="split">Side panel</option><option value="bottom">Below list</option>
+            <option value="focus">Focus reader</option><option value="full">Full reader</option>
+          </select>
+        </div>
+        <div class="msettings-row mail-layout-setting">
+          <div class="msettings-info"><div class="msettings-label">Message list density</div><div class="msettings-sub">Adjust the amount of space each message uses.</div></div>
+          <select class="msettings-select" id="msMailDensity" aria-label="Message list density">
+            <option value="compact">Compact</option><option value="comfortable">Comfortable</option><option value="spacious">Spacious</option>
+          </select>
+        </div>
+        <div class="msettings-row mail-layout-setting">
+          <div class="msettings-info"><div class="msettings-label">Inbox view</div><div class="msettings-sub">Choose the compact inbox layout or the standard 360 Mail reader split.</div></div>
+          <select class="msettings-select" id="msInboxView" aria-label="Inbox view">
+            <option value="classic">360 Mail</option><option value="gmail">Compact inbox</option>
+          </select>
+        </div>
+        <div class="msettings-section">Mailbox rules</div>
+        <div class="msettings-row">
+          <div class="msettings-info">
+            <div class="msettings-label">Automatic organization</div>
+            <div class="msettings-sub">Match new incoming messages by sender, recipient, subject or content, then mark, star or move them. Archive, Spam and Trash are stored on this browser.</div>
+          </div>
+          <button class="msettings-btn" id="msAddMailRule" type="button">Create rule</button>
+        </div>
+        <div id="msMailRuleList" class="mail-rule-list"></div>
+        <div id="mailRuleListStatus" class="mail-rule-status" role="status" aria-live="polite"></div>
 
         <div class="msettings-section">Security & Encryption</div>
         <div class="msettings-row">
@@ -478,7 +542,65 @@
   </div>
 </div>
 
-<!-- ── CUSTOM DOMAIN MODAL ─────────────────────────────────── -->
+
+<!-- Mailbox rule editor -->
+<div class="modal-overlay" id="mailRuleModal">
+  <div class="modal-box mail-rule-modal-box" role="dialog" aria-modal="true" aria-labelledby="mailRuleModalTitle">
+    <div class="modal-title" id="mailRuleModalTitle">New mailbox rule</div>
+    <div class="modal-sub">Rules apply to new incoming messages while Mail is open. Archive, Spam and Trash actions are kept on this browser.</div>
+    <div class="mail-rule-form-grid">
+      <label for="mailRuleName">Rule name</label><input id="mailRuleName" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Project updates"/>
+      <label for="mailRuleFrom">From contains</label><input id="mailRuleFrom" type="text" autocomplete="off" placeholder="updates@example.com"/>
+      <label for="mailRuleTo">To contains</label><input id="mailRuleTo" type="text" autocomplete="off" placeholder="team@example.com"/>
+      <label for="mailRuleSubject">Subject contains</label><input id="mailRuleSubject" type="text" autocomplete="off" placeholder="Weekly report"/>
+      <label for="mailRuleContains">Message contains</label><input id="mailRuleContains" type="text" autocomplete="off" placeholder="A phrase in the message"/>
+      <div class="mail-rule-checks">
+        <label class="mail-rule-check"><input id="mailRuleHasAttachment" type="checkbox"/><span>Has an attachment</span></label>
+        <label class="mail-rule-check"><input id="mailRuleMarkRead" type="checkbox"/><span>Mark as read</span></label>
+        <label class="mail-rule-check"><input id="mailRuleStar" type="checkbox"/><span>Star message</span></label>
+      </div>
+      <label for="mailRuleDisposition">Then</label>
+      <select id="mailRuleDisposition"><option value="none">Keep in Inbox</option><option value="archive">Archive on this browser</option><option value="spam">Move to Spam on this browser</option><option value="trash">Move to Trash on this browser</option></select>
+      <label class="mail-rule-check mail-rule-enabled"><input id="mailRuleEnabled" type="checkbox" checked/><span>Enable this rule</span></label>
+    </div>
+    <div class="mail-rule-form-status" id="mailRuleStatus" role="status" aria-live="polite"></div>
+    <div class="modal-actions">
+      <button class="modal-cancel" id="mailRuleCancel" type="button">Cancel</button>
+      <button class="modal-confirm danger" id="mailRuleDelete" type="button" hidden>Delete</button>
+      <button class="modal-confirm" id="mailRuleSave" type="button">Save rule</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="mail-snooze-menu" id="mailSnoozeMenu" role="dialog" aria-modal="true" aria-labelledby="mailSnoozeTitle">
+  <div class="mail-dialog">
+    <h3 id="mailSnoozeTitle">Snooze message</h3>
+    <p>Hide this message from the inbox until the time you choose. This setting is stored on this browser.</p>
+    <select id="mailSnoozePreset" aria-label="Snooze duration">
+      <option value="later">Later today</option>
+      <option value="tomorrow">Tomorrow morning</option>
+      <option value="weekend">This weekend</option>
+      <option value="nextweek">Next week</option>
+      <option value="custom">Choose a date and time</option>
+    </select>
+    <input id="mailSnoozeCustom" type="datetime-local" style="display:none;" aria-label="Custom snooze date and time"/>
+    <div class="mail-dialog-actions">
+      <button type="button" id="mailSnoozeCancel">Cancel</button>
+      <button type="button" class="primary" id="mailSnoozeSave">Snooze</button>
+    </div>
+  </div>
+</div>
+<div class="mail-keyboard-help" id="mailKeyboardHelp" role="dialog" aria-modal="true" aria-labelledby="mailKeyboardTitle">
+  <div class="mail-dialog">
+    <h3 id="mailKeyboardTitle">Keyboard shortcuts</h3>
+    <p><strong>C</strong> Compose · <strong>/</strong> Search · <strong>J / K</strong> Next / previous · <strong>E</strong> Archive · <strong>#</strong> Trash · <strong>S</strong> Star · <strong>U</strong> Unread · <strong>Esc</strong> Close</p>
+    <div class="mail-dialog-actions"><button type="button" id="mailKeyboardClose" class="primary">Close</button></div>
+  </div>
+</div>
+<div class="mail-workspace-toast" id="mailWorkspaceToast" role="status" aria-live="polite"><span id="mailWorkspaceToastText"></span><button type="button" id="mailWorkspaceUndo" hidden>Undo</button></div>
+
+<!-- ── CUSTOM DOMAIN MODAL ─────────────────────────────────── --><!-- ── CUSTOM DOMAIN MODAL ─────────────────────────────────── --><!-- ── CUSTOM DOMAIN MODAL ─────────────────────────────────── -->
 <div class="modal-overlay" id="domainModal">
   <div class="modal-box">
     <div class="modal-title">Add Custom Domain</div>
@@ -507,6 +629,7 @@
 <script src="/assets/js/gallium.js"></script>
 <script src="/assets/js/cookie.js"></script>
 <script src="/assets/js/cursor.js"></script>
-<script src="/assets/js/mail.js?v=20261219-4"></script>
+<script src="/assets/js/mail.js?v=20261219-11"></script>
+<script src="/assets/js/mail-workspace.js?v=5"></script>
 </body>
 </html>

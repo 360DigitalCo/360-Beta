@@ -18,9 +18,12 @@
     let listenersBound = false;
     let rowObserver = null;
     let snoozeTimer = null;
+    let lottieScriptPromise = null;
+    const rowActionAnimations = new WeakMap();
+    const rowActionAnimationIds = { archive: 'archive', trash: 'trash', 'delete-forever': 'trash', 'read-toggle': 'mail', restore: 'mail' };
     let contactDebounce = 0;
     let displayPrefsKey = '';
-    let displayPrefs = { readerLayout: 'split', density: 'comfortable' };
+    let displayPrefs = { readerLayout: 'split', density: 'comfortable', inboxView: 'classic' };
 
     const labels = {
         inbox: 'Inbox', sent: 'Sent', starred: 'Starred', scheduled: 'Scheduled',
@@ -128,9 +131,11 @@
         try { saved = JSON.parse(localStorage.getItem(displayPrefsKey) || '{}'); } catch {}
         const layouts = ['split', 'bottom', 'focus', 'full'];
         const densities = ['compact', 'comfortable', 'spacious'];
+        const inboxViews = ['classic', 'gmail'];
         displayPrefs = {
             readerLayout: layouts.includes(saved.readerLayout) ? saved.readerLayout : 'split',
-            density: densities.includes(saved.density) ? saved.density : 'comfortable'
+            density: densities.includes(saved.density) ? saved.density : 'comfortable',
+            inboxView: inboxViews.includes(saved.inboxView) ? saved.inboxView : 'classic'
         };
         applyDisplayPrefs();
     }
@@ -155,6 +160,7 @@
 
         app.dataset.readerLayout = displayPrefs.readerLayout;
         app.dataset.density = displayPrefs.density;
+        app.dataset.inboxView = displayPrefs.inboxView;
         app.classList.toggle('reader-open', readerOpen);
 
         ['mailLayoutSelect', 'msReadingLayout'].forEach(id => {
@@ -163,12 +169,15 @@
         });
         const densityControl = $('msMailDensity');
         if (densityControl && densityControl.value !== displayPrefs.density) densityControl.value = displayPrefs.density;
+        const inboxViewControl = $('msInboxView');
+        if (inboxViewControl && inboxViewControl.value !== displayPrefs.inboxView) inboxViewControl.value = displayPrefs.inboxView;
 
         const back = $('rdBack');
         if (back) {
             const shouldShow = displayPrefs.readerLayout === 'focus'
                 || displayPrefs.readerLayout === 'full'
-                || window.innerWidth < 900;
+                || window.innerWidth < 900
+                || (displayPrefs.inboxView === 'gmail' && !!ctx?.selectedId && readerOpen);
             back.style.display = shouldShow ? 'inline-flex' : 'none';
         }
     }
@@ -185,6 +194,14 @@
         const densities = ['compact', 'comfortable', 'spacious'];
         if (!densities.includes(value)) return;
         displayPrefs.density = value;
+        saveDisplayPrefs();
+        applyDisplayPrefs();
+    }
+
+    function setInboxView(value) {
+        const inboxViews = ['classic', 'gmail'];
+        if (!inboxViews.includes(value)) return;
+        displayPrefs.inboxView = value;
         saveDisplayPrefs();
         applyDisplayPrefs();
     }
@@ -368,6 +385,21 @@
         });
         $('mailSnoozeMenu').classList.remove('open');
         pendingSnoozeIds = [];
+    }
+
+    function applyRuleActions(entries) {
+        if (!storeKey || !Array.isArray(entries) || !entries.length) return;
+        entries.forEach(entry => {
+            const id = entry?.id;
+            const action = entry?.action;
+            if (!id || !['archive', 'spam', 'trash'].includes(action)) return;
+            clearStatus([id]);
+            if (action === 'archive') store.archived = unique(store.archived.concat([id]));
+            if (action === 'spam') store.spam = unique(store.spam.concat([id]));
+            if (action === 'trash') store.trash = unique(store.trash.concat([id]));
+        });
+        persist();
+        refresh();
     }
 
     function performAction(action, ids) {
@@ -838,6 +870,79 @@
         });
     }
 
+    function loadRowAnimationPlayer() {
+        if (window.lottie) return Promise.resolve(window.lottie);
+        if (!lottieScriptPromise) {
+            lottieScriptPromise = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/lottie-web@5.13.0/build/player/lottie_light.min.js';
+                script.async = true;
+                script.onload = () => window.lottie ? resolve(window.lottie) : reject(new Error('Animation player did not initialize.'));
+                script.onerror = () => reject(new Error('Animation player could not be loaded.'));
+                document.head.appendChild(script);
+            }).catch(error => {
+                lottieScriptPromise = null;
+                throw error;
+            });
+        }
+        return lottieScriptPromise;
+    }
+
+    async function setRowActionMotion(button, active) {
+        const animationId = button?.dataset.animationId;
+        if (!button || !animationId || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+        button.dataset.animationActive = active ? 'true' : 'false';
+        let instance = rowActionAnimations.get(button);
+        if (instance) {
+            instance.setDirection(active ? 1 : -1);
+            instance.play();
+            return;
+        }
+
+        let container = button.querySelector('.mw-action-animation');
+        if (!container) {
+            container = document.createElement('span');
+            container.className = 'mw-action-animation';
+            container.setAttribute('aria-hidden', 'true');
+            button.appendChild(container);
+        }
+
+        try {
+            const player = await loadRowAnimationPlayer();
+            if (!button.isConnected) return;
+            if (rowActionAnimations.has(button)) {
+                setRowActionMotion(button, button.dataset.animationActive === 'true');
+                return;
+            }
+            const animation = player.loadAnimation({
+                container,
+                renderer: 'svg',
+                loop: false,
+                autoplay: false,
+                path: 'https://useanimations.com/icons/' + animationId + '.json'
+            });
+            rowActionAnimations.set(button, animation);
+            animation.addEventListener('DOMLoaded', () => {
+                const staticIcon = button.querySelector('.mw-action-icon');
+                if (staticIcon) staticIcon.hidden = true;
+                container.dataset.ready = 'true';
+                if (button.dataset.animationActive === 'true') {
+                    animation.setDirection(1);
+                    animation.goToAndPlay(0, true);
+                }
+            });
+            animation.addEventListener('data_failed', () => {
+                rowActionAnimations.delete(button);
+                container.remove();
+                const staticIcon = button.querySelector('.mw-action-icon');
+                if (staticIcon) staticIcon.hidden = false;
+            });
+        } catch (error) {
+            container.remove();
+            console.warn('360 Mail animated icon could not be loaded:', error?.message || error);
+        }
+    }
+
     function enhanceRows() {
         const scroll = $('mailListScroll');
         if (!scroll) return;
@@ -865,9 +970,11 @@
                 button.dataset.id = id;
                 button.title = def[1];
                 button.setAttribute('aria-label', def[1]);
-                button.innerHTML = window.Octicons
+                const animationId = rowActionAnimationIds[def[0]];
+                if (animationId) button.dataset.animationId = animationId;
+                button.innerHTML = '<span class="mw-action-icon">' + (window.Octicons
                     ? window.Octicons.icon(def[2])
-                    : '<span data-octicon="' + def[2] + '"></span>';
+                    : '<span data-octicon="' + def[2] + '"></span>') + '</span>';
                 actions.appendChild(button);
             });
             row.appendChild(actions);
@@ -891,6 +998,24 @@
             }, true);
             scroll.addEventListener('change', event => {
                 if (event.target.matches('.mi-check')) updateReaderActions();
+            });
+            scroll.addEventListener('pointerover', event => {
+                const button = event.target.closest('.mi-action');
+                if (!button || button.contains(event.relatedTarget)) return;
+                setRowActionMotion(button, true);
+            });
+            scroll.addEventListener('pointerout', event => {
+                const button = event.target.closest('.mi-action');
+                if (!button || button.contains(event.relatedTarget)) return;
+                setRowActionMotion(button, false);
+            });
+            scroll.addEventListener('focusin', event => {
+                const button = event.target.closest('.mi-action');
+                if (button) setRowActionMotion(button, true);
+            });
+            scroll.addEventListener('focusout', event => {
+                const button = event.target.closest('.mi-action');
+                if (button && !button.contains(event.relatedTarget)) setRowActionMotion(button, false);
             });
             $('checkAllBox')?.addEventListener('change', updateReaderActions);
         }
@@ -956,17 +1081,20 @@
             const tag = event.target?.tagName?.toLowerCase();
             const typing = ['input', 'textarea', 'select'].includes(tag) || event.target?.isContentEditable;
             const composeOpen = $('composeModal')?.classList.contains('open');
+            const ruleOpen = $('mailRuleModal')?.classList.contains('open');
             const helpOpen = $('mailKeyboardHelp')?.classList.contains('open');
             const snoozeOpen = $('mailSnoozeMenu')?.classList.contains('open');
 
             if (event.key === 'Escape') {
                 if (helpOpen) $('mailKeyboardHelp').classList.remove('open');
                 else if (snoozeOpen) $('mailSnoozeMenu').classList.remove('open');
+                else if (ruleOpen) $('mailRuleCancel')?.click();
                 else if (composeOpen) $('composeClose')?.click();
+                else if ((context()?.selectedIds || []).length) window.Mail360?.clearBulkSelection?.();
                 else if (window.innerWidth <= 640 && $('mailReadPane')?.classList.contains('show')) $('rdBack')?.click();
                 return;
             }
-            if (typing || composeOpen || event.ctrlKey || event.metaKey || event.altKey) return;
+            if (typing || composeOpen || ruleOpen || event.ctrlKey || event.metaKey || event.altKey) return;
 
             const key = event.key.toLowerCase();
             if (key === 'c') {
@@ -1124,6 +1252,11 @@
             density.dataset.mailDensityBound = 'true';
             density.addEventListener('change', () => setMailDensity(density.value));
         }
+        const inboxView = $('msInboxView');
+        if (inboxView && !inboxView.dataset.mailInboxViewBound) {
+            inboxView.dataset.mailInboxViewBound = 'true';
+            inboxView.addEventListener('change', () => setInboxView(inboxView.value));
+        }
         if (!window._mailDisplayResizeBound) {
             window.addEventListener('resize', applyDisplayPrefs);
             window._mailDisplayResizeBound = true;
@@ -1136,9 +1269,11 @@
         renderDrafts,
         getDrafts,
         performAction,
+        applyRuleActions,
         getThreatSettings,
         onNewMail,
         setReaderLayout,
+        setInboxView,
         closeReader,
         notifyError: showToast
     };
