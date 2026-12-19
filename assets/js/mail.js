@@ -216,6 +216,8 @@
     ).filter(Boolean))];
     const todo = addresses.filter(address => !avatarLookupCache.has(address));
     if (!todo.length) return false;
+    const lookupUserId = currentUser?.id;
+    if (!lookupUserId) return false;
     todo.forEach(address => avatarLookupCache.add(address));
     try {
       const columns = "email,mail_address,avatar_url,display_name,profile_public";
@@ -227,6 +229,7 @@
         todo.forEach(address => avatarLookupCache.delete(address));
         throw emailResult.error;
       }
+      if (currentUser?.id !== lookupUserId) return false;
       const profiles = [...(emailResult.data || []), ...(mailResult.data || [])];
       let changed = false;
       profiles.forEach(profile => {
@@ -245,7 +248,7 @@
       });
       return changed;
     } catch (error) {
-      todo.forEach(address => avatarLookupCache.delete(address));
+      if (currentUser?.id === lookupUserId) todo.forEach(address => avatarLookupCache.delete(address));
       console.warn("360 Mail sender avatars could not be loaded:", error?.message || error);
       return false;
     }
@@ -308,6 +311,8 @@
       senderNameByAddress.clear();
       avatarLookupCache.clear();
       currentUser = null; mailAddress = null;
+      currentMailRuleId = null;
+      $("mailRuleModal")?.classList.remove("open");
       $("mailGate").style.display = "flex";
       $("mailApp").style.display  = "none";
       window.dispatchEvent(new CustomEvent("mail360:signed-out"));
