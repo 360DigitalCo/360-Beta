@@ -329,6 +329,11 @@
       currentMailRuleId = null;
       allEmails = [];
       filteredEmails = [];
+      mailOffset = 0;
+      mailHasMore = false;
+      selectedId = null;
+      selectedIds.clear();
+      _selectionAnchorId = null;
       pendingSendRequestId = null;
       currentReplyContext = null;
       _privKey = null;
@@ -1514,12 +1519,14 @@
       await sb.removeChannel(mailRealtimeChannel);
       mailRealtimeChannel = null;
     }
+    const userId = currentUser.id;
+    const mailboxAddress = mailAddress;
     const { data: mailboxHash, error: hashError } = await sb.rpc("get_my_mail_realtime_filter");
+    if (!appBooted || currentUser?.id !== userId || mailAddress !== mailboxAddress) return;
     if (hashError || typeof mailboxHash !== "string" || !mailboxHash) {
       console.error("360 Mail realtime could not resolve the private mailbox filter:", hashError?.message || "Missing hash");
       return;
     }
-    const filter = { event: "*", schema: "public", table: "inbox", filter: "owner_email_hash=eq." + mailboxHash };
     const channel = sb.channel("inbox_rt_" + currentUser.id);
     channel
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "inbox", filter: "owner_email_hash=eq." + mailboxHash }, payload => {
@@ -1571,7 +1578,7 @@
           }
         })().catch(error => console.error("360 Mail could not refresh an updated message:", error));
       })
-      .on("postgres_changes", { event: "DELETE", schema: "public", table: "inbox", filter: "owner_email_hash=eq." + mailboxHash }, payload => {
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "inbox" }, payload => {
         const id = payload.old?.id;
         if (!id) return;
         const wasLoaded = allEmails.some(email => email.id === id);
