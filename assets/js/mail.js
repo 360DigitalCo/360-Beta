@@ -38,6 +38,7 @@
   let mailOffset = 0;
   let mailHasMore = false;
   let mailLoading = false;
+  let mailLoadSequence = 0;
   let mailPageNavigationLoading = false;
   let mailVisiblePage = 0;
   let mailLoadError = "";
@@ -201,7 +202,7 @@
       .trim();
   }
 
-  async function hydrateMailPreviews(messages) {
+  async function hydrateMailPreviews(messages, ownerAddress = mailAddress) {
     const missing = (messages || []).filter(email =>
       email && !String(email.body_text || "").trim() && !email._decryptFailed
     );
@@ -212,7 +213,7 @@
 
     const { data, error } = await sb.from("inbox_readable")
       .select("id,body_html,body_text")
-      .eq("owner_email", mailAddress)
+      .eq("owner_email", ownerAddress)
       .in("id", ids);
     if (error) {
       console.warn("360 Mail could not load older HTML-only previews:", error.message);
@@ -374,6 +375,9 @@
       filteredEmails = [];
       mailOffset = 0;
       mailHasMore = false;
+      mailLoading = false;
+      mailPageNavigationLoading = false;
+      mailLoadSequence++;
       selectedId = null;
       selectedIds.clear();
       _selectionAnchorId = null;
@@ -413,10 +417,10 @@
   }
 
   // ── Load mail ──────────────────────────────────────────────
-  async function fetchMailPage(offset) {
+  async function fetchMailPage(offset, ownerAddress = mailAddress) {
     const { data, error } = await sb.from("inbox_readable")
       .select(MAIL_LIST_COLUMNS)
-      .eq("owner_email", mailAddress)
+      .eq("owner_email", ownerAddress)
       .order("received_at", { ascending: false })
       .order("id", { ascending: false })
       .range(offset, offset + MAIL_PAGE_SIZE - 1);
@@ -426,9 +430,16 @@
   }
 
   async function loadMail(options = {}) {
-    if (!mailAddress || mailLoading) return;
+    if (!mailAddress || mailLoading || !currentUser?.id) return;
 
     const append = options.append === true;
+    const loadSequence = append ? mailLoadSequence : ++mailLoadSequence;
+    const loadOwner = mailAddress;
+    const loadUserId = currentUser.id;
+    const isCurrentLoad = () =>
+      loadSequence === mailLoadSequence
+      && currentUser?.id === loadUserId
+      && mailAddress === loadOwner;
     let offset = append ? mailOffset : 0;
     const initialSkeleton = $("mailSkeletons");
     mailLoading = true;
@@ -447,7 +458,8 @@
     try {
       let batches = 0;
       do {
-        const page = await fetchMailPage(offset);
+        const page = await fetchMailPage(offset, loadOwner);
+        if (!isCurrentLoad()) return;
         if (append || batches > 0) {
           const knownIds = new Set(allEmails.map(email => email.id));
           allEmails.push(...page.filter(email => !knownIds.has(email.id)));
@@ -463,8 +475,11 @@
         // Message bodies are fetched only when opened. Decrypt the lightweight
         // list fields for the current batch only.
         await Promise.all(page.map(decryptEmail));
-        await hydrateMailPreviews(page);
+        if (!isCurrentLoad()) return;
+        await hydrateMailPreviews(page, loadOwner);
+        if (!isCurrentLoad()) return;
         await applyMailRulesToBatch(page);
+        if (!isCurrentLoad()) return;
         updateBadge();
         applyFilter();
         loadSenderAvatars(page).then(changed => {
@@ -485,6 +500,7 @@
         batches < 5
       );
     } catch (error) {
+      if (!isCurrentLoad()) return;
       console.error("360 Mail failed to load:", error);
       const scroll = $("mailListScroll");
       if (append) {
@@ -500,9 +516,11 @@
         $("mailRetryLoad")?.addEventListener("click", () => loadMail(), { once: true });
       }
     } finally {
-      mailLoading = false;
-      const currentSkeleton = $("mailSkeletons");
-      if (currentSkeleton) currentSkeleton.style.display = "none";
+      if (isCurrentLoad()) {
+        mailLoading = false;
+        const currentSkeleton = $("mailSkeletons");
+        if (currentSkeleton) currentSkeleton.style.display = "none";
+      }
     }
   }
 
