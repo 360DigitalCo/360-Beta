@@ -175,7 +175,7 @@
     if (!value || typeof value !== "string") return "";
     try {
       const url = new URL(value, location.href);
-      return url.protocol === "https:" ? url.href : "";
+      return url.protocol === "https:" && !url.username && !url.password ? url.href : "";
     } catch {
       return "";
     }
