@@ -383,8 +383,8 @@
 #mailApp .mail-compose-btn,
 #mailApp .mail-compose-btn:hover,
 #mailApp .mail-compose-btn:active,
-#mailApp .mail-gate-btn,
-#mailApp .mail-gate-btn:hover,
+.mail-gate-btn,
+.mail-gate-btn:hover,
 #mailApp .compose-send-btn,
 #mailApp .compose-send-btn:hover,
 #mailApp .folder-item.active,
@@ -398,10 +398,10 @@
     filter: none !important;
 }
 #mailApp .mail-compose-btn:hover,
-#mailApp .mail-gate-btn:hover,
+.mail-gate-btn:hover,
 #mailApp .compose-send-btn:hover { transform: none !important; }
 #mailApp .mail-compose-btn:focus-visible,
-#mailApp .mail-gate-btn:focus-visible,
+.mail-gate-btn:focus-visible,
 #mailApp .compose-send-btn:focus-visible,
 #mailApp .mi-check:focus-visible,
 #mailApp .ml-check-all:focus-visible {
@@ -443,7 +443,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
     #mailApp .mail-compose-btn,
-    #mailApp .mail-gate-btn,
+    .mail-gate-btn,
     #mailApp .compose-send-btn,
     #mailApp .mail-img-load-btn,
     #mailApp .mi-check,
