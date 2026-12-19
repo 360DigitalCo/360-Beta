@@ -596,38 +596,59 @@
                     + (e.self_destruct ? `<span class="mi-flag" title="Self-destructs after reading">🔥</span>` : "")
                     + (e._decrypted ? `<span class="mi-flag mi-e2ee" title="End-to-end encrypted">🔐</span>` : "")
                     + (() => { const s = scoreEmail(e); return s.level === "danger" ? `<span class="mi-flag mi-spam-danger" title="Threat detected">🚨</span>` : s.level === "warn" ? `<span class="mi-flag mi-spam-warn" title="Suspicious">⚠️</span>` : ""; })();
-      const raw     = (e.direction === "out" ? e.to_addr : e.from_addr) || display;
-      const initials = raw.replace(/<[^>]+>/g,"").trim().split(/[\s@]/)[0].slice(0,2).toUpperCase() || "?";
-      return `<div class="mail-item${unread?" unread":""}${active?" active":""}${selectedIds.has(e.id)?" selected":""}" data-id="${e.id}" data-initials="${esc(initials)}">
-        <input type="checkbox" class="mi-check" data-id="${e.id}" ${selectedIds.has(e.id)?"checked":""} />
-        <div style="flex:1;min-width:0;">
+      const raw = (e.direction === "out" ? e.to_addr : e.from_addr) || display;
+      return `<div class="mail-item${unread?" unread":""}${active?" active":""}${selectedIds.has(e.id)?" selected":""}" data-id="${e.id}" tabindex="0">
+        <label class="mi-check-wrap" title="Select message">
+          <input type="checkbox" class="mi-check" data-id="${e.id}" aria-label="Select message from ${esc(display)}" ${selectedIds.has(e.id)?"checked":""}>
+          <span aria-hidden="true"></span>
+        </label>
+        <span class="mi-avatar" aria-hidden="true">${avatarMarkup(raw)}</span>
+        <div class="mi-content">
           <div class="mi-row1">
             <span class="mi-from">${esc(display)}</span>
-            ${hasAtt ? `<span class="mi-att" title="Has attachments"><span data-octicon="attach"></span></span>` : ''}
-            ${flags}
-            <span class="mi-time">${e.status==="scheduled" ? relTime(e.scheduled_at) : relTime(e.received_at)}</span>
+            <span class="mi-flags">
+              ${hasAtt ? `<span class="mi-att" title="Has attachments"><span data-octicon="attach"></span></span>` : ''}
+              ${flags}
+            </span>
+            <time class="mi-time">${e.status==="scheduled" ? relTime(e.scheduled_at) : relTime(e.received_at)}</time>
           </div>
-          <div class="mi-subject">${esc(e.subject||"(no subject)")}</div>
-          <div class="mi-preview">${esc(preview.slice(0,90))}</div>
+          <div class="mi-secondary">
+            <span class="mi-subject">${esc(e.subject||"(no subject)")}</span>
+            <span class="mi-preview">${esc(preview.slice(0,90))}</span>
+          </div>
         </div>
-        <button class="mi-star${e.starred?" starred":""}" data-id="${e.id}" title="${e.starred?"Unstar":"Star"}">
+        <button class="mi-star${e.starred?" starred":""}" data-id="${e.id}" title="${e.starred?"Unstar":"Star"}" aria-label="${e.starred?"Unstar":"Star"} message" aria-pressed="${e.starred?"true":"false"}">
           <span data-octicon="${e.starred?"star-fill":"star"}"></span>
         </button>
       </div>`;
     }).join("");
-    scroll.querySelectorAll(".mail-item").forEach(el =>
+    scroll.querySelectorAll(".mail-item").forEach(el => {
       el.addEventListener("click", ev => {
-        if(ev.target.classList.contains("mi-star") || ev.target.classList.contains("mi-check")) return;
+        if (ev.target.closest(".mi-star") || ev.target.closest(".mi-check-wrap") || ev.target.classList.contains("mi-check")) return;
+        if (selectedIds.size) {
+          toggleSelect(el.dataset.id, ev);
+          return;
+        }
         openEmail(el.dataset.id);
-      })
-    );
+      });
+      el.addEventListener("keydown", ev => {
+        if (ev.target !== el || (ev.key !== "Enter" && ev.key !== " ")) return;
+        ev.preventDefault();
+        if (selectedIds.size) toggleSelect(el.dataset.id, ev);
+        else openEmail(el.dataset.id);
+      });
+    });
     scroll.querySelectorAll(".mi-star").forEach(btn =>
       btn.addEventListener("click", ev => { ev.stopPropagation(); toggleStar(btn.dataset.id); })
     );
     scroll.querySelectorAll(".mi-check").forEach(cb =>
-      cb.addEventListener("click", ev => { ev.stopPropagation(); toggleSelect(cb.dataset.id, ev); })
+      cb.addEventListener("change", ev => {
+        ev.stopPropagation();
+        if (cb.checked !== selectedIds.has(cb.dataset.id)) toggleSelect(cb.dataset.id, ev);
+      })
     );
     updateBulkBar();
+    hydrateAvatarImages(scroll);
     if (window.Octicons) Octicons.hydrate(scroll);
     scroll.insertAdjacentHTML("beforeend", loadMoreMarkup());
     attachLoadMoreHandler();
