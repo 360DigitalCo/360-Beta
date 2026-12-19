@@ -1249,19 +1249,17 @@
       const phishingHits = PHISHING_PATTERNS.filter(pattern => pattern.test(searchable)).length;
       if (phishingHits >= 3) addFlag("danger", "Multiple phishing indicators", 45);
       else if (phishingHits >= 1) addFlag("warn", "Suspicious message wording", 18);
+      if (!includeBody && /https?:\/\/\d{1,3}(?:\.\d{1,3}){3}/i.test(bodyText)) {
+        addFlag("warn", "Message contains a direct IP-address link", 16);
+      }
+    }
 
-      const senderDomain = senderHost(email.from_addr);
-      const senderName = senderDisplayName(email.from_addr).toLowerCase();
-      const impersonatedBrand = BRAND_DOMAINS.find(brand =>
-        brand.terms.some(term => senderName.includes(term)) && !hostMatchesDomain(senderDomain, brand.domains)
-      );
-      if (impersonatedBrand) addFlag("danger", "Possible " + impersonatedBrand.terms[0] + " impersonation", 40);
-
-      const links = inspectEmailLinks(email);
-      let sawShortener = false;
-      let sawPunycode = false;
-      let sawMismatchedUrl = false;
-      let sawBrandMismatch = false;
+    const links = settings.threatDetect || settings.spoofDetect ? inspectEmailLinks(email) : [];
+    let sawShortener = false;
+    let sawPunycode = false;
+    let sawMismatchedUrl = false;
+    let sawBrandMismatch = false;
+    if (settings.threatDetect) {
       links.forEach(link => {
         let destination;
         try { destination = new URL(link.href, location.href); } catch { return; }
@@ -1276,18 +1274,30 @@
             if (visibleHost !== host) sawMismatchedUrl = true;
           } catch {}
         }
+      });
+      if (sawMismatchedUrl) addFlag("warn", "Displayed link does not match its destination", 22);
+      if (sawPunycode) addFlag("warn", "Internationalized or obfuscated link domain", 16);
+      if (sawShortener) addFlag("warn", "Message uses a shortened link", 10);
+    }
+
+    if (settings.spoofDetect) {
+      const senderDomain = senderHost(email.from_addr);
+      const senderName = senderDisplayName(email.from_addr).toLowerCase();
+      const impersonatedBrand = BRAND_DOMAINS.find(brand =>
+        brand.terms.some(term => senderName.includes(term)) && !hostMatchesDomain(senderDomain, brand.domains)
+      );
+      if (impersonatedBrand) addFlag("danger", "Possible " + impersonatedBrand.terms[0] + " impersonation", 40);
+      links.forEach(link => {
+        let destination;
+        try { destination = new URL(link.href, location.href); } catch { return; }
+        if (!["http:","https:"].includes(destination.protocol)) return;
+        const host = normalizedHost(destination.hostname);
         const linkedBrand = BRAND_DOMAINS.find(brand =>
           brand.terms.some(term => link.label.toLowerCase().includes(term)) && !hostMatchesDomain(host, brand.domains)
         );
         if (linkedBrand) sawBrandMismatch = true;
       });
-      if (sawMismatchedUrl) addFlag("warn", "Displayed link does not match its destination", 22);
       if (sawBrandMismatch) addFlag("danger", "Brand name links to an unrelated domain", 35);
-      if (sawPunycode) addFlag("warn", "Internationalized or obfuscated link domain", 16);
-      if (sawShortener) addFlag("warn", "Message uses a shortened link", 10);
-      if (!includeBody && /https?:\/\/\d{1,3}(?:\.\d{1,3}){3}/i.test(bodyText)) {
-        addFlag("warn", "Message contains a direct IP-address link", 16);
-      }
     }
 
     const attachments = Array.isArray(email.attachments) ? email.attachments : [];
