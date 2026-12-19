@@ -1040,8 +1040,6 @@
     if (requestId !== openEmailSequence || selectedId !== id) return;
     await resolveEmailAttachments(e);
     if (requestId !== openEmailSequence || selectedId !== id) return;
-    await resolveEmailAttachments(e);
-    if (requestId !== openEmailSequence || selectedId !== id) return;
 
     const isSent = e.direction === "out";
     $("rdSubject").textContent = e.subject || "(no subject)";
@@ -1344,25 +1342,32 @@
 
   // ── Star ───────────────────────────────────────────────────
   async function toggleStar(id) {
-    const e = allEmails.find(x => x.id === id); if (!e) return;
-    e.starred = !e.starred;
-    await sb.from("inbox").update({ starred: e.starred }).eq("id", id);
-    // Update list item star in place — avoids full re-render scroll reset
-    const btn = document.querySelector(`.mi-star[data-id="${id}"]`);
-    if (btn) {
-      btn.classList.toggle("starred", e.starred);
-      btn.title = e.starred ? "Unstar" : "Star";
-      btn.setAttribute("aria-label", e.starred ? "Unstar message" : "Star message");
-      btn.setAttribute("aria-pressed", String(e.starred));
-      btn.querySelector("[data-octicon]").dataset.octicon = e.starred ? "star-fill" : "star";
-      if (window.Octicons) Octicons.hydrate(btn);
+    const email = allEmails.find(item => item.id === id);
+    if (!email) return;
+    const previous = !!email.starred;
+    const next = !previous;
+    email.starred = next;
+    const button = document.querySelector('.mi-star[data-id="' + CSS.escape(id) + '"]');
+    if (button) {
+      button.classList.toggle("starred", next);
+      button.title = next ? "Unstar" : "Star";
+      button.setAttribute("aria-label", next ? "Unstar message" : "Star message");
+      button.setAttribute("aria-pressed", String(next));
+      const icon = button.querySelector("[data-octicon]");
+      if (icon) {
+        icon.dataset.octicon = next ? "star-fill" : "star";
+        if (window.Octicons) Octicons.hydrate(button);
+      }
     }
-    if (selectedId === id) {
-      const rdStar = $("rdStar");
-      rdStar.innerHTML = `<span data-octicon="${e.starred?"star-fill":"star"}"></span> ${e.starred?"Unstar":"Star"}`;
-      if (window.Octicons) Octicons.hydrate(rdStar);
+    const { error } = await sb.from("inbox").update({ starred: next }).eq("id", id);
+    if (error) {
+      email.starred = previous;
+      renderList();
+      window.MailWorkspace?.notifyError?.("Could not update the star: " + error.message);
+      return;
     }
-    if (currentFolder === "starred") applyFilter();
+    updateBadge();
+    applyFilter();
   }
 
   // ── Delete ─────────────────────────────────────────────────
@@ -1442,49 +1447,92 @@
   function spinBtn(btn) { btn.classList.add("spinning"); setTimeout(() => btn.classList.remove("spinning"), 500); }
 
   // ── Realtime ───────────────────────────────────────────────
-  function setupRealtime() {
-    if (!mailAddress) return;
-    sb.channel("inbox_rt")
-      .on("postgres_changes", { event:"INSERT", schema:"public", table:"inbox", filter:`owner_email=eq.${mailAddress}` },
-        payload => {
-          if (allEmails.some(e => e.id === payload.new.id)) return;
-          const incoming = payload.new;
-          void (async () => {
-            await decryptEmail(incoming);
-            await applyMailRulesToBatch([incoming]);
-            allEmails.unshift(incoming);
-            mailOffset += 1;
-            mailVisiblePage = 0;
-            updateBadge();
-            applyFilter();
-            loadSenderAvatars([incoming]).then(changed => {
-              if (changed) {
-                renderList();
-                hydrateAvatarImages($("mailListScroll"));
-              }
-            });
-            window.MailWorkspace?.onNewMail(incoming);
-          })().catch(error => console.error("360 Mail could not process a new message:", error));
-        })
-      .on("postgres_changes", { event:"UPDATE", schema:"public", table:"inbox", filter:`owner_email=eq.${mailAddress}` },
-        payload => {
-          const i = allEmails.findIndex(e => e.id === payload.new.id);
-          if (i === -1) return;
-          allEmails[i] = payload.new;
-          updateBadge(); applyFilter();
-          if (selectedId === payload.new.id) openEmail(payload.new.id);
-        })
-      .on("postgres_changes", { event:"DELETE", schema:"public", table:"inbox", filter:`owner_email=eq.${mailAddress}` },
-        payload => {
-          const wasLoaded = allEmails.some(e => e.id === payload.old.id);
-          allEmails = allEmails.filter(e => e.id !== payload.old.id);
-          if (wasLoaded && mailOffset > 0) mailOffset -= 1;
-          if (selectedId === payload.old.id) { selectedId = null; hideReadPane(); }
-          updateBadge(); applyFilter();
-        })
-      .subscribe();
+  async function fetchRealtimeMailRecord(id) {
+    const { data, error } = await sb.from("inbox_readable")
+      .select(MAIL_LIST_COLUMNS)
+      .eq("id", id)
+      .eq("owner_email", mailAddress)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    await decryptEmail(data);
+    return data;
   }
 
+  function setupRealtime() {
+    if (!mailAddress || !currentUser?.id) return;
+    if (mailRealtimeChannel) {
+      sb.removeChannel(mailRealtimeChannel);
+      mailRealtimeChannel = null;
+    }
+
+    const channel = sb.channel("inbox_rt_" + currentUser.id);
+    channel
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "inbox" }, payload => {
+        const id = payload.new?.id;
+        if (!id || allEmails.some(email => email.id === id)) return;
+        void (async () => {
+          const incoming = await fetchRealtimeMailRecord(id);
+          if (!incoming || allEmails.some(email => email.id === incoming.id)) return;
+          await applyMailRulesToBatch([incoming]);
+          allEmails.unshift(incoming);
+          mailOffset += 1;
+          mailVisiblePage = 0;
+          updateBadge();
+          applyFilter();
+          loadSenderAvatars([incoming]).then(changed => {
+            if (changed) {
+              renderList();
+              hydrateAvatarImages($("mailListScroll"));
+            }
+          });
+          if (incoming.direction === "in") window.MailWorkspace?.onNewMail(incoming);
+        })().catch(error => console.error("360 Mail could not process a new message:", error));
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "inbox" }, payload => {
+        const id = payload.new?.id;
+        if (!id) return;
+        void (async () => {
+          const incoming = await fetchRealtimeMailRecord(id);
+          const index = allEmails.findIndex(email => email.id === id);
+          if (!incoming) {
+            if (index >= 0) {
+              allEmails.splice(index, 1);
+              if (selectedId === id) {
+                selectedId = null;
+                hideReadPane();
+              }
+              updateBadge();
+              applyFilter();
+            }
+            return;
+          }
+          if (index < 0) return;
+          const previous = allEmails[index];
+          allEmails[index] = { ...previous, ...incoming, _bodyLoaded: previous._bodyLoaded, body_html: previous.body_html };
+          updateBadge();
+          applyFilter();
+          if (selectedId === id && (previous.subject !== incoming.subject || previous.from_addr !== incoming.from_addr || previous.to_addr !== incoming.to_addr)) {
+            openEmail(id);
+          }
+        })().catch(error => console.error("360 Mail could not refresh an updated message:", error));
+      })
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "inbox" }, payload => {
+        const id = payload.old?.id;
+        if (!id) return;
+        const wasLoaded = allEmails.some(email => email.id === id);
+        allEmails = allEmails.filter(email => email.id !== id);
+        if (wasLoaded && mailOffset > 0) mailOffset -= 1;
+        if (selectedId === id) {
+          selectedId = null;
+          hideReadPane();
+        }
+        updateBadge();
+        applyFilter();
+      })
+      .subscribe();
+    mailRealtimeChannel = channel;
+  }
   // ══════════════════════════════════════════════════════════
   // COMPOSE — rich text editor
   // ══════════════════════════════════════════════════════════
