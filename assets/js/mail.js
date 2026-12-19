@@ -202,6 +202,14 @@
       .trim();
   }
 
+  function extractMailPlainText(html) {
+    if (!html) return "";
+    const template = document.createElement("template");
+    template.innerHTML = String(html);
+    template.content.querySelectorAll("script, style, head, title, noscript, svg").forEach(node => node.remove());
+    return normalizeMailPreview(template.content.textContent || "");
+  }
+
   async function hydrateMailPreviews(messages, ownerAddress = mailAddress) {
     const missing = (messages || []).filter(email =>
       email && !String(email.body_text || "").trim() && !email._decryptFailed
@@ -228,12 +236,7 @@
       if (detail._decryptFailed) return;
 
       let preview = normalizeMailPreview(detail.body_text);
-      if (!preview && detail.body_html) {
-        const template = document.createElement("template");
-        template.innerHTML = String(detail.body_html);
-        template.content.querySelectorAll("script, style, head, title, noscript, svg").forEach(node => node.remove());
-        preview = normalizeMailPreview(template.content.textContent || "");
-      }
+      if (!preview && detail.body_html) preview = extractMailPlainText(detail.body_html);
       if (preview) email.body_text = preview;
     }));
   }
@@ -1891,7 +1894,7 @@
     }
     const html    = purify($("cEditor").innerHTML.trim());
     const editorText = $("cEditor").innerText.trim();
-    const text = editorText || normalizeMailPreview(stripHtml(html));
+    const text = editorText || extractMailPlainText(html);
     const hasVisualContent = /<(?:img|table|hr|audio|video)\b/i.test(html);
     const btn     = $("cSendBtn");
     const status  = $("cStatus");
