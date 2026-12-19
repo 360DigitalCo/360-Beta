@@ -490,7 +490,7 @@
           return;
         }
         if (field === "is") {
-          const aliases = { flagged: "starred", important: "starred" };
+          const aliases = { flagged: "starred" };
           const normalized = aliases[value] || value;
           if (["unread", "read", "starred", "scheduled", "encrypted"].includes(normalized)) {
             parsed.flags.push(normalized);
