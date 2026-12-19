@@ -604,3 +604,26 @@ body.dark .msettings-btn { background: #1a1f2e; border-color: #2a3045; color: #9
 
 .mrd-topbar { position: relative; z-index: 2; flex-wrap: wrap; }
 .mrd-topbar .mra-btn { flex-shrink: 0; }
+
+
+/* Mail loader recovery action */
+.mail-retry-load {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12px;
+  padding: 0 14px;
+  border: 1px solid var(--a, #3b82f6);
+  border-radius: 8px;
+  color: var(--a, #3b82f6);
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mail-retry-load:hover {
+  color: #fff;
+  background: var(--a, #3b82f6);
+}
