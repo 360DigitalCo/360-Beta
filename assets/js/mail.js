@@ -29,8 +29,11 @@
   let editCatId     = null;
   let editCatRules  = [];
   let pendingAttachments = []; // [{ filename, content_type, content (base64), size }]
+  let pendingSendRequestId = null;
+  let currentReplyContext = null;
+  let mailRealtimeChannel = null;
   const MAIL_PAGE_SIZE = 30;
-  const MAIL_LIST_COLUMNS = "id,direction,from_addr,to_addr,subject,body_text,resend_id,read,starred,received_at,attachments,status,scheduled_at,expires_at,self_destruct,spf_status,dkim_status,dmarc_status";
+  const MAIL_LIST_COLUMNS = "id,direction,from_addr,to_addr,subject,body_text,resend_id,read,starred,received_at,attachments,status,scheduled_at,expires_at,self_destruct,spf_status,dkim_status,dmarc_status,sender_user_id,client_request_id,message_id,in_reply_to,references_header,thread_key";
   let mailOffset = 0;
   let mailHasMore = false;
   let mailLoading = false;
@@ -1037,6 +1040,8 @@
     if (requestId !== openEmailSequence || selectedId !== id) return;
     await resolveEmailAttachments(e);
     if (requestId !== openEmailSequence || selectedId !== id) return;
+    await resolveEmailAttachments(e);
+    if (requestId !== openEmailSequence || selectedId !== id) return;
 
     const isSent = e.direction === "out";
     $("rdSubject").textContent = e.subject || "(no subject)";
@@ -1140,7 +1145,11 @@
       $("mailReadPane").classList.add("show");
       $("mailListPanel").classList.remove("show");
     }
-    $("rdReply").onclick   = () => openCompose(e.from_addr||"", "Re: "+(e.subject||""));
+    $("rdReply").onclick   = () => {
+      const references = [String(e.references_header || "").trim(), String(e.message_id || "").trim()].filter(Boolean).join(" ").slice(0, 4000);
+      openCompose(e.from_addr || "", "Re: " + (e.subject || ""));
+      currentReplyContext = { inReplyTo: e.message_id || null, references: references || null, threadKey: e.thread_key || e.message_id || null };
+    };
     $("rdForward").onclick = () => openCompose("", "Fwd: "+(e.subject||""),
       null, "\n\n--- Forwarded ---\nFrom: "+(e.from_addr||"")+"\n\n"+(e.body_text||stripHtml(e.body_html||"")));
     $("rdStar").innerHTML  = `<span data-octicon="${e.starred?"star-fill":"star"}"></span> ${e.starred?"Unstar":"Star"}`;
@@ -1485,6 +1494,9 @@
     $("cSendBtn").addEventListener("click", sendMail);
     $("cTo").addEventListener("input", updateE2EEIndicator);
     setupRichEditor();
+    ["cTo", "cSubject", "cEditor", "cHtmlSource"].forEach(id => $(id)?.addEventListener("input", () => {
+      if (pendingSendRequestId && !$("cSendBtn").disabled) pendingSendRequestId = null;
+    }));
     setupAttachmentPicker();
     setupMailOptions();
   }
@@ -1606,6 +1618,8 @@
   }
 
   function openCompose(to = "", subject = "", htmlBody = null, textBody = "") {
+    pendingSendRequestId = null;
+    currentReplyContext = null;
     $("cTo").value      = to;
     $("cSubject").value = subject;
     $("cEditor").classList.remove("hide");
@@ -1645,7 +1659,7 @@
     }
   }
 
-  function closeCompose() { $("composeModal").classList.remove("open"); }
+  function closeCompose() { $("composeModal").classList.remove("open"); pendingSendRequestId = null; currentReplyContext = null; }
 
   async function sendMail() {
     const to      = $("cTo").value.trim();
@@ -1704,10 +1718,15 @@
           e2ee = true;
         }
       }
+      if (!pendingSendRequestId) pendingSendRequestId = crypto.randomUUID();
       const payload = {
         to, expiresAt, selfDestruct, scheduledAt,
         subject: encSubject, html: encHtml, text: encText, e2ee,
-        attachments: pendingAttachments.map(a => ({ filename: a.filename, content_type: a.content_type, content: a.content })),
+        clientRequestId: pendingSendRequestId,
+        inReplyTo: currentReplyContext?.inReplyTo || null,
+        references: currentReplyContext?.references || null,
+        threadKey: currentReplyContext?.threadKey || null,
+        attachments: pendingAttachments.map(a => ({ filename: a.filename, content_type: a.content_type, content: a.content, content_id: a.content_id || null, content_disposition: a.content_disposition || "attachment" })),
       };
       btn.innerHTML = `<span data-octicon="paper-airplane"></span> Sending…`;
       if (window.Octicons) Octicons.hydrate(btn);
@@ -1726,7 +1745,9 @@
         : " Message content is encrypted.";
       else if (is360Address(to)) encryptionNote = " Sent without E2EE because a recipient key was unavailable.";
       else encryptionNote = " External delivery is not E2EE.";
-      status.textContent = deliveryLabel + encryptionNote;
+      pendingSendRequestId = null;
+      const warning = json.sentCopySaved === false ? " The message was sent, but its Sent-folder copy could not be saved. Do not resend it." : "";
+      status.textContent = (json.duplicate ? "Already submitted ✓" : deliveryLabel) + encryptionNote + warning;
       status.className = "compose-status ok";
       btn.innerHTML = `<span data-octicon="paper-airplane"></span> Send`; btn.disabled = false;
       setTimeout(closeCompose, 1200);
