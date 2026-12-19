@@ -237,8 +237,8 @@
         </button>
         <div class="mail-category-menu" id="mailCategoryMenu" role="menu" aria-labelledby="mailCategoryMenuBtn" hidden>
           <div class="mail-category-menu-heading">Your categories</div>
-          <div class="mail-category-menu-items" id="mailCategoryMenuItems"></div>
-          <div class="mail-category-menu-footer">
+          <div class="mail-category-menu-items" id="mailCategoryMenuItems" role="group" aria-label="Available categories"></div>
+          <div class="mail-category-menu-footer" role="group" aria-label="Category management">
             <button class="mail-category-create" id="mailCategoryCreateButton" type="button" role="menuitem">
               <span data-octicon="plus" aria-hidden="true"></span> New category
             </button>
@@ -287,7 +287,7 @@
         <button class="mra-btn" id="rdReply"><span data-octicon="reply"></span> Reply</button>
         <button class="mra-btn" id="rdForward"><span data-octicon="forward"></span> Forward</button>
         <div style="flex:1"></div>
-        <button class="mra-btn" id="rdStar"><span data-octicon="star"></span></button>
+        <button class="mra-btn" id="rdStar" type="button" aria-label="Star message" title="Star message"><span data-octicon="star"></span></button>
         <button class="mra-btn danger" id="rdCancelSchedule" style="display:none;"><span data-octicon="hourglass"></span> Cancel send</button>
         <button class="mra-btn danger" id="rdDelete"><span data-octicon="trash"></span></button>
       </div>
