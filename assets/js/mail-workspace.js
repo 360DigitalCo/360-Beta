@@ -1080,18 +1080,20 @@
             const tag = event.target?.tagName?.toLowerCase();
             const typing = ['input', 'textarea', 'select'].includes(tag) || event.target?.isContentEditable;
             const composeOpen = $('composeModal')?.classList.contains('open');
+            const ruleOpen = $('mailRuleModal')?.classList.contains('open');
             const helpOpen = $('mailKeyboardHelp')?.classList.contains('open');
             const snoozeOpen = $('mailSnoozeMenu')?.classList.contains('open');
 
             if (event.key === 'Escape') {
                 if (helpOpen) $('mailKeyboardHelp').classList.remove('open');
                 else if (snoozeOpen) $('mailSnoozeMenu').classList.remove('open');
+                else if (ruleOpen) $('mailRuleCancel')?.click();
                 else if (composeOpen) $('composeClose')?.click();
                 else if ((context()?.selectedIds || []).length) window.Mail360?.clearBulkSelection?.();
                 else if (window.innerWidth <= 640 && $('mailReadPane')?.classList.contains('show')) $('rdBack')?.click();
                 return;
             }
-            if (typing || composeOpen || event.ctrlKey || event.metaKey || event.altKey) return;
+            if (typing || composeOpen || ruleOpen || event.ctrlKey || event.metaKey || event.altKey) return;
 
             const key = event.key.toLowerCase();
             if (key === 'c') {
