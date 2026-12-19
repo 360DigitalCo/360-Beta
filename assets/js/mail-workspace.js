@@ -932,10 +932,10 @@
                 }
             });
             animation.addEventListener('data_failed', () => {
-                if (button.dataset.animationActive !== 'true') {
-                    rowActionAnimations.delete(button);
-                    container.remove();
-                }
+                rowActionAnimations.delete(button);
+                container.remove();
+                const staticIcon = button.querySelector('.mw-action-icon');
+                if (staticIcon) staticIcon.hidden = false;
             });
         } catch (error) {
             container.remove();
