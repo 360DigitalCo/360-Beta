@@ -23,7 +23,7 @@
     const rowActionAnimationIds = { archive: 'archive', trash: 'trash', 'delete-forever': 'trash', 'read-toggle': 'mail', restore: 'mail' };
     let contactDebounce = 0;
     let displayPrefsKey = '';
-    let displayPrefs = { readerLayout: 'split', density: 'comfortable', inboxView: 'classic' };
+    let displayPrefs = { readerLayout: 'split', density: 'comfortable', inboxView: 'classic', previewLines: 2, listOrder: 'sender', senderImages: true };
 
     const labels = {
         inbox: 'Inbox', sent: 'Sent', starred: 'Starred', scheduled: 'Scheduled',
@@ -135,7 +135,10 @@
         displayPrefs = {
             readerLayout: layouts.includes(saved.readerLayout) ? saved.readerLayout : 'split',
             density: densities.includes(saved.density) ? saved.density : 'comfortable',
-            inboxView: inboxViews.includes(saved.inboxView) ? saved.inboxView : 'classic'
+            inboxView: inboxViews.includes(saved.inboxView) ? saved.inboxView : 'classic',
+            previewLines: [0, 1, 2].includes(Number(saved.previewLines)) ? Number(saved.previewLines) : 2,
+            listOrder: ['sender', 'subject'].includes(saved.listOrder) ? saved.listOrder : 'sender',
+            senderImages: saved.senderImages !== false
         };
         applyDisplayPrefs();
     }
@@ -161,6 +164,9 @@
         app.dataset.readerLayout = displayPrefs.readerLayout;
         app.dataset.density = displayPrefs.density;
         app.dataset.inboxView = displayPrefs.inboxView;
+        app.dataset.previewLines = String(displayPrefs.previewLines);
+        app.dataset.listOrder = displayPrefs.listOrder;
+        app.dataset.senderImages = displayPrefs.senderImages ? 'on' : 'off';
         app.classList.toggle('reader-open', readerOpen);
 
         ['mailLayoutSelect', 'msReadingLayout'].forEach(id => {
@@ -171,6 +177,12 @@
         if (densityControl && densityControl.value !== displayPrefs.density) densityControl.value = displayPrefs.density;
         const inboxViewControl = $('msInboxView');
         if (inboxViewControl && inboxViewControl.value !== displayPrefs.inboxView) inboxViewControl.value = displayPrefs.inboxView;
+        const previewLinesControl = $('msPreviewLines');
+        if (previewLinesControl && previewLinesControl.value !== String(displayPrefs.previewLines)) previewLinesControl.value = String(displayPrefs.previewLines);
+        const listOrderControl = $('msListOrder');
+        if (listOrderControl && listOrderControl.value !== displayPrefs.listOrder) listOrderControl.value = displayPrefs.listOrder;
+        const senderImagesControl = $('msSenderImages');
+        if (senderImagesControl) senderImagesControl.checked = displayPrefs.senderImages;
 
         const back = $('rdBack');
         if (back) {
@@ -202,6 +214,27 @@
         const inboxViews = ['classic', 'gmail'];
         if (!inboxViews.includes(value)) return;
         displayPrefs.inboxView = value;
+        saveDisplayPrefs();
+        applyDisplayPrefs();
+    }
+
+    function setPreviewLines(value) {
+        const lines = Number(value);
+        if (![0, 1, 2].includes(lines)) return;
+        displayPrefs.previewLines = lines;
+        saveDisplayPrefs();
+        applyDisplayPrefs();
+    }
+
+    function setListOrder(value) {
+        if (!['sender', 'subject'].includes(value)) return;
+        displayPrefs.listOrder = value;
+        saveDisplayPrefs();
+        applyDisplayPrefs();
+    }
+
+    function setSenderImages(value) {
+        displayPrefs.senderImages = !!value;
         saveDisplayPrefs();
         applyDisplayPrefs();
     }
@@ -1256,6 +1289,21 @@
         if (inboxView && !inboxView.dataset.mailInboxViewBound) {
             inboxView.dataset.mailInboxViewBound = 'true';
             inboxView.addEventListener('change', () => setInboxView(inboxView.value));
+        }
+        const previewLines = $('msPreviewLines');
+        if (previewLines && !previewLines.dataset.mailPreviewLinesBound) {
+            previewLines.dataset.mailPreviewLinesBound = 'true';
+            previewLines.addEventListener('change', () => setPreviewLines(previewLines.value));
+        }
+        const listOrder = $('msListOrder');
+        if (listOrder && !listOrder.dataset.mailListOrderBound) {
+            listOrder.dataset.mailListOrderBound = 'true';
+            listOrder.addEventListener('change', () => setListOrder(listOrder.value));
+        }
+        const senderImages = $('msSenderImages');
+        if (senderImages && !senderImages.dataset.mailSenderImagesBound) {
+            senderImages.dataset.mailSenderImagesBound = 'true';
+            senderImages.addEventListener('change', () => setSenderImages(senderImages.checked));
         }
         if (!window._mailDisplayResizeBound) {
             window.addEventListener('resize', applyDisplayPrefs);
