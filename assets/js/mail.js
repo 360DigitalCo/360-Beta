@@ -674,6 +674,7 @@
   function updateBulkBar() {
     const visible = visibleEmails();
     const bar = $("bulkBar");
+    $("mailApp")?.classList.toggle("has-mail-selection", selectedIds.size > 0);
     if (!bar) return;
     if (!selectedIds.size) { bar.classList.remove("open"); } else { bar.classList.add("open"); }
     const cnt = $("bulkCount"); if (cnt) cnt.textContent = `${selectedIds.size} selected`;
@@ -2143,6 +2144,12 @@
       selectedId = null;
       selectedIds.clear();
       hideReadPane();
+      renderList();
+      window.dispatchEvent(new CustomEvent("mail360:selection"));
+    },
+    clearBulkSelection() {
+      selectedIds.clear();
+      _lastSelIdx = -1;
       renderList();
       window.dispatchEvent(new CustomEvent("mail360:selection"));
     },
