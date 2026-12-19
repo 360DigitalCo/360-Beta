@@ -356,8 +356,15 @@
         // Message bodies are fetched only when opened. Decrypt the lightweight
         // list fields for the current batch only.
         await Promise.all(page.map(decryptEmail));
+        await applyMailRulesToBatch(page);
         updateBadge();
         applyFilter();
+        loadSenderAvatars(page).then(changed => {
+          if (changed && page.some(email => allEmails.some(item => item.id === email.id))) {
+            renderList();
+            hydrateAvatarImages($("mailListScroll"));
+          }
+        });
         batches++;
 
         // The first 30 may all be hidden in local folders or other inbox tabs.
