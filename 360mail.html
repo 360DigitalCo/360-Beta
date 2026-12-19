@@ -18,7 +18,7 @@
 <link href="/assets/css/mail.css?v=9" rel="stylesheet"/>
 <link href="/assets/css/mail-redesign.css?v=2" rel="stylesheet"/>
 <link href="/assets/css/mail-workspace.css?v=5" rel="stylesheet"/>
-<link href="/assets/css/mail-enhancements.css?v=1" rel="stylesheet"/>
+<link href="/assets/css/mail-enhancements.css?v=2" rel="stylesheet"/>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
 <meta name="description" content="360 Mail with recipient-key encryption for supported 360 addresses, custom domains, scheduled delivery, and no ads."/>
@@ -358,21 +358,21 @@
         <div class="msettings-row">
           <div class="msettings-info">
             <div class="msettings-label">Client-side threat detection</div>
-            <div class="msettings-sub">Scans subject, body, and attachments for phishing, spoofing, and malware indicators.</div>
+            <div class="msettings-sub">Combines receiving-provider SPF, DKIM and DMARC verdicts with local checks for suspicious wording and links. It does not inspect attachment contents.</div>
           </div>
           <label class="opt-switch"><input type="checkbox" id="msThreatDetect" checked/><span class="slider"></span></label>
         </div>
         <div class="msettings-row">
           <div class="msettings-info">
             <div class="msettings-label">Warn on executable attachments</div>
-            <div class="msettings-sub">Highlights .exe, .scr, .bat, .js and other risky file types.</div>
+            <div class="msettings-sub">Checks attachment filenames and extensions only. Files are not malware-scanned.</div>
           </div>
           <label class="opt-switch"><input type="checkbox" id="msWarnExec" checked/><span class="slider"></span></label>
         </div>
         <div class="msettings-row">
           <div class="msettings-info">
             <div class="msettings-label">Sender spoofing detection</div>
-            <div class="msettings-sub">Flags emails where the display name impersonates a brand but the domain doesn't match.</div>
+            <div class="msettings-sub">Compares known brand names and link destinations with the sender domain. Warnings are indicators, not proof.</div>
           </div>
           <label class="opt-switch"><input type="checkbox" id="msSpoofDetect" checked/><span class="slider"></span></label>
         </div>
@@ -629,7 +629,7 @@
 <script src="/assets/js/gallium.js"></script>
 <script src="/assets/js/cookie.js"></script>
 <script src="/assets/js/cursor.js"></script>
-<script src="/assets/js/mail.js?v=20261219-11"></script>
+<script src="/assets/js/mail.js?v=20261219-12"></script>
 <script src="/assets/js/mail-workspace.js?v=5"></script>
 </body>
 </html>
