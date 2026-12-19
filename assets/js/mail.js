@@ -1536,7 +1536,18 @@
         }
       });
     }
-    $("mailRuleCancel")?.addEventListener("click", closeMailRuleEditor);
+    const cancel = $("mailRuleCancel");
+    if (cancel && !cancel.dataset.mailRuleBound) {
+      cancel.dataset.mailRuleBound = "true";
+      cancel.addEventListener("click", closeMailRuleEditor);
+    }
+    const modal = $("mailRuleModal");
+    if (modal && !modal.dataset.mailRuleBound) {
+      modal.dataset.mailRuleBound = "true";
+      modal.addEventListener("click", event => {
+        if (event.target === modal) closeMailRuleEditor();
+      });
+    }
     const save = $("mailRuleSave");
     if (save && !save.dataset.mailRuleBound) {
       save.dataset.mailRuleBound = "true";
