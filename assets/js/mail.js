@@ -222,6 +222,7 @@
   }
 
   async function loadSenderAvatars(messages) {
+    if ($("mailApp")?.dataset.senderImages === "off") return false;
     const addresses = [...new Set((messages || []).map(email =>
       normalizeMailboxAddress(email.direction === "out" ? email.to_addr : email.from_addr)
     ).filter(Boolean))];
@@ -276,6 +277,7 @@
     appBooted = true;
     currentUser = user;
     await loadProfile();
+    if (!appBooted || currentUser?.id !== user.id) return;
     $("mailGate").style.display = "none";
     $("mailApp").style.display  = "flex";
     setupBuiltinFolders();
@@ -285,7 +287,7 @@
     setupCategoryModals();
     setupCategoryMenu();
     setupDomains();
-    setupRealtime();
+    await setupRealtime();
     showSecurityStrip();
     setupSettingsPanel();
     setupCategoryTabs();
@@ -313,6 +315,10 @@
   sb.auth.onAuthStateChange((ev, session) => {
     if (ev === "SIGNED_OUT" || !session) {
       appBooted = false;
+      if (mailRealtimeChannel) {
+        void sb.removeChannel(mailRealtimeChannel);
+        mailRealtimeChannel = null;
+      }
       mailWorkspaceReady = false;
       queuedMailRuleActions = [];
       mailRules = [];
@@ -321,6 +327,12 @@
       avatarLookupCache.clear();
       currentUser = null; mailAddress = null;
       currentMailRuleId = null;
+      allEmails = [];
+      filteredEmails = [];
+      pendingSendRequestId = null;
+      currentReplyContext = null;
+      _privKey = null;
+      _pubKey = null;
       $("mailRuleModal")?.classList.remove("open");
       $("mailGate").style.display = "flex";
       $("mailApp").style.display  = "none";
@@ -456,7 +468,7 @@
   // ── Filter ─────────────────────────────────────────────────
   function parseMailSearch(query) {
     const tokens = String(query || "").match(/(?:[a-z]+:)?"[^"]+"|\S+/gi) || [];
-    const parsed = { terms: [], from: [], to: [], subject: [], flags: [] };
+    const parsed = { terms: [], from: [], to: [], subject: [], filename: [], flags: [], after: null, before: null };
 
     tokens.forEach(token => {
       const fieldMatch = token.match(/^([a-z]+):(?:"([^"]+)"|(.*))$/i);
@@ -464,7 +476,7 @@
         const field = fieldMatch[1].toLowerCase();
         const value = (fieldMatch[2] || fieldMatch[3] || "").trim().toLowerCase();
 
-        if (["from", "to", "subject"].includes(field)) {
+        if (["from", "to", "subject", "filename"].includes(field)) {
           if (value) parsed[field].push(value);
           return;
         }
@@ -472,16 +484,33 @@
           parsed.flags.push("attachment");
           return;
         }
-        if (field === "is" && ["unread", "read", "starred", "scheduled", "encrypted"].includes(value)) {
-          parsed.flags.push(value);
+        if (field === "is") {
+          const aliases = { flagged: "starred", important: "starred" };
+          const normalized = aliases[value] || value;
+          if (["unread", "read", "starred", "scheduled", "encrypted"].includes(normalized)) {
+            parsed.flags.push(normalized);
+            return;
+          }
+        }
+        if (["after", "before"].includes(field)) {
+          const dateValue = value.replace(/\//g, "-");
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
+            parsed.terms.push(token.toLowerCase());
+            return;
+          }
+          const time = Date.parse(dateValue + "T00:00:00.000Z");
+          if (!Number.isFinite(time)) {
+            parsed.terms.push(token.toLowerCase());
+            return;
+          }
+          if (field === "after") parsed.after = time;
+          else parsed.before = time;
           return;
         }
       }
-
       const term = token.replace(/^"|"$/g, "").trim().toLowerCase();
       if (term) parsed.terms.push(term);
     });
-
     return parsed;
   }
 
@@ -490,10 +519,14 @@
     const to = String(email.to_addr || "").toLowerCase();
     const subject = String(email.subject || "").toLowerCase();
     const body = String(email.body_text || "").toLowerCase();
+    const received = Date.parse(email.received_at || email.scheduled_at || "");
+    const timestamp = Number.isFinite(received) ? received : 0;
 
     if (!parsed.from.every(value => from.includes(value))) return false;
     if (!parsed.to.every(value => to.includes(value))) return false;
     if (!parsed.subject.every(value => subject.includes(value))) return false;
+    if (parsed.after !== null && timestamp < parsed.after) return false;
+    if (parsed.before !== null && timestamp >= parsed.before) return false;
 
     for (const flag of parsed.flags) {
       if (flag === "attachment" && !(Array.isArray(email.attachments) && email.attachments.length)) return false;
@@ -504,9 +537,15 @@
       if (flag === "encrypted" && !email._decrypted) return false;
     }
 
-    const searchable = [subject, from, to, body].join(" ");
+    const attachmentNames = (Array.isArray(email.attachments) ? email.attachments : [])
+      .map(item => String(item.filename || "").toLowerCase())
+      .join(" ");
+    if (!parsed.filename.every(value => attachmentNames.includes(value))) return false;
+
+    const searchable = [subject, from, to, body, attachmentNames].join(" ");
     return parsed.terms.every(term => searchable.includes(term));
   }
+
 
   function applyFilter() {
     const q = $("mailSearch").value.trim();
@@ -1469,16 +1508,21 @@
     return data;
   }
 
-  function setupRealtime() {
+  async function setupRealtime() {
     if (!mailAddress || !currentUser?.id) return;
     if (mailRealtimeChannel) {
-      sb.removeChannel(mailRealtimeChannel);
+      await sb.removeChannel(mailRealtimeChannel);
       mailRealtimeChannel = null;
     }
-
+    const { data: mailboxHash, error: hashError } = await sb.rpc("get_my_mail_realtime_filter");
+    if (hashError || typeof mailboxHash !== "string" || !mailboxHash) {
+      console.error("360 Mail realtime could not resolve the private mailbox filter:", hashError?.message || "Missing hash");
+      return;
+    }
+    const filter = { event: "*", schema: "public", table: "inbox", filter: "owner_email_hash=eq." + mailboxHash };
     const channel = sb.channel("inbox_rt_" + currentUser.id);
     channel
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "inbox" }, payload => {
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "inbox", filter: "owner_email_hash=eq." + mailboxHash }, payload => {
         const id = payload.new?.id;
         if (!id || allEmails.some(email => email.id === id)) return;
         void (async () => {
@@ -1499,7 +1543,7 @@
           if (incoming.direction === "in") window.MailWorkspace?.onNewMail(incoming);
         })().catch(error => console.error("360 Mail could not process a new message:", error));
       })
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "inbox" }, payload => {
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "inbox", filter: "owner_email_hash=eq." + mailboxHash }, payload => {
         const id = payload.new?.id;
         if (!id) return;
         void (async () => {
@@ -1527,7 +1571,7 @@
           }
         })().catch(error => console.error("360 Mail could not refresh an updated message:", error));
       })
-      .on("postgres_changes", { event: "DELETE", schema: "public", table: "inbox" }, payload => {
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "inbox", filter: "owner_email_hash=eq." + mailboxHash }, payload => {
         const id = payload.old?.id;
         if (!id) return;
         const wasLoaded = allEmails.some(email => email.id === id);
@@ -1543,6 +1587,7 @@
       .subscribe();
     mailRealtimeChannel = channel;
   }
+
   // ══════════════════════════════════════════════════════════
   // COMPOSE — rich text editor
   // ══════════════════════════════════════════════════════════
@@ -2646,6 +2691,14 @@
       hideReadPane();
       renderList();
       window.dispatchEvent(new CustomEvent("mail360:selection"));
+    },
+    refreshSenderAvatars() {
+      loadSenderAvatars(allEmails).then(changed => {
+        if (changed) {
+          renderList();
+          hydrateAvatarImages($("mailListScroll"));
+        }
+      });
     },
     clearBulkSelection() {
       selectedIds.clear();
