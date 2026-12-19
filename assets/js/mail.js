@@ -947,7 +947,12 @@
     if (!value || typeof value !== "string") return "";
     try {
       const url = new URL(value, location.href);
-      return url.protocol === "https:" && !url.username && !url.password ? url.href : "";
+      if (url.protocol !== "https:" || url.username || url.password) return "";
+      const supabaseOrigin = new URL(SB_URL).origin;
+      const isMailStorage = url.origin === supabaseOrigin
+        && /^\/storage\/v1\/object\/(?:public|sign)\/mail-attachments(?:-private)?\//.test(url.pathname);
+      const isResendStorage = url.hostname === "resend.com" || url.hostname.endsWith(".resend.com");
+      return isMailStorage || isResendStorage ? url.href : "";
     } catch {
       return "";
     }
