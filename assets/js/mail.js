@@ -902,8 +902,9 @@
         payload => {
           if (allEmails.some(e => e.id === payload.new.id)) return;
           allEmails.unshift(payload.new);
+          mailOffset += 1;
           if (mailTotalCount !== null) mailTotalCount += 1;
-          if (mailHasMore) mailOffset += 1;
+          mailHasMore = mailTotalCount === null || mailOffset < mailTotalCount;
           updateBadge(); applyFilter();
           window.MailWorkspace?.onNewMail(payload.new);
         })
@@ -917,9 +918,11 @@
         })
       .on("postgres_changes", { event:"DELETE", schema:"public", table:"inbox", filter:`owner_email=eq.${mailAddress}` },
         payload => {
+          const wasLoaded = allEmails.some(e => e.id === payload.old.id);
           allEmails = allEmails.filter(e => e.id !== payload.old.id);
           if (mailTotalCount !== null) mailTotalCount = Math.max(0, mailTotalCount - 1);
-          if (mailOffset > 0) mailOffset -= 1;
+          if (wasLoaded && mailOffset > 0) mailOffset -= 1;
+          mailHasMore = mailTotalCount === null ? mailHasMore : mailOffset < mailTotalCount;
           if (selectedId === payload.old.id) { selectedId = null; hideReadPane(); }
           updateBadge(); applyFilter();
         })
