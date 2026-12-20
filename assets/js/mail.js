@@ -2533,8 +2533,8 @@
 
   async function runMailWritingAssistant() {
     const action = $("cAiAction").value;
-    const draft = getComposePlainText();
-    const instruction = $("cAiInstruction").value.trim();
+    const draft = getComposePlainText().slice(0, 18000);
+    const instruction = $("cAiInstruction").value.trim().slice(0, 500);
 
     if (action === "reply" && !currentReplyMessages.length) {
       $("cAiStatus").textContent = "Open a conversation and choose Reply before drafting a contextual response.";
@@ -2569,8 +2569,8 @@
         "Use natural, readable paragraphs. Do not include a subject line unless explicitly requested."
       ].join("\n");
       const userPrompt = [
-        "Recipient: " + $("cTo").value.trim(),
-        "Subject: " + $("cSubject").value.trim(),
+        "Recipient: " + $("cTo").value.trim().slice(0, 240),
+        "Subject: " + $("cSubject").value.trim().slice(0, 500),
         "Current draft:\n" + (draft || "(No draft yet.)"),
         instruction ? "Additional instructions:\n" + instruction : "",
         threadContext ? "Conversation context:\n" + threadContext : ""
@@ -2640,7 +2640,8 @@
 
   function setupMailWritingAssistant() {
     const trigger = $("cAiAssistBtn");
-    if (!trigger) return;
+    if (!trigger || trigger.dataset.mailAiBound === "true") return;
+    trigger.dataset.mailAiBound = "true";
 
     trigger.addEventListener("click", () => {
       const panel = $("cAiPanel");
