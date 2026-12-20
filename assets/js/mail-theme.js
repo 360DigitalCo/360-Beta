@@ -62,7 +62,7 @@
   }
 
   function readAttribute(attributes,name) {
-    const expression=new RegExp("\\\\b"+name+"\\\\s*=\\\\s*(?:\\"([^\\"]*)\\"|'([^']*)'|([^\\\\s>]+))","i");
+    const expression=new RegExp("\\b"+name+"\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))","i");
     const match=String(attributes||"").match(expression);
     return match?(match[1]??match[2]??match[3]??""):"";
   }
@@ -82,7 +82,7 @@
   }
 
   function tagBackground(html,tagName) {
-    const match=String(html||"").match(new RegExp("<"+tagName+"\\\\b([^>]*)>","i"));
+    const match=String(html||"").match(new RegExp("<"+tagName+"\\b([^>]*)>","i"));
     if(!match) return null;
     const attributes=match[1]||"";
     return parseColor(readAttribute(attributes,"bgcolor"))
