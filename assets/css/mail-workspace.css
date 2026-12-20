@@ -408,7 +408,8 @@ body.dark #mailApp {
 #mailApp .mail-item:hover .mi-star, #mailApp .mi-star.starred { opacity: 1; }
 #mailApp .mi-star.starred { color: #e5a000; }
 #mailApp .mi-row-actions { display: none; flex: 0 0 auto; align-items: center; gap: 1px; margin-left: auto; }
-#mailApp .mail-item:hover .mi-row-actions { display: flex; }
+#mailApp .mail-item:hover .mi-row-actions,
+#mailApp .mail-item:focus-within .mi-row-actions { display: flex; }
 #mailApp .mi-row-actions button {
     width: 28px;
     height: 28px;
