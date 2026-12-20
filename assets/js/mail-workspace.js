@@ -516,7 +516,7 @@
         return store.drafts;
     }
 
-    function openDraft(id) {
+    async function openDraft(id) {
         const draft = store.drafts.find(item => item.id === id);
         if (!draft || !window.Mail360) return;
         activeDraftId = id;
@@ -537,6 +537,14 @@
         $('cSelfDestructToggle').checked = !!draft.selfDestruct;
         $('cScheduleRow').style.display = draft.scheduleEnabled ? 'flex' : 'none';
         $('cScheduleAt').value = draft.scheduleAt || '';
+        if (draft.replyContext && window.Mail360.restoreReplyDraftContext) {
+            try {
+                await window.Mail360.restoreReplyDraftContext(draft.replyContext);
+            } catch (error) {
+                console.warn('360 Mail could not restore the reply thread for this draft:', error?.message || error);
+                showToast('Draft restored, but its original conversation could not be loaded.');
+            }
+        }
         $('draftSaveStatus').textContent = 'Draft restored from this browser.';
         $('cTo').focus();
     }
@@ -556,6 +564,7 @@
             selfDestruct: $('cSelfDestructToggle').checked,
             scheduleEnabled: $('cScheduleRow').style.display !== 'none',
             scheduleAt: $('cScheduleAt').value,
+            replyContext: window.Mail360?.getReplyDraftContext?.() || null,
             updatedAt: Date.now()
         };
     }
