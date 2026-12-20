@@ -33,6 +33,12 @@ test('mail rule checkboxes keep a fixed square size inside text-field flex layou
     assert.match(css, /#mailRuleModal \\.mail-rule-modal-box[\\s\\S]*?min-height:\\s*0 !important/);
 });
 
+test('Mail selection controls and compose/settings switches are theme-styled', () => {
+    assert.match(css, /#mailApp \\.ml-check-all,[\\s\\S]*?#mailApp \\.mi-check\\s*\\{/);
+    assert.match(css, /#mailApp \\.opt-switch \\.slider::before,[\\s\\S]*?#composeModal \\.opt-switch \\.slider::before/);
+    assert.match(css, /#composeModal \\.opt-switch input:checked \\+ \\.slider/);
+});
+
 test('root-level dialogs and workspace controls are styled outside the app shell', () => {
     assert.match(css, /\\.mail-rule-modal-box\\s*\\{/);
     assert.match(css, /\\.mail-rule-check input\\s*\\{/);
