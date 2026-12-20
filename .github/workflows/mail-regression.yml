@@ -6,11 +6,13 @@ on:
     paths:
       - 'assets/js/mail.js'
       - 'assets/js/mail-threads.js'
+      - 'assets/js/mail-theme.js'
       - 'assets/js/mail-workspace.js'
       - 'assets/css/mail-enhancements.css'
       - '360mail.html'
       - 'apps/360mail.html'
       - 'tests/mail-threads.test.js'
+      - 'tests/mail-theme.test.js'
       - 'package.json'
       - '.github/workflows/mail-regression.yml'
   pull_request:
