@@ -1477,6 +1477,24 @@
     currentThreadKey = threadKey;
     currentThreadMessages = messages.slice();
 
+    const unreadIds = messages
+      .filter(message => message.direction === "in" && !message.read && !message.self_destruct)
+      .map(message => message.id);
+    if (unreadIds.length) {
+      const { error } = await sb.from("inbox").update({ read: true }).in("id", unreadIds);
+      if (!error) {
+        messages.forEach(message => {
+          if (unreadIds.includes(message.id)) {
+            message.read = true;
+            const cached = allEmails.find(item => item.id === message.id);
+            if (cached) cached.read = true;
+          }
+        });
+        updateBadge();
+        applyFilter();
+      }
+    }
+
     const isSent = latest.direction === "out";
     $("rdSubject").textContent = latest.subject || "(no subject)";
     const senderRaw = isSent ? (latest.to_addr || "") : (latest.from_addr || "");
