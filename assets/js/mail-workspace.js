@@ -809,13 +809,16 @@
         const confirmTitle = $('confirmOverlay')?.querySelector('.modal-title');
         const confirmSub = $('confirmOverlay')?.querySelector('.modal-sub');
         const confirmButton = $('confirmDelete');
+        const messageCount = threadMessages.length || 1;
+        const subject = messageCount > 1 ? 'conversation' : 'message';
+        const countDescription = messageCount > 1 ? ' all ' + messageCount + ' messages in this conversation' : ' this message';
         if (ctx.currentFolder === 'trash') {
-            if (confirmTitle) confirmTitle.textContent = 'Permanently delete message?';
-            if (confirmSub) confirmSub.textContent = 'This permanently removes the selected message from the mail server. This cannot be undone.';
+            if (confirmTitle) confirmTitle.textContent = 'Permanently delete ' + subject + '?';
+            if (confirmSub) confirmSub.textContent = 'This permanently removes' + countDescription + ' from the mail server. This cannot be undone.';
             if (confirmButton) confirmButton.textContent = 'Delete forever';
         } else {
-            if (confirmTitle) confirmTitle.textContent = 'Move message to Trash?';
-            if (confirmSub) confirmSub.textContent = 'This moves the message to this browser’s Trash. Open Trash to restore it or permanently delete it from the mail server.';
+            if (confirmTitle) confirmTitle.textContent = 'Move ' + subject + ' to Trash?';
+            if (confirmSub) confirmSub.textContent = 'This moves' + countDescription + ' to this browser’s Trash. Open Trash to restore it or permanently delete it from the mail server.';
             if (confirmButton) confirmButton.textContent = 'Move to Trash';
         }
     }
