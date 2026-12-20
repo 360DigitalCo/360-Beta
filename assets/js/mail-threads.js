@@ -3,7 +3,8 @@
 
   function safeHeader(value,maxLength=4000){
     if(typeof value!=="string") return "";
-    return value.replace(/[\r\n\0]/g,"").trim().slice(0,maxLength);
+    if(/[\r\n\0]/.test(value)) return "";
+    return value.trim().slice(0,maxLength);
   }
 
   function normalizeMessageId(value){
