@@ -2077,31 +2077,42 @@
 
   // ── Star ───────────────────────────────────────────────────
   async function toggleStar(id) {
-    const email = allEmails.find(item => item.id === id) || currentThreadMessages.find(item => item.id === id);
+    const cachedThread = [...mailThreadCache.values()].find(messages => messages.some(message => message.id === id)) || [];
+    const email = allEmails.find(item => item.id === id)
+      || currentThreadMessages.find(item => item.id === id)
+      || cachedThread.find(item => item.id === id);
     if (!email) return;
+
     const previous = !!email.starred;
     const next = !previous;
     email.starred = next;
-    const cached = allEmails.find(item => item.id === id);
-    if (cached) cached.starred = next;
+    const updateCopies = messages => messages?.forEach(message => {
+      if (message.id === id) message.starred = next;
+    });
+    updateCopies(allEmails);
+    updateCopies(currentThreadMessages);
+    updateCopies(cachedThread);
 
     const { error } = await sb.from("inbox").update({ starred: next }).eq("id", id);
     if (error) {
       email.starred = previous;
-      if (cached) cached.starred = previous;
+      updateCopies(allEmails);
+      updateCopies(currentThreadMessages);
+      updateCopies(cachedThread);
       renderList();
       window.MailWorkspace?.notifyError?.("Could not update the star: " + error.message);
       return;
     }
 
-    const thread = currentThreadMessages.length
+    const threadKey = window.MailThreads ? MailThreads.getThreadKey(email) : String(email.thread_key || email.id);
+    const thread = threadKey === currentThreadKey && currentThreadMessages.length
       ? currentThreadMessages
-      : getLoadedThreadMessages(email);
+      : (mailThreadCache.get(threadKey) || getLoadedThreadMessages(email));
     const activeThreadStar = thread.find(message => message.starred);
     const starButton = $("rdStar");
-    if (currentThreadMessages.some(message => message.id === id) && starButton) {
+    if (threadKey === currentThreadKey && starButton) {
       starButton.innerHTML = '<span data-octicon="' + (activeThreadStar ? "star-fill" : "star") + '"></span> ' + (activeThreadStar ? "Unstar" : "Star");
-      starButton.onclick = () => toggleStar((currentThreadMessages.find(message => message.starred) || currentThreadMessages[currentThreadMessages.length - 1] || email).id);
+      starButton.onclick = () => toggleStar((thread.find(message => message.starred) || thread[thread.length - 1] || email).id);
       if (window.Octicons) Octicons.hydrate(starButton);
     }
 
