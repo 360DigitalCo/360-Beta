@@ -193,8 +193,18 @@
         let dismissed = false;
 
         function updateHint() {
+            const selection = root.getSelection?.();
+            if (!selection?.rangeCount || !editor.contains(selection.getRangeAt(0).startContainer)
+                || isProtectedNode(selection.getRangeAt(0).startContainer, editor)) {
+                current = null;
+                hint.hidden = true;
+                return;
+            }
             const before = rangeTextToCaret(editor);
-            const suggestion = suggestSentence(before, editor.innerText || editor.textContent || '');
+            const authoredContent = editor.cloneNode(true);
+            authoredContent.querySelectorAll('blockquote, a, code, pre, [data-mail-quoted], .gmail_quote, .yahoo_quoted').forEach(node => node.remove());
+            const fullText = authoredContent.innerText || authoredContent.textContent || '';
+            const suggestion = suggestSentence(before, fullText);
             current = suggestion;
             hint.replaceChildren();
             if (!suggestion || dismissed || source?.classList.contains('show')) {
