@@ -692,12 +692,14 @@
 
     return groups.map(thread => {
       const matchedMessages = thread.messages.filter(message => matchedIds.has(message.id));
+      const selectionId = thread.latest?.id || thread.messages[thread.messages.length - 1]?.id;
       const messages = thread.key === currentThreadKey && currentThreadMessages.length
         ? currentThreadMessages
         : (mailThreadCache.get(thread.key) || thread.messages);
       const latest = messages[messages.length - 1] || thread.latest;
       return {
         ...thread,
+        selectionId,
         messages,
         latest,
         count: messages.length,
@@ -842,10 +844,11 @@
               : "";
         })();
 
+      const selectionId = thread.selectionId || e.id;
       return '<div class="mail-item' + (unread ? " unread" : "") + (active ? " active" : "") +
-        (selected ? " selected" : "") + '" data-id="' + esc(e.id) + '" data-thread-key="' + esc(thread.key) + '" tabindex="0">' +
+        (selected ? " selected" : "") + '" data-id="' + esc(selectionId) + '" data-thread-key="' + esc(thread.key) + '" tabindex="0">' +
         '<label class="mi-check-wrap" title="Select conversation">' +
-          '<input type="checkbox" class="mi-check" data-id="' + esc(e.id) + '" aria-label="Select conversation with ' + esc(display) + '" ' + (selected ? "checked" : "") + '>' +
+          '<input type="checkbox" class="mi-check" data-id="' + esc(selectionId) + '" aria-label="Select conversation with ' + esc(display) + '" ' + (selected ? "checked" : "") + '>' +
           '<span aria-hidden="true"></span></label>' +
         '<span class="mi-avatar" aria-hidden="true">' + avatarMarkup(avatarRaw) + '</span>' +
         '<div class="mi-content"><div class="mi-row1">' +
