@@ -45,6 +45,18 @@ test('does not suggest a sentence for a completely empty editor', () => {
     assert.equal(suggestSentence('', ''), null);
 });
 
+test('does not append a generic closing after an unrelated finished sentence', () => {
+    assert.equal(suggestSentence('The report is ready.', 'The report is ready.'), null);
+    assert.equal(suggestSentence('We had a great weekend.', 'We had a great weekend.'), null);
+});
+
+test('offers a suggestion when the message context supports it', () => {
+    assert.deepEqual(suggestSentence('The file is attached.', 'The file is attached.'), {
+        insert: "\nPlease let me know if you have any trouble accessing it.",
+        preview: 'Please let me know if you have any trouble accessing it.'
+    });
+});
+
 test('centers fixed-width email tables without forcing a wider message layout', () => {
     const css = buildFallbackStyle('<body><table width="860"><tr><td>Message</td></tr></table></body>', false);
     assert.match(css, /body > table:not\(\[align='left'\]\)/);
