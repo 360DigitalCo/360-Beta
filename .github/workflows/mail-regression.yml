@@ -6,6 +6,7 @@ on:
     paths:
       - 'assets/js/mail.js'
       - 'assets/js/mail-threads.js'
+      - 'assets/js/mail-workspace.js'
       - 'assets/css/mail-enhancements.css'
       - '360mail.html'
       - 'apps/360mail.html'
