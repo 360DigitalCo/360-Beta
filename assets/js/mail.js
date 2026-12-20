@@ -2141,6 +2141,20 @@
     applyFilter();
   }
 
+  function invalidateThreadCacheForIds(ids) {
+    const removed = new Set(Array.isArray(ids) ? ids : [ids]);
+    if (!removed.size) return;
+    for (const [key, messages] of mailThreadCache) {
+      if (messages.some(message => removed.has(message.id))) mailThreadCache.delete(key);
+    }
+    if (currentThreadMessages.some(message => removed.has(message.id))) {
+      currentThreadMessages = currentThreadMessages.filter(message => !removed.has(message.id));
+      $("rdBody")?.querySelectorAll(".mail-thread-message").forEach(card => {
+        if (removed.has(card.dataset.messageId)) card.remove();
+      });
+    }
+  }
+
   // ── Delete ─────────────────────────────────────────────────
   function triggerDelete(id) { deleteTarget = id; $("confirmOverlay").classList.add("open"); }
   $("confirmCancel").addEventListener("click", () => { $("confirmOverlay").classList.remove("open"); deleteTarget = null; });
@@ -2155,6 +2169,7 @@
       if (error) throw error;
       const deletedIds = new Set((data || []).map(row => row.id));
       if (deletedIds.size) {
+        invalidateThreadCacheForIds([...deletedIds]);
         allEmails = allEmails.filter(email => !deletedIds.has(email.id));
         if (deletedIds.has(selectedId)) {
           selectedId = null;
@@ -3808,6 +3823,7 @@
       if (missing.length) {
         throw new Error("Supabase confirmed deletion of " + deletedIds.size + " of " + list.length + " selected message(s). The remaining messages were not changed.");
       }
+      invalidateThreadCacheForIds(list);
       allEmails = allEmails.filter(item => !list.includes(item.id));
       if (list.includes(selectedId)) {
         selectedId = null;
