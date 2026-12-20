@@ -3756,7 +3756,11 @@
     },
     async restoreReplyDraftContext(saved) {
       currentReplyContext = saved?.headers && typeof saved.headers === "object"
-        ? { ...saved.headers }
+        ? {
+            inReplyTo: window.MailThreads?.safeHeader(saved.headers.inReplyTo, 998) || null,
+            references: window.MailThreads?.safeHeader(saved.headers.references, 3800) || null,
+            threadKey: window.MailThreads?.safeHeader(saved.headers.threadKey, 998) || null
+          }
         : null;
       currentReplyMessages = [];
       const ids = [...new Set(Array.isArray(saved?.messageIds) ? saved.messageIds.filter(id => typeof id === "string" && id) : [])].slice(-8);
