@@ -684,7 +684,19 @@
 
     return groups.map(thread => {
       const matchedMessages = thread.messages.filter(message => matchedIds.has(message.id));
-      return { ...thread, matchedMessages };
+      const messages = thread.key === currentThreadKey && currentThreadMessages.length
+        ? currentThreadMessages
+        : thread.messages;
+      const latest = messages[messages.length - 1] || thread.latest;
+      return {
+        ...thread,
+        messages,
+        latest,
+        count: messages.length,
+        unreadCount: messages.filter(message => message.direction === "in" && !message.read).length,
+        starred: messages.some(message => message.starred),
+        matchedMessages
+      };
     }).filter(thread => {
       if (!thread.matchedMessages.length) return false;
       const pageAnchor = thread.matchedMessages[thread.matchedMessages.length - 1];
