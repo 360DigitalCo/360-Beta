@@ -2635,6 +2635,7 @@
       ? "Draft replaced."
       : "Suggestion inserted below the existing draft.";
     $("cAiStatus").className = "mail-writing-status ok";
+    (source.classList.contains("show") ? source : editor).dispatchEvent(new Event("input", { bubbles: true }));
     updateToolbarState();
   }
 
