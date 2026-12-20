@@ -32,6 +32,9 @@
   let pendingSendRequestId = null;
   let pendingSendFingerprint = null;
   let currentReplyContext = null;
+  let currentReplyMessages = [];
+  let currentThreadKey = "";
+  let currentThreadMessages = [];
   let mailRealtimeChannel = null;
   const MAIL_PAGE_SIZE = 30;
   const MAIL_LIST_COLUMNS = "id,direction,from_addr,to_addr,subject,body_text,resend_id,read,starred,received_at,attachments,status,scheduled_at,expires_at,self_destruct,spf_status,dkim_status,dmarc_status,sender_user_id,client_request_id,message_id,in_reply_to,references_header,thread_key";
