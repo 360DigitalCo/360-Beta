@@ -1015,8 +1015,12 @@
     $("confirmOverlay").classList.add("open");
   });
   $("bulkClearBtn")?.addEventListener("click", () => {
+    mailSelectionSequence++;
+    mailSelectionLoading = false;
+    $("mailListScroll")?.classList.remove("mail-selection-loading");
     selectedIds.clear();
     _selectionAnchorId = null;
+    updateBulkBar();
     renderList();
     window.dispatchEvent(new CustomEvent("mail360:selection"));
   });
@@ -1053,6 +1057,9 @@
     if (event.key !== "Escape" || !selectedIds.size) return;
     if (event.target?.closest("input, textarea, select, [contenteditable='true']")) return;
     event.preventDefault();
+    mailSelectionSequence++;
+    mailSelectionLoading = false;
+    $("mailListScroll")?.classList.remove("mail-selection-loading");
     selectedIds.clear();
     _selectionAnchorId = null;
     updateBulkBar();
@@ -3803,6 +3810,9 @@
     },
     clearSelection() {
       selectedId = null;
+      mailSelectionSequence++;
+      mailSelectionLoading = false;
+      $("mailListScroll")?.classList.remove("mail-selection-loading");
       selectedIds.clear();
       hideReadPane();
       renderList();
@@ -3817,6 +3827,9 @@
       });
     },
     clearBulkSelection() {
+      mailSelectionSequence++;
+      mailSelectionLoading = false;
+      $("mailListScroll")?.classList.remove("mail-selection-loading");
       selectedIds.clear();
       _selectionAnchorId = null;
       renderList();
