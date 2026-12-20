@@ -28,6 +28,16 @@ test('focus mode puts the message body before the action bar and hides search ch
     assert.match(css, /reader-open\[data-reader-layout="focus"\] \.mail-global-search[\s\S]*?display:\s*none/);
 });
 
+test('root-level dialogs and workspace controls are styled outside the app shell', () => {
+    assert.match(css, /\\.mail-rule-modal-box\\s*\\{/);
+    assert.match(css, /\\.mail-rule-check input\\s*\\{/);
+    assert.match(css, /\\.mail-snooze-menu\\.open[\\s\\S]*display:\\s*flex/);
+    assert.match(css, /\\.mail-workspace-toast\\s*\\{[^}]*position:\\s*fixed/);
+    assert.match(css, /\\.contact-suggestions\\.open\\s*\\{\\s*display:\\s*block/);
+    assert.match(css, /#mailApp \\.mi-row-actions\\[role="menu"\\]\\s*\\{/);
+    assert.match(css, /#mailApp \\.draft-row\\s*\\{/);
+});
+
 test('mobile category picker remains a single centered icon with a usable touch target', () => {
     assert.match(css, /mail-category-trigger\s*\{[^}]*width:\s*36px/);
     assert.match(css, /mail-category-trigger > span:nth-child\(3\)\s*\{\s*display:\s*none/);
