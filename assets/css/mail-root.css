@@ -1372,3 +1372,126 @@ body.dark #composeModal .contact-suggestion { color: var(--txtd); }
     #mailRuleModal .mail-rule-form-grid { grid-template-columns: minmax(0,1fr); gap: 7px; }
     #mailRuleModal .mail-rule-enabled { display: inline-flex; align-items: center; gap: 9px; }
 }
+
+/* Theme-aware Mail selection controls. */
+#mailApp .ml-check-all,
+#mailApp .mi-check {
+    appearance: none;
+    -webkit-appearance: none;
+    display: inline-grid;
+    place-content: center;
+    box-sizing: border-box;
+    width: 17px;
+    height: 17px;
+    min-width: 17px;
+    min-height: 17px;
+    margin: 0;
+    border: 1px solid var(--mail-border);
+    border-radius: 4px;
+    color: #fff;
+    background: var(--mail-panel);
+    accent-color: var(--a);
+    cursor: pointer;
+    transition: background .12s ease, border-color .12s ease;
+}
+#mailApp .ml-check-all:checked,
+#mailApp .mi-check:checked,
+#mailApp .ml-check-all:indeterminate {
+    border-color: var(--a);
+    background: var(--a);
+}
+#mailApp .ml-check-all:checked::after,
+#mailApp .mi-check:checked::after {
+    width: 5px;
+    height: 9px;
+    border: solid #fff;
+    border-width: 0 2px 2px 0;
+    content: "";
+    transform: rotate(45deg);
+}
+#mailApp .ml-check-all:indeterminate::after {
+    width: 8px;
+    height: 2px;
+    border-radius: 1px;
+    background: #fff;
+    content: "";
+}
+#mailApp .ml-check-all:hover,
+#mailApp .mi-check:hover { border-color: var(--a); }
+#mailApp .ml-check-all:focus-visible,
+#mailApp .mi-check:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
+
+/* The shared mail.css switch is intentionally reasserted here so root Mail
+   remains fully styled even when only its own page stylesheet is refreshed. */
+#mailApp .opt-switch,
+#composeModal .opt-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 38px;
+    width: 38px;
+    height: 22px;
+    cursor: pointer;
+}
+#mailApp .opt-switch input,
+#composeModal .opt-switch input {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    opacity: 0;
+    cursor: pointer;
+}
+#mailApp .opt-switch .slider,
+#composeModal .opt-switch .slider {
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--mail-border, var(--br));
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--mail-text, var(--txt)) 13%, var(--mail-panel, var(--bg)));
+    cursor: pointer;
+    transition: background .16s ease, border-color .16s ease;
+}
+#mailApp .opt-switch .slider::before,
+#composeModal .opt-switch .slider::before {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--mail-panel, var(--bg));
+    box-shadow: 0 1px 3px rgba(0,0,0,.22);
+    content: "";
+    transition: transform .16s ease, background .16s ease;
+}
+#mailApp .opt-switch input:checked + .slider,
+#composeModal .opt-switch input:checked + .slider {
+    border-color: var(--a);
+    background: var(--a);
+}
+#mailApp .opt-switch input:checked + .slider::before,
+#composeModal .opt-switch input:checked + .slider::before {
+    transform: translateX(16px);
+    background: #fff;
+}
+#mailApp .opt-switch input:focus-visible + .slider,
+#composeModal .opt-switch input:focus-visible + .slider {
+    outline: 2px solid var(--a);
+    outline-offset: 3px;
+}
+#mailApp .opt-switch input:disabled + .slider,
+#composeModal .opt-switch input:disabled + .slider { opacity: .55; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+    #mailApp .ml-check-all,
+    #mailApp .mi-check,
+    #mailApp .opt-switch .slider,
+    #mailApp .opt-switch .slider::before,
+    #composeModal .opt-switch .slider,
+    #composeModal .opt-switch .slider::before { transition: none; }
+}
