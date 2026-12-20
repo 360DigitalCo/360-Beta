@@ -1494,6 +1494,7 @@
         applyFilter();
       }
     }
+    if (requestId !== openEmailSequence || selectedId !== id) return;
 
     const isSent = latest.direction === "out";
     $("rdSubject").textContent = latest.subject || "(no subject)";
