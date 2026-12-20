@@ -1176,6 +1176,394 @@
     oldFrame.replaceWith(iframe);
   }
 
+  function replySubject(subject) {
+    const value = String(subject || "").trim();
+    return /^re\s*:/i.test(value) ? value : "Re: " + (value || "(no subject)");
+  }
+
+  function replyToThreadMessage(message) {
+    if (!message) return;
+    const index = currentThreadMessages.findIndex(item => item.id === message.id);
+    const contextMessages = index >= 0 ? currentThreadMessages.slice(0, index + 1) : [message];
+    const headers = window.MailThreads
+      ? MailThreads.buildReplyHeaders(contextMessages, message)
+      : {
+          inReplyTo: message.message_id || null,
+          references: [message.references_header, message.message_id].filter(Boolean).join(" ").slice(0, 4000),
+          threadKey: message.thread_key || message.message_id || null
+        };
+    const rawRecipient = message.direction === "out" ? message.to_addr : message.from_addr;
+    const recipient = normalizeMailboxAddress(rawRecipient) || String(rawRecipient || "").trim();
+    openCompose(recipient, replySubject(message.subject));
+    currentReplyContext = headers;
+    currentReplyMessages = contextMessages;
+  }
+
+  async function fetchConversationMessages(email) {
+    if (!email) return [];
+    const threadKey = String(email.thread_key || "").trim();
+    if (!threadKey) return getLoadedThreadMessages(email);
+
+    const messages = [];
+    const pageSize = 200;
+    const maxMessages = 2000;
+    for (let offset = 0; offset < maxMessages; offset += pageSize) {
+      const { data, error } = await sb.from("inbox_readable")
+        .select(MAIL_LIST_COLUMNS)
+        .eq("owner_email", mailAddress)
+        .eq("thread_key", threadKey)
+        .order("received_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (error) throw error;
+      const batch = data || [];
+      messages.push(...batch);
+      if (batch.length < pageSize) break;
+    }
+
+    if (!messages.length) return getLoadedThreadMessages(email);
+    const hydrated = await Promise.all(messages.map(async message => {
+      const previous = allEmails.find(item => item.id === message.id);
+      const merged = { ...previous, ...message };
+      if (previous?._bodyLoaded) {
+        merged.body_html = previous.body_html;
+        merged._bodyLoaded = true;
+      }
+      if (previous?._resolvedAttachments) {
+        merged._resolvedAttachments = previous._resolvedAttachments;
+        merged._resolvedAttachmentsAt = previous._resolvedAttachmentsAt;
+      }
+      await decryptEmail(merged);
+      return merged;
+    }));
+    await hydrateMailPreviews(hydrated, mailAddress);
+    return hydrated.sort((a, b) =>
+      new Date(a.received_at || 0).getTime() - new Date(b.received_at || 0).getTime()
+    );
+  }
+
+  function appendThreadAttachments(container, message) {
+    const attachments = message._resolvedAttachments || message.attachments || [];
+    if (!attachments.length) return;
+
+    const wrap = document.createElement("div");
+    wrap.className = "att-list";
+    const risky = attachments.filter(item => DANGEROUS_EXT.test(item.filename || ""));
+    wrap.innerHTML = '<div class="att-list-title"><span data-octicon="attach"></span> ' +
+      attachments.length + ' attachment' + (attachments.length > 1 ? "s" : "") + '</div>' +
+      (risky.length ? '<div class="att-warning"><span data-octicon="alert"></span> ' +
+        risky.length + ' attachment' + (risky.length > 1 ? "s are" : " is") +
+        ' an executable file type. Only open it when you trust the sender.</div>' : "") +
+      attachments.map(item => {
+        const name = String(item.filename || "attachment");
+        const href = safeAttachmentUrl(item.download_url)
+          ? '<a class="att-dl" href="' + esc(safeAttachmentUrl(item.download_url)) + '" target="_blank" rel="noopener noreferrer" download="' + esc(name) + '">⬇</a>'
+          : '<span class="att-dl" style="opacity:.4" title="Not available for download">⬇</span>';
+        return '<div class="att-chip' + (DANGEROUS_EXT.test(name) ? " att-risky" : "") + '">' +
+          '<span class="att-icon">' + attIcon(item.content_type) + '</span>' +
+          '<span class="att-name">' + esc(name) + '</span>' +
+          '<span class="att-size">' + fmtSize(item.size) + '</span>' + href + '</div>';
+      }).join("");
+    container.appendChild(wrap);
+    if (window.Octicons) Octicons.hydrate(wrap);
+  }
+
+  async function loadThreadMessageBody(message, container, card, requestId, threadKey) {
+    const isCurrent = () =>
+      requestId === openEmailSequence &&
+      selectedId &&
+      currentThreadKey === threadKey &&
+      container.isConnected;
+
+    const loading = document.createElement("div");
+    loading.className = "mail-body-plain";
+    loading.textContent = "Loading message…";
+    container.replaceChildren(loading);
+
+    try {
+      if (!message._bodyLoaded) {
+        const { data, error } = await sb.from("inbox_readable")
+          .select("body_html,body_text")
+          .eq("id", message.id)
+          .eq("owner_email", mailAddress)
+          .maybeSingle();
+        if (error) throw error;
+        if (!data) throw new Error("This message is no longer available.");
+        message.body_html = data.body_html || "";
+        message.body_text = data.body_text || message.body_text || "";
+        await decryptEmail(message);
+        message._bodyLoaded = true;
+      }
+      if (!isCurrent()) return;
+
+      await resolveEmailAttachments(message);
+      if (!isCurrent()) return;
+      container.replaceChildren();
+
+      if (message.self_destruct && message.direction === "in") {
+        const banner = document.createElement("div");
+        banner.className = "burn-banner";
+        banner.textContent = "This message will self-destruct after it is opened.";
+        container.appendChild(banner);
+      }
+
+      if (message.body_html) {
+        const blockImages = localStorage.getItem("360mail_blockImages") !== "false";
+        let imageBar = null;
+        if (blockImages) {
+          imageBar = document.createElement("div");
+          imageBar.className = "mail-img-bar";
+          imageBar.innerHTML = '<span>Remote images are blocked to prevent tracking.</span><button class="mail-img-load-btn" type="button">Load images</button>';
+          container.appendChild(imageBar);
+        }
+
+        let iframe = renderEmailIframe(emailHtmlWithInlineAttachments(message), blockImages);
+        container.appendChild(iframe);
+        imageBar?.querySelector(".mail-img-load-btn").addEventListener("click", () => {
+          imageBar.remove();
+          iframe._360MailCleanup?.();
+          iframe.remove();
+          iframe = renderEmailIframe(emailHtmlWithInlineAttachments(message), false);
+          container.appendChild(iframe);
+        });
+      } else if (message.body_text) {
+        const plain = document.createElement("pre");
+        plain.className = "mail-body-plain";
+        plain.textContent = message.body_text;
+        container.appendChild(plain);
+      } else {
+        const empty = document.createElement("div");
+        empty.className = "mail-body-plain";
+        empty.style.opacity = ".4";
+        empty.textContent = "No message body.";
+        container.appendChild(empty);
+      }
+
+      appendThreadAttachments(container, message);
+
+      const actions = document.createElement("div");
+      actions.className = "mail-thread-message-actions";
+      const reply = document.createElement("button");
+      reply.type = "button";
+      reply.className = "mail-thread-message-reply";
+      reply.textContent = "Reply";
+      reply.setAttribute("aria-label", "Reply to " + senderDisplayName(message.direction === "out" ? message.to_addr : message.from_addr));
+      reply.addEventListener("click", event => {
+        event.stopPropagation();
+        replyToThreadMessage(message);
+      });
+      actions.appendChild(reply);
+      container.appendChild(actions);
+
+      if (message.direction === "in" && !message.read) {
+        const { error } = await sb.from("inbox").update({ read: true }).eq("id", message.id);
+        if (!error) {
+          message.read = true;
+          const cached = allEmails.find(item => item.id === message.id);
+          if (cached) cached.read = true;
+          updateBadge();
+          applyFilter();
+        }
+      }
+
+      if (message.self_destruct && message.direction === "in") {
+        await burnEmail(message.id);
+        card.remove();
+        currentThreadMessages = currentThreadMessages.filter(item => item.id !== message.id);
+        if (!currentThreadMessages.length) {
+          selectedId = null;
+          hideReadPane();
+        }
+      }
+    } catch (error) {
+      if (!isCurrent()) return;
+      const failed = document.createElement("div");
+      failed.className = "mail-body-plain";
+      failed.textContent = "Could not load this message: " + (error?.message || "Unknown error");
+      container.replaceChildren(failed);
+    }
+  }
+
+  function renderThreadMessages(messages, requestId, threadKey) {
+    const body = $("rdBody");
+    body.querySelectorAll(".mail-body-iframe").forEach(frame => frame._360MailCleanup?.());
+    body.replaceChildren();
+    currentThreadMessages = messages.slice();
+
+    messages.forEach((message, index) => {
+      const expanded = index === messages.length - 1;
+      const card = document.createElement("article");
+      card.className = "mail-thread-message" + (expanded ? " expanded" : "");
+      card.dataset.messageId = message.id;
+
+      const header = document.createElement("button");
+      header.type = "button";
+      header.className = "mail-thread-message-header";
+      header.setAttribute("aria-expanded", expanded ? "true" : "false");
+      const senderRaw = message.direction === "out" ? (message.to_addr || "") : (message.from_addr || "");
+      const senderName = message.direction === "out" ? "You" : senderDisplayName(message.from_addr);
+      header.setAttribute("aria-label", (expanded ? "Collapse" : "Expand") + " message from " + senderName);
+
+      const avatar = document.createElement("span");
+      avatar.className = "mail-thread-avatar";
+      avatar.innerHTML = avatarMarkup(senderRaw);
+
+      const info = document.createElement("span");
+      info.className = "mail-thread-message-info";
+      const from = document.createElement("span");
+      from.className = "mail-thread-message-from";
+      from.textContent = senderName;
+      const to = document.createElement("span");
+      to.className = "mail-thread-message-to";
+      to.textContent = "To: " + (message.to_addr || "Unknown recipient");
+      info.append(from, to);
+
+      const meta = document.createElement("time");
+      meta.className = "mail-thread-message-meta";
+      meta.dateTime = message.received_at || "";
+      meta.textContent = fmtDate(message.received_at);
+
+      const toggle = document.createElement("span");
+      toggle.className = "mail-thread-message-toggle";
+      toggle.textContent = expanded ? "Hide" : "Show";
+      header.append(avatar, info, meta, toggle);
+
+      const content = document.createElement("div");
+      content.className = "mail-thread-message-content";
+      content.hidden = !expanded;
+      card.append(header, content);
+      body.appendChild(card);
+
+      header.addEventListener("click", () => {
+        const shouldExpand = content.hidden;
+        content.hidden = !shouldExpand;
+        header.setAttribute("aria-expanded", shouldExpand ? "true" : "false");
+        card.classList.toggle("expanded", shouldExpand);
+        toggle.textContent = shouldExpand ? "Hide" : "Show";
+        if (shouldExpand && content.dataset.loaded !== "true") {
+          content.dataset.loaded = "true";
+          void loadThreadMessageBody(message, content, card, requestId, threadKey);
+        }
+      });
+
+      if (expanded) {
+        content.dataset.loaded = "true";
+        void loadThreadMessageBody(message, content, card, requestId, threadKey);
+      }
+    });
+
+    hydrateAvatarImages(body);
+    if (window.Octicons) Octicons.hydrate(body);
+  }
+
+  async function openEmailThread(id, messages, requestId) {
+    const selected = messages.find(message => message.id === id) || messages[messages.length - 1];
+    const latest = messages[messages.length - 1] || selected;
+    const threadKey = window.MailThreads
+      ? MailThreads.getThreadKey(latest)
+      : String(latest?.thread_key || latest?.id || "");
+    currentThreadKey = threadKey;
+    currentThreadMessages = messages.slice();
+
+    const isSent = latest.direction === "out";
+    $("rdSubject").textContent = latest.subject || "(no subject)";
+    const senderRaw = isSent ? (latest.to_addr || "") : (latest.from_addr || "");
+    const rdAvatar = $("rdAvatar");
+    if (rdAvatar) {
+      rdAvatar.innerHTML = avatarMarkup(senderRaw);
+      hydrateAvatarImages(rdAvatar.parentElement || rdAvatar);
+    }
+    const rdFrom = $("rdFrom");
+    if (rdFrom) rdFrom.textContent = isSent ? "You" : senderDisplayName(latest.from_addr);
+    const rdAddr = $("rdAddr");
+    if (rdAddr) rdAddr.textContent = isSent ? "To: " + (latest.to_addr || "") : "To: " + (latest.to_addr || "");
+    const rdTime = $("rdTime");
+    if (rdTime) rdTime.textContent = fmtDate(latest.received_at);
+
+    const badges = [];
+    const { flags, level } = scoreEmail(latest, true);
+    if (level === "danger") badges.push('<span class="mrh-badge burn"><span data-octicon="alert"></span> ' + flags.map(flag => esc(flag.text)).join(" · ") + '</span>');
+    else if (level === "warn") badges.push('<span class="mrh-badge"><span data-octicon="alert"></span> ' + flags.map(flag => esc(flag.text)).join(" · ") + '</span>');
+    if (messages.some(message => message.e2ee || message._decrypted)) badges.push('<span class="mrh-badge e2ee"><span data-octicon="lock"></span> Encrypted messages</span>');
+    badges.push('<span class="mrh-badge thread-count">' + messages.length + ' messages</span>');
+    $("rdBadges").innerHTML = badges.join("");
+    if (window.Octicons) Octicons.hydrate($("rdBadges"));
+
+    renderThreadMessages(messages, requestId, threadKey);
+
+    $("rdBack").style.display = window.innerWidth < 900 ? "flex" : "none";
+    if (window.innerWidth < 900) {
+      $("mailReadPane").classList.add("show");
+      $("mailListPanel").classList.remove("show");
+    }
+
+    $("rdReply").onclick = () => replyToThreadMessage(latest);
+    $("rdForward").onclick = () => openCompose("", "Fwd: " + (latest.subject || ""),
+      null, "\n\n--- Forwarded ---\nFrom: " + (latest.from_addr || "") + "\n\n" + (latest.body_text || stripHtml(latest.body_html || "")));
+
+    const starredMessage = messages.find(message => message.starred);
+    $("rdStar").innerHTML = '<span data-octicon="' + (starredMessage ? "star-fill" : "star") + '"></span> ' + (starredMessage ? "Unstar" : "Star");
+    $("rdStar").onclick = () => toggleStar((currentThreadMessages.find(message => message.starred) || latest).id);
+    $("rdDelete").onclick = () => {
+      deleteTarget = messages.map(message => message.id);
+      const title = $("confirmOverlay").querySelector(".modal-title");
+      const description = $("confirmOverlay").querySelector(".modal-sub");
+      if (title) title.textContent = "Delete conversation?";
+      if (description) description.textContent = "This will permanently remove all " + messages.length + " messages in this conversation.";
+      $("confirmOverlay").classList.add("open");
+    };
+    $("rdCancelSchedule").style.display = latest.status === "scheduled" ? "flex" : "none";
+    $("rdCancelSchedule").onclick = () => cancelScheduled(latest.id);
+    loadSenderAvatars(messages).then(changed => {
+      if (changed && currentThreadKey === threadKey && requestId === openEmailSequence) {
+        hydrateAvatarImages(body);
+        renderList();
+      }
+    });
+    window.dispatchEvent(new CustomEvent("mail360:opened"));
+  }
+
+  async function openEmail(id) {
+    const requestId = ++openEmailSequence;
+    selectedId = id;
+    const email = allEmails.find(item => item.id === id);
+    if (!email) return;
+    renderList();
+
+    const settingsPanel = $("mailSettings");
+    if (settingsPanel) settingsPanel.style.display = "none";
+    $("noMailSelected").style.display = "none";
+    $("mailReadContent").style.display = "flex";
+    const body = $("rdBody");
+    body.querySelectorAll(".mail-body-iframe").forEach(frame => frame._360MailCleanup?.());
+    const loading = document.createElement("div");
+    loading.className = "mail-body-plain";
+    loading.textContent = "Loading conversation…";
+    body.replaceChildren(loading);
+
+    let messages = getLoadedThreadMessages(email);
+    try {
+      const fetched = await fetchConversationMessages(email);
+      if (fetched.length) messages = fetched;
+    } catch (error) {
+      console.warn("360 Mail could not load the full conversation:", error?.message || error);
+    }
+
+    if (requestId !== openEmailSequence || selectedId !== id) return;
+    if (messages.length > 1) {
+      messages.sort((a, b) => new Date(a.received_at || 0).getTime() - new Date(b.received_at || 0).getTime());
+      currentThreadMessages = messages.slice();
+      const latest = messages[messages.length - 1];
+      currentThreadKey = window.MailThreads ? MailThreads.getThreadKey(latest) : String(latest.thread_key || latest.id);
+      await openEmailThread(id, messages, requestId);
+      return;
+    }
+
+    currentThreadMessages = messages.slice();
+    currentThreadKey = window.MailThreads ? MailThreads.getThreadKey(email) : String(email.thread_key || email.id);
+    await openSingleEmail(id);
+  }
+
   async function openSingleEmail(id) {
     const requestId = ++openEmailSequence;
     selectedId = id;
