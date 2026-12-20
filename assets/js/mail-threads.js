@@ -12,8 +12,9 @@
   }
 
   function parseMessageIds(value){
-    if(typeof value!=="string" || !value.trim()) return [];
-    const matches=value.match(/<[^<>\s]+>|[^\s,]+/g) || [];
+    const safe=safeHeader(value,4000);
+    if(!safe) return [];
+    const matches=safe.match(/<[^<>\s]+>|[^\s,]+/g) || [];
     return matches.map(item=>item.trim()).filter(Boolean);
   }
 
