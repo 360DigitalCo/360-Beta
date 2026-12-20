@@ -509,6 +509,45 @@
       </div>
     </div>
     <div id="cE2eeIndicator" class="compose-e2ee"></div>
+    <div class="mail-writing-assistant">
+      <button class="mail-writing-trigger" id="cAiAssistBtn" type="button" aria-expanded="false" aria-controls="cAiPanel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 16 .9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16Z"/></svg>
+        Help me write
+      </button>
+      <div class="mail-writing-panel" id="cAiPanel" hidden>
+        <div class="mail-writing-controls">
+          <label class="mail-writing-action">
+            <span>Action</span>
+            <select id="cAiAction">
+              <option value="improve">Improve writing</option>
+              <option value="professional">Make professional</option>
+              <option value="friendly">Make friendlier</option>
+              <option value="shorter">Make shorter</option>
+              <option value="longer">Expand</option>
+              <option value="grammar">Fix grammar</option>
+              <option value="reply" disabled>Draft a reply</option>
+              <option value="draft">Write from instructions</option>
+            </select>
+          </label>
+          <label class="mail-writing-instruction">
+            <span>Additional instructions</span>
+            <input id="cAiInstruction" type="text" maxlength="500" placeholder="Optional: keep it brief and confident"/>
+          </label>
+          <button class="mail-writing-generate" id="cAiGenerate" type="button">Generate</button>
+        </div>
+        <div class="mail-writing-preview" id="cAiPreview" hidden>
+          <label for="cAiOutput">Suggestion</label>
+          <textarea id="cAiOutput" rows="6" readonly spellcheck="true"></textarea>
+          <div class="mail-writing-actions">
+            <button type="button" id="cAiReplace">Replace draft</button>
+            <button type="button" id="cAiInsert">Insert below</button>
+            <button type="button" id="cAiDiscard">Discard</button>
+          </div>
+        </div>
+        <div class="mail-writing-status" id="cAiStatus" role="status" aria-live="polite"></div>
+        <p class="mail-writing-disclosure">When you generate a suggestion, your draft and any conversation context used for a reply are sent to 360's writing service. Suggestions are never sent automatically.</p>
+      </div>
+    </div>
     <div class="compose-toolbar">
       <button class="fmt-btn" data-cmd="bold" title="Bold"><b>B</b></button>
       <button class="fmt-btn" data-cmd="italic" title="Italic"><i>I</i></button>
@@ -720,7 +759,8 @@
   </div>
 </div>
 <div class="mail-workspace-toast" id="mailWorkspaceToast" role="status" aria-live="polite"><span id="mailWorkspaceToastText"></span><button type="button" id="mailWorkspaceUndo" hidden>Undo</button></div>
-<script src="/assets/js/mail.js?v=20261219-15"></script>
+<script src="/assets/js/mail-threads.js?v=1"></script>
+<script src="/assets/js/mail.js?v=20261220-1"></script>
 <script src="/assets/js/mail-workspace.js?v=7"></script>
 </body>
 </html>
