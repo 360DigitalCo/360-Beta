@@ -898,30 +898,44 @@
   }
 
   const selectedIds = new Set();
+  let mailSelectionLoading = false;
   let _selectionAnchorId = null;
 
-  function toggleSelect(id, ev) {
+  async function toggleSelect(id, ev) {
+    if (mailSelectionLoading) return;
     const threads = visibleThreads();
     const idx = threads.findIndex(thread => thread.latest?.id === id || thread.messages.some(message => message.id === id));
     const anchorIndex = threads.findIndex(thread => thread.latest?.id === _selectionAnchorId || thread.messages.some(message => message.id === _selectionAnchorId));
     const target = threads[idx];
     if (!target) return;
 
-    const setThreadSelection = (thread, selected) => {
-      thread.messages.forEach(message => {
-        if (selected) selectedIds.add(message.id);
-        else selectedIds.delete(message.id);
-      });
-    };
+    const selectedThreads = ev?.shiftKey && anchorIndex >= 0 && idx >= 0
+      ? threads.slice(Math.min(anchorIndex, idx), Math.max(anchorIndex, idx) + 1)
+      : [target];
+
+    mailSelectionLoading = true;
+    $("mailListScroll")?.classList.add("mail-selection-loading");
+    let completeThreads = selectedThreads;
+    try {
+      completeThreads = await fetchCompleteThreads(selectedThreads);
+    } catch (error) {
+      console.warn("360 Mail could not load every message in the selected conversation:", error?.message || error);
+      window.MailWorkspace?.notifyError?.("Some older conversation messages could not be loaded. Only the messages currently available were selected.");
+    } finally {
+      mailSelectionLoading = false;
+      $("mailListScroll")?.classList.remove("mail-selection-loading");
+    }
 
     if (ev?.shiftKey && anchorIndex >= 0 && idx >= 0) {
-      const lo = Math.min(anchorIndex, idx);
-      const hi = Math.max(anchorIndex, idx);
-      for (let i = lo; i <= hi; i++) setThreadSelection(threads[i], true);
+      completeThreads.forEach(thread => thread.messages.forEach(message => selectedIds.add(message.id)));
     } else {
-      const allSelected = target.messages.every(message => selectedIds.has(message.id));
-      setThreadSelection(target, !allSelected);
-      _selectionAnchorId = target.latest?.id || id;
+      const complete = completeThreads[0] || target;
+      const allSelected = complete.messages.every(message => selectedIds.has(message.id));
+      complete.messages.forEach(message => {
+        if (allSelected) selectedIds.delete(message.id);
+        else selectedIds.add(message.id);
+      });
+      _selectionAnchorId = complete.latest?.id || id;
     }
 
     if (!selectedIds.size) _selectionAnchorId = null;
@@ -949,17 +963,35 @@
   }
 
   $("checkAllBox")?.addEventListener("change", event => {
-    const threads = visibleThreads();
-    if (event.target.checked) {
-      threads.forEach(thread => thread.messages.forEach(message => selectedIds.add(message.id)));
-      _selectionAnchorId = threads[0]?.latest?.id || null;
-    } else {
-      threads.forEach(thread => thread.messages.forEach(message => selectedIds.delete(message.id)));
+    if (!event.target.checked) {
+      selectedIds.clear();
       _selectionAnchorId = null;
+      updateBulkBar();
+      renderList();
+      window.dispatchEvent(new CustomEvent("mail360:selection"));
+      return;
     }
-    updateBulkBar();
-    renderList();
-    window.dispatchEvent(new CustomEvent("mail360:selection"));
+
+    void (async () => {
+      if (mailSelectionLoading) return;
+      mailSelectionLoading = true;
+      $("mailListScroll")?.classList.add("mail-selection-loading");
+      try {
+        const threads = await fetchCompleteThreads(visibleThreads());
+        threads.forEach(thread => thread.messages.forEach(message => selectedIds.add(message.id)));
+        _selectionAnchorId = threads[0]?.latest?.id || null;
+      } catch (error) {
+        console.warn("360 Mail could not load every visible conversation:", error?.message || error);
+        window.MailWorkspace?.notifyError?.("Some older conversation messages could not be loaded. Only the messages currently available were selected.");
+        visibleThreads().forEach(thread => thread.messages.forEach(message => selectedIds.add(message.id)));
+      } finally {
+        mailSelectionLoading = false;
+        $("mailListScroll")?.classList.remove("mail-selection-loading");
+      }
+      updateBulkBar();
+      renderList();
+      window.dispatchEvent(new CustomEvent("mail360:selection"));
+    })();
   });
 
   $("bulkDeleteBtn")?.addEventListener("click", () => {
@@ -974,11 +1006,26 @@
     window.dispatchEvent(new CustomEvent("mail360:selection"));
   });
   $("bulkSelectAllBtn")?.addEventListener("click", () => {
-    const threads = visibleThreads();
-    threads.forEach(thread => thread.messages.forEach(message => selectedIds.add(message.id)));
-    _selectionAnchorId = threads[0]?.latest?.id || null;
-    renderList();
-    window.dispatchEvent(new CustomEvent("mail360:selection"));
+    if (mailSelectionLoading) return;
+    void (async () => {
+      mailSelectionLoading = true;
+      $("mailListScroll")?.classList.add("mail-selection-loading");
+      try {
+        const threads = await fetchCompleteThreads(visibleThreads());
+        threads.forEach(thread => thread.messages.forEach(message => selectedIds.add(message.id)));
+        _selectionAnchorId = threads[0]?.latest?.id || null;
+      } catch (error) {
+        console.warn("360 Mail could not load every visible conversation:", error?.message || error);
+        window.MailWorkspace?.notifyError?.("Some older conversation messages could not be loaded. Only the messages currently available were selected.");
+        visibleThreads().forEach(thread => thread.messages.forEach(message => selectedIds.add(message.id)));
+      } finally {
+        mailSelectionLoading = false;
+        $("mailListScroll")?.classList.remove("mail-selection-loading");
+      }
+      updateBulkBar();
+      renderList();
+      window.dispatchEvent(new CustomEvent("mail360:selection"));
+    })();
   });
 
   document.addEventListener("keydown", event => {
