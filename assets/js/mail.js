@@ -2355,28 +2355,70 @@
           const index = allEmails.findIndex(email => email.id === id);
           if (!incoming) {
             if (index >= 0) {
+              const previous = allEmails[index];
+              if (window.MailThreads) mailThreadCache.delete(MailThreads.getThreadKey(previous));
               allEmails.splice(index, 1);
               if (selectedId === id) {
                 selectedId = null;
                 hideReadPane();
+              } else if (currentThreadMessages.some(message => message.id === id)) {
+                currentThreadMessages = currentThreadMessages.filter(message => message.id !== id);
+                if (currentThreadMessages.length && selectedId) openEmail(selectedId);
+                else {
+                  selectedId = null;
+                  hideReadPane();
+                }
               }
               updateBadge();
               applyFilter();
             }
             return;
           }
-          if (index < 0) return;
+
+          const threadKey = window.MailThreads ? MailThreads.getThreadKey(incoming) : String(incoming.thread_key || incoming.id);
+          if (index < 0) {
+            const activeIndex = currentThreadMessages.findIndex(message => message.id === id);
+            const cachedThread = mailThreadCache.get(threadKey);
+            const cachedIndex = cachedThread?.findIndex(message => message.id === id) ?? -1;
+            const previous = activeIndex >= 0
+              ? currentThreadMessages[activeIndex]
+              : cachedIndex >= 0 ? cachedThread[cachedIndex] : null;
+            if (!previous) return;
+
+            const merged = {
+              ...previous,
+              ...incoming,
+              _bodyLoaded: previous._bodyLoaded,
+              body_html: previous.body_html,
+              _resolvedAttachments: previous._resolvedAttachments,
+              _resolvedAttachmentsAt: previous._resolvedAttachmentsAt
+            };
+            if (activeIndex >= 0) currentThreadMessages[activeIndex] = merged;
+            if (cachedIndex >= 0) cachedThread[cachedIndex] = merged;
+            updateBadge();
+            applyFilter();
+            if (activeIndex >= 0 && currentThreadKey === threadKey && selectedId) openEmail(selectedId);
+            return;
+          }
+
           const previous = allEmails[index];
           if (window.MailThreads) {
             mailThreadCache.delete(MailThreads.getThreadKey(previous));
-            mailThreadCache.delete(MailThreads.getThreadKey(incoming));
+            mailThreadCache.delete(threadKey);
           }
-          allEmails[index] = { ...previous, ...incoming, _bodyLoaded: previous._bodyLoaded, body_html: previous.body_html };
+          allEmails[index] = {
+            ...previous,
+            ...incoming,
+            _bodyLoaded: previous._bodyLoaded,
+            body_html: previous.body_html,
+            _resolvedAttachments: previous._resolvedAttachments,
+            _resolvedAttachmentsAt: previous._resolvedAttachmentsAt
+          };
           updateBadge();
           applyFilter();
           if (
             selectedId === id ||
-            (currentThreadKey && window.MailThreads && MailThreads.getThreadKey(incoming) === currentThreadKey)
+            (currentThreadKey && window.MailThreads && threadKey === currentThreadKey)
           ) {
             openEmail(selectedId || id);
           }
