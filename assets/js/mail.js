@@ -693,7 +693,7 @@
       const matchedMessages = thread.messages.filter(message => matchedIds.has(message.id));
       const messages = thread.key === currentThreadKey && currentThreadMessages.length
         ? currentThreadMessages
-        : thread.messages;
+        : (mailThreadCache.get(thread.key) || thread.messages);
       const latest = messages[messages.length - 1] || thread.latest;
       return {
         ...thread,
@@ -1256,9 +1256,71 @@
       return merged;
     }));
     await hydrateMailPreviews(hydrated, mailAddress);
-    return hydrated.sort((a, b) =>
+    const ordered = hydrated.sort((a, b) =>
       new Date(a.received_at || 0).getTime() - new Date(b.received_at || 0).getTime()
     );
+    if (window.MailThreads) {
+      const grouped = MailThreads.groupEmailsByThread(ordered);
+      grouped.forEach(group => mailThreadCache.set(group.key, group.messages));
+    }
+    return ordered;
+  }
+
+  async function fetchCompleteThreads(threads) {
+    const rawKeys = [...new Set((threads || []).flatMap(thread =>
+      (thread.messages || []).map(message => String(message.thread_key || "").trim()).filter(Boolean)
+    ))];
+    if (!rawKeys.length || !mailAddress) return threads || [];
+
+    const rows = [];
+    const pageSize = 500;
+    const maxRows = 10000;
+    for (let offset = 0; offset < maxRows; offset += pageSize) {
+      const { data, error } = await sb.from("inbox_readable")
+        .select(MAIL_LIST_COLUMNS)
+        .eq("owner_email", mailAddress)
+        .in("thread_key", rawKeys)
+        .order("received_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (error) throw error;
+      const batch = data || [];
+      rows.push(...batch);
+      if (batch.length < pageSize) break;
+    }
+
+    if (rows.length) {
+      const hydrated = await Promise.all(rows.map(async row => {
+        const previous = allEmails.find(item => item.id === row.id)
+          || currentThreadMessages.find(item => item.id === row.id);
+        const merged = { ...previous, ...row };
+        if (previous?._bodyLoaded) {
+          merged.body_html = previous.body_html;
+          merged._bodyLoaded = true;
+        }
+        if (previous?._resolvedAttachments) {
+          merged._resolvedAttachments = previous._resolvedAttachments;
+          merged._resolvedAttachmentsAt = previous._resolvedAttachmentsAt;
+        }
+        await decryptEmail(merged);
+        return merged;
+      }));
+      await hydrateMailPreviews(hydrated, mailAddress);
+      const groups = MailThreads.groupEmailsByThread(hydrated);
+      groups.forEach(group => mailThreadCache.set(group.key, group.messages));
+    }
+
+    return (threads || []).map(thread => {
+      const messages = mailThreadCache.get(thread.key) || thread.messages;
+      return {
+        ...thread,
+        messages,
+        latest: messages[messages.length - 1] || thread.latest,
+        count: messages.length,
+        unreadCount: messages.filter(message => message.direction === "in" && !message.read).length,
+        starred: messages.some(message => message.starred)
+      };
+    });
   }
 
   function appendThreadAttachments(container, message) {
