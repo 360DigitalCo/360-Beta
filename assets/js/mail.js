@@ -35,6 +35,7 @@
   let currentReplyMessages = [];
   let currentThreadKey = "";
   let currentThreadMessages = [];
+  const mailThreadCache = new Map();
   let mailRealtimeChannel = null;
   const MAIL_PAGE_SIZE = 30;
   const MAIL_LIST_COLUMNS = "id,direction,from_addr,to_addr,subject,body_text,resend_id,read,starred,received_at,attachments,status,scheduled_at,expires_at,self_destruct,spf_status,dkim_status,dmarc_status,sender_user_id,client_request_id,message_id,in_reply_to,references_header,thread_key";
@@ -324,6 +325,9 @@
     senderAvatarByAddress.clear();
     senderNameByAddress.clear();
     avatarLookupCache.clear();
+    mailThreadCache.clear();
+    currentThreadKey = "";
+    currentThreadMessages = [];
     appBooted = true;
     currentUser = user;
     await loadProfile();
@@ -365,6 +369,9 @@
   sb.auth.onAuthStateChange((ev, session) => {
     if (ev === "SIGNED_OUT" || !session) {
       appBooted = false;
+      mailThreadCache.clear();
+      currentThreadKey = "";
+      currentThreadMessages = [];
       if (mailRealtimeChannel) {
         void sb.removeChannel(mailRealtimeChannel);
         mailRealtimeChannel = null;
