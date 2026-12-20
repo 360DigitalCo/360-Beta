@@ -743,9 +743,16 @@
             : [];
         const incomingThread = threadMessages.filter(email => email.direction === 'in');
         const hasUnreadIncoming = incomingThread.some(email => !email.read);
-        const selectedIncoming = ctx.selectedIds
-            .map(id => ctx.emails.find(email => email.id === id))
-            .filter(email => email?.direction === 'in');
+        const selectedMessages = new Map();
+        ctx.selectedIds.forEach(id => {
+            const thread = window.Mail360?.getCachedThreadMessages?.(id) || [];
+            if (thread.length) thread.forEach(email => selectedMessages.set(email.id, email));
+            else {
+                const email = ctx.emails.find(item => item.id === id);
+                if (email) selectedMessages.set(email.id, email);
+            }
+        });
+        const selectedIncoming = [...selectedMessages.values()].filter(email => email.direction === 'in');
         const bulkUnread = $('bulkUnreadBtn');
         if (bulkUnread) {
             bulkUnread.disabled = !selectedIncoming.length;
@@ -900,14 +907,18 @@
         });
         $('bulkUnreadBtn')?.addEventListener('click', async () => {
             const ctx = context();
-            const incoming = (ctx?.selectedIds || []).map(id => ctx?.emails.find(email => email.id === id)).filter(email => email?.direction === 'in');
+            const incoming = await loadIncomingMessages(ctx?.selectedIds || []);
             if (!incoming.length) {
-                showToast('Select incoming messages to mark as read or unread.');
+                showToast('Select incoming conversations to mark as read or unread.');
                 return;
             }
             const nextRead = incoming.some(email => !email.read);
             try {
-                await Promise.all(incoming.map(email => window.Mail360.setRead(email.id, nextRead)));
+                if (window.Mail360?.setReadMany) {
+                    await window.Mail360.setReadMany(incoming.map(email => email.id), nextRead);
+                } else {
+                    await Promise.all(incoming.map(email => window.Mail360.setRead(email.id, nextRead)));
+                }
                 showToast(incoming.length === 1
                     ? (nextRead ? 'Marked as read' : 'Marked as unread')
                     : incoming.length + (nextRead ? ' messages marked as read' : ' messages marked as unread'));
