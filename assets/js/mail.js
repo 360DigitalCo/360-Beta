@@ -3748,6 +3748,43 @@
         deleteTarget: Array.isArray(deleteTarget) ? [...deleteTarget] : deleteTarget
       };
     },
+    getReplyDraftContext() {
+      return {
+        headers: currentReplyContext ? { ...currentReplyContext } : null,
+        messageIds: currentReplyMessages.slice(-8).map(message => message.id).filter(Boolean)
+      };
+    },
+    async restoreReplyDraftContext(saved) {
+      currentReplyContext = saved?.headers && typeof saved.headers === "object"
+        ? { ...saved.headers }
+        : null;
+      currentReplyMessages = [];
+      const ids = [...new Set(Array.isArray(saved?.messageIds) ? saved.messageIds.filter(id => typeof id === "string" && id) : [])].slice(-8);
+      if (ids.length && mailAddress) {
+        const { data, error } = await sb.from("inbox_readable")
+          .select(MAIL_LIST_COLUMNS)
+          .eq("owner_email", mailAddress)
+          .in("id", ids);
+        if (error) throw error;
+        const messages = await Promise.all((data || []).map(async row => {
+          const previous = allEmails.find(message => message.id === row.id);
+          const merged = { ...previous, ...row };
+          if (previous?._bodyLoaded) {
+            merged.body_html = previous.body_html;
+            merged._bodyLoaded = true;
+          }
+          await decryptEmail(merged);
+          return merged;
+        }));
+        await hydrateMailPreviews(messages, mailAddress);
+        currentReplyMessages = messages.sort((a, b) =>
+          new Date(a.received_at || 0).getTime() - new Date(b.received_at || 0).getTime()
+        );
+      }
+      const replyOption = $("cAiAction")?.querySelector('option[value="reply"]');
+      if (replyOption) replyOption.disabled = !currentReplyMessages.length;
+      return true;
+    },
     refresh() {
       updateBadge();
       applyFilter();
