@@ -986,8 +986,21 @@ body.dark #composeModal .mail-local-writing-hint strong { color: var(--txtd, #e8
     #mailApp .mail-item { gap: 7px; min-height: 69px; padding: 8px 9px; }
     #mailApp .mi-avatar { width: 31px; height: 31px; flex-basis: 31px; }
     #mailApp .mail-list-count { display: none; }
-    #mailApp .mail-category-trigger { width: 32px; justify-content: center; overflow: hidden; font-size: 0; }
-    #mailApp .mail-category-trigger svg { width: 14px; height: 14px; }
+    #mailApp .mail-category-trigger {
+        width: 36px;
+        min-width: 36px;
+        height: 36px;
+        min-height: 36px;
+        justify-content: center;
+        gap: 0;
+        padding: 0;
+        overflow: visible;
+        font-size: 0;
+    }
+    #mailApp .mail-category-trigger > span:nth-child(2),
+    #mailApp .mail-category-trigger > span:nth-child(3) { display: none; }
+    #mailApp .mail-category-trigger > span:first-child { display: inline-flex; align-items: center; justify-content: center; width: 100%; }
+    #mailApp .mail-category-trigger svg { width: 16px; height: 16px; }
     #composeModal { align-items: stretch; padding: 0; }
     #composeModal .compose-box { width: 100%; max-height: 100dvh; min-height: 100dvh; border-radius: 0; }
     #composeModal .compose-body-wrap { min-height: 160px; }
