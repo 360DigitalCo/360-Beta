@@ -1176,7 +1176,7 @@
     oldFrame.replaceWith(iframe);
   }
 
-  async function openEmail(id) {
+  async function openSingleEmail(id) {
     const requestId = ++openEmailSequence;
     selectedId = id;
     renderList();
