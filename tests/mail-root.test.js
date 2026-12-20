@@ -28,6 +28,11 @@ test('focus mode puts the message body before the action bar and hides search ch
     assert.match(css, /reader-open\[data-reader-layout="focus"\] \.mail-global-search[\s\S]*?display:\s*none/);
 });
 
+test('settings content stacks vertically beneath its heading when opened as flex', () => {
+    assert.match(css, /mail-settings-view\s*\{[^}]*display:\s*flex/);
+    assert.match(css, /mail-settings-view\s*\{[^}]*flex-direction:\s*column/);
+});
+
 test('the back control remains with the subject while message actions follow the content', () => {
     const back = html.indexOf('id="rdBack"');
     const heading = html.indexOf('class="mail-reader-heading"');
