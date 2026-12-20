@@ -720,6 +720,11 @@ body.dark #mailApp {
     -webkit-backdrop-filter: blur(3px);
 }
 #composeModal.open { display: flex; }
+body.dark #composeModal {
+    --mut: var(--mutd, #9ba6b5);
+    --txt: var(--txtd, #e6edf3);
+    --bg: var(--bgd, #151a22);
+}
 #composeModal .compose-box {
     display: flex;
     flex-direction: column;
