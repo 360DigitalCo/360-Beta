@@ -6,7 +6,8 @@
   "homepage": "https://360-search.com",
   "scripts": {
     "tauri:dev": "tauri dev",
-    "tauri:build": "tauri build"
+    "tauri:build": "tauri build",
+    "test:mail": "node --test tests/mail-threads.test.js"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.0.0"
