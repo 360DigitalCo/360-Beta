@@ -39,6 +39,7 @@
   let mailRealtimeChannel = null;
   const MAIL_PAGE_SIZE = 30;
   const MAIL_LIST_COLUMNS = "id,direction,from_addr,to_addr,subject,body_text,resend_id,read,starred,received_at,attachments,status,scheduled_at,expires_at,self_destruct,spf_status,dkim_status,dmarc_status,sender_user_id,client_request_id,message_id,in_reply_to,references_header,thread_key";
+  const MAIL_THREAD_COLUMNS = "id,direction,from_addr,to_addr,subject,read,starred,received_at,attachments,status,scheduled_at,expires_at,self_destruct,spf_status,dkim_status,dmarc_status,sender_user_id,client_request_id,message_id,in_reply_to,references_header,thread_key";
   let mailOffset = 0;
   let mailHasMore = false;
   let mailLoading = false;
@@ -1352,7 +1353,7 @@
     const maxRows = 10000;
     for (let offset = 0; offset < maxRows; offset += pageSize) {
       const { data, error } = await sb.from("inbox_readable")
-        .select(MAIL_LIST_COLUMNS)
+        .select(MAIL_THREAD_COLUMNS)
         .eq("owner_email", mailAddress)
         .in("thread_key", rawKeys)
         .order("received_at", { ascending: true })
@@ -1365,23 +1366,15 @@
     }
 
     if (rows.length) {
-      const hydrated = await Promise.all(rows.map(async row => {
-        const previous = allEmails.find(item => item.id === row.id)
-          || currentThreadMessages.find(item => item.id === row.id);
-        const merged = { ...previous, ...row };
-        if (previous?._bodyLoaded) {
-          merged.body_html = previous.body_html;
-          merged._bodyLoaded = true;
-        }
-        if (previous?._resolvedAttachments) {
-          merged._resolvedAttachments = previous._resolvedAttachments;
-          merged._resolvedAttachmentsAt = previous._resolvedAttachmentsAt;
-        }
-        await decryptEmail(merged);
-        return merged;
-      }));
-      await hydrateMailPreviews(hydrated, mailAddress);
-      const groups = MailThreads.groupEmailsByThread(hydrated);
+      const existingMessages = new Map();
+      allEmails.forEach(message => existingMessages.set(message.id, message));
+      currentThreadMessages.forEach(message => existingMessages.set(message.id, message));
+      mailThreadCache.forEach(messages => messages.forEach(message => existingMessages.set(message.id, message)));
+      const merged = rows.map(row => {
+        const previous = existingMessages.get(row.id);
+        return previous ? { ...previous, ...row } : row;
+      });
+      const groups = MailThreads.groupEmailsByThread(merged);
       groups.forEach(group => mailThreadCache.set(group.key, group.messages));
     }
 
