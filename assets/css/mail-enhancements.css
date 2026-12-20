@@ -916,7 +916,9 @@
     border-radius:9px;
     background:var(--bg, #fff);
     color:var(--txt, #344054);
-    font:600 12px/1 inherit;
+    font-family:inherit;
+    font-size:12px;
+    line-height:1;
     cursor:pointer;
 }
 #mailApp .mail-thread-message-reply:hover {
@@ -943,7 +945,9 @@
     border-radius:9px;
     background:var(--bg, #fff);
     color:var(--txt, #344054);
-    font:650 12px/1 inherit;
+    font-family:inherit;
+    font-size:12px;
+    line-height:1;
     cursor:pointer;
 }
 .compose-modal .mail-writing-trigger:hover,
@@ -992,7 +996,9 @@
     border-radius:8px;
     background:var(--bg, #fff);
     color:var(--txt, #20252e);
-    font:12px/1.4 inherit;
+    font-family:inherit;
+    font-size:12px;
+    line-height:1.4;
 }
 .compose-modal .mail-writing-generate {
     min-width:88px;
@@ -1002,7 +1008,9 @@
     border-radius:8px;
     background:var(--a, #3b82f6);
     color:#fff;
-    font:650 12px/1 inherit;
+    font-family:inherit;
+    font-size:12px;
+    line-height:1;
     cursor:pointer;
 }
 .compose-modal .mail-writing-generate:disabled {
@@ -1028,7 +1036,9 @@
     border-radius:8px;
     background:var(--bg, #fff);
     color:var(--txt, #20252e);
-    font:13px/1.55 inherit;
+    font-family:inherit;
+    font-size:13px;
+    line-height:1.55;
     resize:vertical;
 }
 .compose-modal .mail-writing-actions {
@@ -1043,7 +1053,9 @@
     border-radius:8px;
     background:var(--bg, #fff);
     color:var(--txt, #344054);
-    font:600 12px/1 inherit;
+    font-family:inherit;
+    font-size:12px;
+    line-height:1;
     cursor:pointer;
 }
 .compose-modal .mail-writing-actions #cAiReplace {
