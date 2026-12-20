@@ -1340,3 +1340,35 @@ body.dark #composeModal .contact-suggestion { color: var(--txtd); }
     .mail-workspace-toast { transition: none; }
     .mail-rule-check input { transition: none; }
 }
+
+/* Root rule form checkboxes must not inherit the text-field flex sizing. */
+.mail-rule-modal-box .mail-rule-check input,
+.mail-rule-modal-box .mail-rule-check input#mailRuleEnabled {
+    display: inline-grid;
+    flex: 0 0 17px !important;
+    width: 17px !important;
+    min-width: 17px !important;
+    height: 17px !important;
+    min-height: 17px !important;
+    max-height: 17px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box;
+    align-self: center;
+}
+@media (max-width: 640px) {
+    #mailRuleModal {
+        align-items: center !important;
+        padding: 14px !important;
+    }
+    #mailRuleModal .mail-rule-modal-box {
+        width: min(100%, 560px) !important;
+        max-width: 560px !important;
+        min-height: 0 !important;
+        max-height: calc(100dvh - 28px) !important;
+        padding: 22px 16px !important;
+        border-radius: 12px !important;
+    }
+    #mailRuleModal .mail-rule-form-grid { grid-template-columns: minmax(0,1fr); gap: 7px; }
+    #mailRuleModal .mail-rule-enabled { display: inline-flex; align-items: center; gap: 9px; }
+}
