@@ -47,5 +47,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Check Mail JavaScript syntax
+        run: |
+          node --check assets/js/mail.js
+          node --check assets/js/mail-workspace.js
+          node --check assets/js/mail-theme.js
+          node --check assets/js/mail-threads.js
+          node --check assets/js/mail-drafts.js
+          node --check assets/js/mail-local-compose.js
       - name: Run mail regression tests
         run: node --test tests/mail-theme.test.js tests/mail-threads.test.js tests/mail-drafts.test.js tests/mail-local-compose.test.js tests/mail-root.test.js
