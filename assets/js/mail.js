@@ -759,61 +759,91 @@
 
   function renderList() {
     const scroll = $("mailListScroll");
-    const visible = visibleEmails();
+    const visible = visibleThreads();
     if (!visible.length) {
       const icons = { inbox:"mail", sent:"paper-airplane", starred:"star", scheduled:"hourglass", category:"file", archive:"file", spam:"alert", trash:"trash" };
       const emptyText = filteredEmails.length
-        ? "No messages on this page"
+        ? "No conversations on this page"
         : (mailHasMore ? "No messages match this view yet" : "No messages found");
       const emptySub = mailHasMore
         ? "Load older messages or change the current filter."
         : ($("mailSearch").value ? "Try a different search." : "");
-      scroll.innerHTML = `<div class="mail-empty">
-        <div class="mail-empty-icon"><span data-octicon="${icons[currentFolder]||"mail"}"></span></div>
-        <div class="mail-empty-text">${emptyText}</div>
-        <div class="mail-empty-sub">${emptySub}</div>
-      </div>` + loadMoreMarkup();
+      scroll.innerHTML = '<div class="mail-empty"><div class="mail-empty-icon"><span data-octicon="' +
+        (icons[currentFolder] || "mail") + '"></span></div><div class="mail-empty-text">' +
+        emptyText + '</div><div class="mail-empty-sub">' + emptySub + '</div></div>' + loadMoreMarkup();
       if (window.Octicons) Octicons.hydrate(scroll);
       attachLoadMoreHandler();
       return;
     }
-    scroll.innerHTML = visible.map(e => {
-      const unread  = e.direction === "in" && !e.read;
-      const active  = e.id === selectedId;
-      const raw = (e.direction === "out" ? (e.to_addr || "") : (e.from_addr || ""));
-      const display = senderDisplayName(raw);
-      const preview = normalizeMailPreview(e.body_text) || "Open to view message";
-      const hasAtt  = e.attachments?.length > 0;
-      const flags   = (e.status==="scheduled" ? `<span class="mi-flag mi-scheduled" title="Scheduled for ${esc(fmtDate(e.scheduled_at))}"><span data-octicon="hourglass"></span></span>` : "")
-                    + (e.expires_at ? `<span class="mi-flag mi-expiring" title="Expires ${esc(fmtDate(e.expires_at))}"><span data-octicon="hourglass"></span></span>` : "")
-                    + (e.self_destruct ? `<span class="mi-flag mi-self-destruct" title="Self-destructs after reading"><span data-octicon="alert"></span></span>` : "")
-                    + (e._decrypted ? `<span class="mi-flag mi-e2ee" title="End-to-end encrypted"><span data-octicon="lock"></span></span>` : "")
-                    + (() => { const s = scoreEmail(e); return s.level === "danger" ? `<span class="mi-flag mi-spam-danger" title="Threat detected"><span data-octicon="alert"></span></span>` : s.level === "warn" ? `<span class="mi-flag mi-spam-warn" title="Suspicious"><span data-octicon="alert"></span></span>` : ""; })();
-      return `<div class="mail-item${unread?" unread":""}${active?" active":""}${selectedIds.has(e.id)?" selected":""}" data-id="${e.id}" tabindex="0">
-        <label class="mi-check-wrap" title="Select message">
-          <input type="checkbox" class="mi-check" data-id="${e.id}" aria-label="Select message from ${esc(display)}" ${selectedIds.has(e.id)?"checked":""}>
-          <span aria-hidden="true"></span>
-        </label>
-        <span class="mi-avatar" aria-hidden="true">${avatarMarkup(raw)}</span>
-        <div class="mi-content">
-          <div class="mi-row1">
-            <span class="mi-from">${esc(display)}</span>
-            <span class="mi-flags">
-              ${hasAtt ? `<span class="mi-att" title="Has attachments"><span data-octicon="attach"></span></span>` : ''}
-              ${flags}
-            </span>
-            <time class="mi-time">${e.status==="scheduled" ? relTime(e.scheduled_at) : relTime(e.received_at)}</time>
-          </div>
-          <div class="mi-secondary">
-            <span class="mi-subject">${esc(e.subject||"(no subject)")}</span>
-            <span class="mi-preview">${esc(preview)}</span>
-          </div>
-        </div>
-        <button class="mi-star${e.starred?" starred":""}" data-id="${e.id}" title="${e.starred?"Unstar":"Star"}" aria-label="${e.starred?"Unstar":"Star"} message" aria-pressed="${e.starred?"true":"false"}">
-          <span data-octicon="${e.starred?"star-fill":"star"}"></span>
-        </button>
-      </div>`;
+
+    scroll.innerHTML = visible.map(thread => {
+      const messages = thread.messages || [];
+      const e = thread.latest || messages[messages.length - 1];
+      if (!e) return "";
+      const unread = thread.unreadCount > 0;
+      const active = messages.some(message => message.id === selectedId) || currentThreadKey === thread.key;
+      const selected = messages.length > 0 && messages.every(message => selectedIds.has(message.id));
+
+      const participants = new Map();
+      messages.forEach(message => {
+        const raw = message.direction === "out" ? (message.to_addr || "") : (message.from_addr || "");
+        const address = normalizeMailboxAddress(raw);
+        if (!raw || (address && address === normalizeMailboxAddress(mailAddress))) return;
+        const key = address || raw.toLowerCase();
+        if (!participants.has(key)) participants.set(key, senderDisplayName(raw));
+      });
+      const participantNames = Array.from(participants.values());
+      const display = participantNames.length
+        ? participantNames.slice(0, 2).join(", ") + (participantNames.length > 2 ? " +" + (participantNames.length - 2) : "")
+        : senderDisplayName(e.direction === "out" ? e.to_addr : e.from_addr);
+      const avatarMessage = messages.slice().reverse().find(message => message.direction === "in") || e;
+      const avatarRaw = avatarMessage.direction === "out" ? (avatarMessage.to_addr || "") : (avatarMessage.from_addr || "");
+      const preview = normalizeMailPreview(e.body_text) || "Open to view conversation";
+      const hasAtt = messages.some(message => message.attachments && message.attachments.length > 0);
+      const starTarget = messages.find(message => message.starred) || e;
+      const starred = messages.some(message => message.starred);
+      const count = thread.count > 1
+        ? '<span class="mi-thread-count" title="' + thread.count + ' messages loaded in this conversation">' + thread.count + '</span>'
+        : "";
+      const unreadCount = thread.unreadCount > 1
+        ? '<span class="mi-thread-unread" title="' + thread.unreadCount + ' unread messages">' + thread.unreadCount + ' new</span>'
+        : "";
+      const flags =
+        (e.status === "scheduled" ? '<span class="mi-flag mi-scheduled" title="Scheduled for ' + esc(fmtDate(e.scheduled_at)) + '"><span data-octicon="hourglass"></span></span>' : "") +
+        (e.expires_at ? '<span class="mi-flag mi-expiring" title="Expires ' + esc(fmtDate(e.expires_at)) + '"><span data-octicon="hourglass"></span></span>' : "") +
+        (messages.some(message => message.self_destruct) ? '<span class="mi-flag mi-self-destruct" title="Contains a self-destructing message"><span data-octicon="alert"></span></span>' : "") +
+        (messages.some(message => message._decrypted) ? '<span class="mi-flag mi-e2ee" title="End-to-end encrypted"><span data-octicon="lock"></span></span>' : "") +
+        (() => {
+          const score = scoreEmail(e);
+          return score.level === "danger"
+            ? '<span class="mi-flag mi-spam-danger" title="Threat detected"><span data-octicon="alert"></span></span>'
+            : score.level === "warn"
+              ? '<span class="mi-flag mi-spam-warn" title="Suspicious"><span data-octicon="alert"></span></span>'
+              : "";
+        })();
+
+      return '<div class="mail-item' + (unread ? " unread" : "") + (active ? " active" : "") +
+        (selected ? " selected" : "") + '" data-id="' + esc(e.id) + '" data-thread-key="' + esc(thread.key) + '" tabindex="0">' +
+        '<label class="mi-check-wrap" title="Select conversation">' +
+          '<input type="checkbox" class="mi-check" data-id="' + esc(e.id) + '" aria-label="Select conversation with ' + esc(display) + '" ' + (selected ? "checked" : "") + '>' +
+          '<span aria-hidden="true"></span></label>' +
+        '<span class="mi-avatar" aria-hidden="true">' + avatarMarkup(avatarRaw) + '</span>' +
+        '<div class="mi-content"><div class="mi-row1">' +
+          '<span class="mi-from">' + esc(display) + '</span>' + count + unreadCount +
+          '<span class="mi-flags">' +
+            (hasAtt ? '<span class="mi-att" title="Conversation has attachments"><span data-octicon="attach"></span></span>' : "") +
+            flags +
+          '</span><time class="mi-time">' + (e.status === "scheduled" ? relTime(e.scheduled_at) : relTime(e.received_at)) + '</time>' +
+        '</div><div class="mi-secondary">' +
+          '<span class="mi-subject">' + esc(e.subject || "(no subject)") + '</span>' +
+          '<span class="mi-preview">' + esc(preview) + '</span>' +
+        '</div></div>' +
+        '<button class="mi-star' + (starred ? " starred" : "") + '" data-id="' + esc(starTarget.id) +
+          '" title="' + (starred ? "Unstar conversation" : "Star conversation") + '" aria-label="' +
+          (starred ? "Unstar" : "Star") + ' conversation" aria-pressed="' + (starred ? "true" : "false") + '">' +
+          '<span data-octicon="' + (starred ? "star-fill" : "star") + '"></span></button></div>';
     }).join("");
+
     scroll.querySelectorAll(".mail-item").forEach(el => {
       el.addEventListener("click", ev => {
         if (ev.target.closest(".mi-star") || ev.target.closest(".mi-check-wrap") || ev.target.classList.contains("mi-check")) return;
