@@ -28,6 +28,11 @@ test('focus mode puts the message body before the action bar and hides search ch
     assert.match(css, /reader-open\[data-reader-layout="focus"\] \.mail-global-search[\s\S]*?display:\s*none/);
 });
 
+test('mail rule checkboxes keep a fixed square size inside text-field flex layouts', () => {
+    assert.match(css, /\\.mail-rule-modal-box \\.mail-rule-check input#mailRuleEnabled[\\s\\S]*?flex:\\s*0 0 17px !important/);
+    assert.match(css, /#mailRuleModal \\.mail-rule-modal-box[\\s\\S]*?min-height:\\s*0 !important/);
+});
+
 test('root-level dialogs and workspace controls are styled outside the app shell', () => {
     assert.match(css, /\\.mail-rule-modal-box\\s*\\{/);
     assert.match(css, /\\.mail-rule-check input\\s*\\{/);
