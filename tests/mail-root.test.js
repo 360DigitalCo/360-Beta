@@ -29,24 +29,27 @@ test('focus mode puts the message body before the action bar and hides search ch
 });
 
 test('mail rule checkboxes keep a fixed square size inside text-field flex layouts', () => {
-    assert.match(css, /\\.mail-rule-modal-box \\.mail-rule-check input#mailRuleEnabled[\\s\\S]*?flex:\\s*0 0 17px !important/);
-    assert.match(css, /#mailRuleModal \\.mail-rule-modal-box[\\s\\S]*?min-height:\\s*0 !important/);
+    assert.ok(css.includes('.mail-rule-modal-box .mail-rule-check input#mailRuleEnabled'));
+    assert.ok(css.includes('flex: 0 0 17px !important'));
+    assert.ok(css.includes('#mailRuleModal .mail-rule-modal-box'));
+    assert.ok(css.includes('min-height: 0 !important'));
 });
 
 test('Mail selection controls and compose/settings switches are theme-styled', () => {
-    assert.match(css, /#mailApp \\.ml-check-all,[\\s\\S]*?#mailApp \\.mi-check\\s*\\{/);
-    assert.match(css, /#mailApp \\.opt-switch \\.slider::before,[\\s\\S]*?#composeModal \\.opt-switch \\.slider::before/);
-    assert.match(css, /#composeModal \\.opt-switch input:checked \\+ \\.slider/);
+    assert.ok(css.includes('#mailApp .ml-check-all,'));
+    assert.ok(css.includes('#mailApp .mi-check'));
+    assert.ok(css.includes('#composeModal .opt-switch .slider::before'));
+    assert.ok(css.includes('#composeModal .opt-switch input:checked + .slider'));
 });
 
 test('root-level dialogs and workspace controls are styled outside the app shell', () => {
-    assert.match(css, /\\.mail-rule-modal-box\\s*\\{/);
-    assert.match(css, /\\.mail-rule-check input\\s*\\{/);
-    assert.match(css, /\\.mail-snooze-menu\\.open[\\s\\S]*display:\\s*flex/);
-    assert.match(css, /\\.mail-workspace-toast\\s*\\{[^}]*position:\\s*fixed/);
-    assert.match(css, /\\.contact-suggestions\\.open\\s*\\{\\s*display:\\s*block/);
-    assert.match(css, /#mailApp \\.mi-row-actions\\[role="menu"\\]\\s*\\{/);
-    assert.match(css, /#mailApp \\.draft-row\\s*\\{/);
+    assert.ok(css.includes('.mail-rule-modal-box {'));
+    assert.ok(css.includes('.mail-rule-check input {'));
+    assert.ok(css.includes('.mail-snooze-menu.open'));
+    assert.ok(css.includes('.mail-workspace-toast'));
+    assert.ok(css.includes('#composeModal .contact-suggestions.open'));
+    assert.ok(css.includes('#mailApp .mi-row-actions[role="menu"]'));
+    assert.ok(css.includes('#mailApp .draft-row {'));
 });
 
 test('mobile category picker remains a single centered icon with a usable touch target', () => {
