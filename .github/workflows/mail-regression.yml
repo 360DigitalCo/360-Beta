@@ -2,28 +2,38 @@ name: Mail regression tests
 
 on:
   push:
-    branches: [main, fix/mail-beta-writing-threading]
+    branches: [main, rebuild/360mail-root]
     paths:
       - 'assets/js/mail.js'
       - 'assets/js/mail-threads.js'
       - 'assets/js/mail-theme.js'
       - 'assets/js/mail-workspace.js'
+      - 'assets/js/mail-drafts.js'
+      - 'assets/js/mail-local-compose.js'
       - 'assets/css/mail-enhancements.css'
+      - 'assets/css/mail-root.css'
       - '360mail.html'
-      - 'apps/360mail.html'
       - 'tests/mail-threads.test.js'
       - 'tests/mail-theme.test.js'
-      - 'package.json'
+      - 'tests/mail-drafts.test.js'
+      - 'tests/mail-local-compose.test.js'
       - '.github/workflows/mail-regression.yml'
   pull_request:
+    branches: [main]
     paths:
       - 'assets/js/mail.js'
       - 'assets/js/mail-threads.js'
+      - 'assets/js/mail-theme.js'
+      - 'assets/js/mail-workspace.js'
+      - 'assets/js/mail-drafts.js'
+      - 'assets/js/mail-local-compose.js'
       - 'assets/css/mail-enhancements.css'
+      - 'assets/css/mail-root.css'
       - '360mail.html'
-      - 'apps/360mail.html'
       - 'tests/mail-threads.test.js'
-      - 'package.json'
+      - 'tests/mail-theme.test.js'
+      - 'tests/mail-drafts.test.js'
+      - 'tests/mail-local-compose.test.js'
 
 jobs:
   mail-tests:
@@ -36,4 +46,4 @@ jobs:
         with:
           node-version: 20
       - name: Run mail regression tests
-        run: npm run test:mail
+        run: node --test tests/mail-theme.test.js tests/mail-threads.test.js tests/mail-drafts.test.js tests/mail-local-compose.test.js
