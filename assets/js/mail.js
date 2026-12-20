@@ -3834,29 +3834,64 @@
       return toggleStar(id);
     },
     async setRead(id, read) {
-      const email = allEmails.find(item => item.id === id);
+      const copies = new Set([
+        ...allEmails,
+        ...currentThreadMessages,
+        ...[...mailThreadCache.values()].flat()
+      ]);
+      const email = [...copies].find(item => item.id === id);
       if (!email || email.direction !== "in") return false;
       const previousRead = email.read;
-      email.read = !!read;
-      const activeCopy = currentThreadMessages.find(message => message.id === id);
-      const cachedThread = [...mailThreadCache.values()].find(messages => messages.some(message => message.id === id));
-      const cachedCopy = cachedThread?.find(message => message.id === id);
-      if (activeCopy) activeCopy.read = !!read;
-      if (cachedCopy) cachedCopy.read = !!read;
+      const previousValues = [...copies]
+        .filter(item => item.id === id)
+        .map(item => ({ item, read: item.read }));
+      previousValues.forEach(entry => { entry.item.read = !!read; });
+
       const { error } = await sb.from("inbox").update({ read: !!read }).eq("id", id);
       if (error) {
-        email.read = previousRead;
-        if (activeCopy) activeCopy.read = previousRead;
-        if (cachedCopy) cachedCopy.read = previousRead;
+        previousValues.forEach(entry => { entry.item.read = entry.read; });
         throw error;
       }
+
       updateBadge();
       if (!read && selectedId === id) {
         selectedId = null;
         hideReadPane();
       }
       applyFilter();
-      return true;
+      return previousRead !== !!read;
+    },
+
+    async setReadMany(ids, read) {
+      const uniqueIds = [...new Set((Array.isArray(ids) ? ids : [ids]).filter(Boolean))];
+      if (!uniqueIds.length) return 0;
+
+      const copies = new Set([
+        ...allEmails,
+        ...currentThreadMessages,
+        ...[...mailThreadCache.values()].flat()
+      ]);
+      const incomingIds = new Set(
+        [...copies]
+          .filter(item => uniqueIds.includes(item.id) && item.direction === "in")
+          .map(item => item.id)
+      );
+      if (!incomingIds.size) return 0;
+
+      const previousValues = [...copies]
+        .filter(item => incomingIds.has(item.id))
+        .map(item => ({ item, read: item.read }));
+      previousValues.forEach(entry => { entry.item.read = !!read; });
+
+      const { error } = await sb.from("inbox").update({ read: !!read }).in("id", [...incomingIds]);
+      if (error) {
+        previousValues.forEach(entry => { entry.item.read = entry.read; });
+        throw error;
+      }
+
+      updateBadge();
+      applyFilter();
+      return incomingIds.size;
     },
     confirmDelete(ids) {
       deleteTarget = Array.isArray(ids) ? [...ids] : ids;
