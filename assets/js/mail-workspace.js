@@ -436,7 +436,7 @@
         refresh();
     }
 
-    function performAction(action, ids) {
+    async function performAction(action, ids) {
         ids = unique(ids);
         if (!ids.length) return;
         const folder = context()?.currentFolder;
@@ -456,12 +456,15 @@
         } else if (action === 'delete-forever') {
             window.Mail360.confirmDelete(ids);
         } else if (action === 'read-toggle') {
-            const item = context()?.emails.find(email => email.id === ids[0]);
-            if (!item || item.direction !== 'in') return;
-            const nextRead = !item.read;
-            window.Mail360.setRead(item.id, nextRead)
-                .then(() => showToast(nextRead ? 'Marked as read' : 'Marked as unread'))
-                .catch(error => showToast('Could not update message: ' + (error?.message || 'Unknown error')));
+            const incoming = await loadIncomingMessages(ids);
+            if (!incoming.length) return;
+            const nextRead = incoming.some(email => !email.read);
+            if (window.Mail360?.setReadMany) {
+                await window.Mail360.setReadMany(incoming.map(email => email.id), nextRead);
+            } else {
+                await Promise.all(incoming.map(email => window.Mail360.setRead(email.id, nextRead)));
+            }
+            showToast(nextRead ? 'Conversation marked as read' : 'Conversation marked as unread');
         }
     }
 
@@ -516,7 +519,7 @@
         return store.drafts;
     }
 
-    function openDraft(id) {
+    async function openDraft(id) {
         const draft = store.drafts.find(item => item.id === id);
         if (!draft || !window.Mail360) return;
         activeDraftId = id;
@@ -537,6 +540,14 @@
         $('cSelfDestructToggle').checked = !!draft.selfDestruct;
         $('cScheduleRow').style.display = draft.scheduleEnabled ? 'flex' : 'none';
         $('cScheduleAt').value = draft.scheduleAt || '';
+        if (draft.replyContext && window.Mail360.restoreReplyDraftContext) {
+            try {
+                await window.Mail360.restoreReplyDraftContext(draft.replyContext);
+            } catch (error) {
+                console.warn('360 Mail could not restore the reply thread for this draft:', error?.message || error);
+                showToast('Draft restored, but its original conversation could not be loaded.');
+            }
+        }
         $('draftSaveStatus').textContent = 'Draft restored from this browser.';
         $('cTo').focus();
     }
@@ -556,6 +567,7 @@
             selfDestruct: $('cSelfDestructToggle').checked,
             scheduleEnabled: $('cScheduleRow').style.display !== 'none',
             scheduleAt: $('cScheduleAt').value,
+            replyContext: window.Mail360?.getReplyDraftContext?.() || null,
             updatedAt: Date.now()
         };
     }
@@ -726,10 +738,21 @@
         const ctx = context();
         if (!ctx) return;
         const item = ctx.selectedId ? ctx.emails.find(email => email.id === ctx.selectedId) : null;
-        const unread = !!item && item.direction === 'in' && !!item.read;
-        const selectedIncoming = ctx.selectedIds
-            .map(id => ctx.emails.find(email => email.id === id))
-            .filter(email => email?.direction === 'in');
+        const threadMessages = item
+            ? (window.Mail360?.getCachedThreadMessages?.(item.id) || [item])
+            : [];
+        const incomingThread = threadMessages.filter(email => email.direction === 'in');
+        const hasUnreadIncoming = incomingThread.some(email => !email.read);
+        const selectedMessages = new Map();
+        ctx.selectedIds.forEach(id => {
+            const thread = window.Mail360?.getCachedThreadMessages?.(id) || [];
+            if (thread.length) thread.forEach(email => selectedMessages.set(email.id, email));
+            else {
+                const email = ctx.emails.find(item => item.id === id);
+                if (email) selectedMessages.set(email.id, email);
+            }
+        });
+        const selectedIncoming = [...selectedMessages.values()].filter(email => email.direction === 'in');
         const bulkUnread = $('bulkUnreadBtn');
         if (bulkUnread) {
             bulkUnread.disabled = !selectedIncoming.length;
@@ -737,8 +760,8 @@
         }
         const unreadButton = $('rdUnread');
         if (unreadButton) {
-            unreadButton.disabled = !item || item.direction !== 'in';
-            unreadButton.title = unread ? 'Mark as unread' : 'Mark as read';
+            unreadButton.disabled = !incomingThread.length;
+            unreadButton.title = hasUnreadIncoming ? 'Mark as read' : 'Mark as unread';
             unreadButton.setAttribute('aria-label', unreadButton.title);
         }
         const deleteButton = $('rdDelete');
@@ -786,13 +809,16 @@
         const confirmTitle = $('confirmOverlay')?.querySelector('.modal-title');
         const confirmSub = $('confirmOverlay')?.querySelector('.modal-sub');
         const confirmButton = $('confirmDelete');
+        const messageCount = threadMessages.length || 1;
+        const subject = messageCount > 1 ? 'conversation' : 'message';
+        const countDescription = messageCount > 1 ? ' all ' + messageCount + ' messages in this conversation' : ' this message';
         if (ctx.currentFolder === 'trash') {
-            if (confirmTitle) confirmTitle.textContent = 'Permanently delete message?';
-            if (confirmSub) confirmSub.textContent = 'This permanently removes the selected message from the mail server. This cannot be undone.';
+            if (confirmTitle) confirmTitle.textContent = 'Permanently delete ' + subject + '?';
+            if (confirmSub) confirmSub.textContent = 'This permanently removes' + countDescription + ' from the mail server. This cannot be undone.';
             if (confirmButton) confirmButton.textContent = 'Delete forever';
         } else {
-            if (confirmTitle) confirmTitle.textContent = 'Move message to Trash?';
-            if (confirmSub) confirmSub.textContent = 'This moves the message to this browser’s Trash. Open Trash to restore it or permanently delete it from the mail server.';
+            if (confirmTitle) confirmTitle.textContent = 'Move ' + subject + ' to Trash?';
+            if (confirmSub) confirmSub.textContent = 'This moves' + countDescription + ' to this browser’s Trash. Open Trash to restore it or permanently delete it from the mail server.';
             if (confirmButton) confirmButton.textContent = 'Move to Trash';
         }
     }
@@ -801,6 +827,41 @@
         const ctx = context();
         if (!ctx) return [];
         return ctx.selectedIds.length ? ctx.selectedIds : (ctx.selectedId ? [ctx.selectedId] : []);
+    }
+
+    async function currentActionIds() {
+        const ctx = context();
+        if (!ctx) return [];
+        if (ctx.selectedIds.length) return ctx.selectedIds;
+        if (ctx.selectedId && window.Mail360?.getThreadIds) {
+            const ids = await window.Mail360.getThreadIds(ctx.selectedId);
+            return ids.length ? ids : [ctx.selectedId];
+        }
+        return ctx.selectedId ? [ctx.selectedId] : [];
+    }
+
+    async function loadIncomingMessages(ids) {
+        const uniqueIds = unique(ids);
+        if (!uniqueIds.length) return [];
+        if (!window.Mail360?.getThreadMessages) {
+            return uniqueIds.map(id => context()?.emails.find(email => email.id === id))
+                .filter(email => email?.direction === 'in');
+        }
+        const groups = await Promise.all(uniqueIds.map(id => window.Mail360.getThreadMessages(id)));
+        const byId = new Map();
+        groups.flat().forEach(email => {
+            if (email?.direction === 'in' && email.id) byId.set(email.id, email);
+        });
+        return [...byId.values()];
+    }
+
+    async function performCurrentReaderAction(action) {
+        try {
+            const ids = await currentActionIds();
+            if (ids.length) await performAction(action, ids);
+        } catch (error) {
+            showToast('Could not apply conversation action: ' + (error?.message || 'Unknown error'));
+        }
     }
 
     function toggleBlockSender() {
@@ -827,32 +888,40 @@
     }
 
     function setupActions() {
-        $('rdArchive')?.addEventListener('click', () => performAction('archive', selectedIds()));
-        $('rdSpam')?.addEventListener('click', () => performAction('spam', selectedIds()));
+        $('rdArchive')?.addEventListener('click', () => performCurrentReaderAction('archive'));
+        $('rdSpam')?.addEventListener('click', () => performCurrentReaderAction('spam'));
         $('rdBlockSender')?.addEventListener('click', toggleBlockSender);
-        $('rdSnooze')?.addEventListener('click', () => performAction('snooze', selectedIds()));
+        $('rdSnooze')?.addEventListener('click', () => performCurrentReaderAction('snooze'));
         $('rdUnread')?.addEventListener('click', async () => {
-            const ctx = context();
-            const item = ctx?.emails.find(email => email.id === ctx.selectedId);
-            if (!item || item.direction !== 'in') return;
-            const nextRead = !item.read;
             try {
-                await window.Mail360.setRead(item.id, nextRead);
-                showToast(nextRead ? 'Marked as read' : 'Marked as unread');
+                const ids = await currentActionIds();
+                const incoming = await loadIncomingMessages(ids);
+                if (!incoming.length) return;
+                const nextRead = incoming.some(email => !email.read);
+                if (window.Mail360?.setReadMany) {
+                    await window.Mail360.setReadMany(incoming.map(email => email.id), nextRead);
+                } else {
+                    await Promise.all(incoming.map(email => window.Mail360.setRead(email.id, nextRead)));
+                }
+                showToast(nextRead ? 'Conversation marked as read' : 'Conversation marked as unread');
             } catch (error) {
-                showToast('Could not update message: ' + (error?.message || 'Unknown error'));
+                showToast('Could not update conversation: ' + (error?.message || 'Unknown error'));
             }
         });
         $('bulkUnreadBtn')?.addEventListener('click', async () => {
             const ctx = context();
-            const incoming = (ctx?.selectedIds || []).map(id => ctx?.emails.find(email => email.id === id)).filter(email => email?.direction === 'in');
+            const incoming = await loadIncomingMessages(ctx?.selectedIds || []);
             if (!incoming.length) {
-                showToast('Select incoming messages to mark as read or unread.');
+                showToast('Select incoming conversations to mark as read or unread.');
                 return;
             }
             const nextRead = incoming.some(email => !email.read);
             try {
-                await Promise.all(incoming.map(email => window.Mail360.setRead(email.id, nextRead)));
+                if (window.Mail360?.setReadMany) {
+                    await window.Mail360.setReadMany(incoming.map(email => email.id), nextRead);
+                } else {
+                    await Promise.all(incoming.map(email => window.Mail360.setRead(email.id, nextRead)));
+                }
                 showToast(incoming.length === 1
                     ? (nextRead ? 'Marked as read' : 'Marked as unread')
                     : incoming.length + (nextRead ? ' messages marked as read' : ' messages marked as unread'));
@@ -990,13 +1059,16 @@
             let actionWrap = null;
             let definitions = [];
             const item = context()?.emails.find(email => email.id === id);
+            const threadMessages = window.Mail360?.getCachedThreadMessages?.(id) || (item ? [item] : []);
+            const incomingThread = threadMessages.filter(email => email.direction === 'in');
+            const threadHasUnread = incomingThread.some(email => !email.read);
             if (folder === 'trash') definitions = [['restore', 'Restore', 'reply'], ['delete-forever', 'Delete forever', 'trash']];
             else if (folder === 'spam') definitions = [['restore', 'Not spam', 'mail']];
             else if (folder === 'archive') definitions = [['restore', 'Move to Inbox', 'mail']];
             else if (folder === 'snoozed') definitions = [['restore', 'Unsnooze', 'hourglass']];
             else {
                 definitions = [['archive', 'Archive', 'file'], ['snooze', 'Snooze', 'hourglass'], ['trash', 'Move to Trash', 'trash']];
-                if (item?.direction === 'in') definitions.unshift(['read-toggle', item.read ? 'Mark unread' : 'Mark read', item.read ? 'mail' : 'mail']);
+                if (incomingThread.length) definitions.unshift(['read-toggle', threadHasUnread ? 'Mark read' : 'Mark unread', 'mail']);
             }
             definitions.forEach(def => {
                 const button = document.createElement('button');
@@ -1064,7 +1136,23 @@
                 event.preventDefault();
                 event.stopPropagation();
                 event.stopImmediatePropagation();
-                performAction(button.dataset.action, [button.dataset.id]);
+                const originalLabel = button.title;
+                button.disabled = true;
+                button.setAttribute('aria-busy', 'true');
+                void (async () => {
+                    try {
+                        const ids = window.Mail360?.getThreadIds
+                            ? await window.Mail360.getThreadIds(button.dataset.id)
+                            : [button.dataset.id];
+                        await performAction(button.dataset.action, ids.length ? ids : [button.dataset.id]);
+                    } catch (error) {
+                        showToast('Could not apply conversation action: ' + (error?.message || 'Unknown error'));
+                    } finally {
+                        button.disabled = false;
+                        button.removeAttribute('aria-busy');
+                        button.title = originalLabel;
+                    }
+                })();
             }, true);
             scroll.addEventListener('keydown', event => {
                 if (event.key !== 'Escape') return;
