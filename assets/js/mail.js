@@ -1122,7 +1122,7 @@
     }
   }
 
-  function buildEmailSrcdoc(html, blockImages, token) {
+  function buildEmailSrcdoc(html, blockImages, token, darkMode = document.body.classList.contains('dark')) {
     const clean = purifyEmailBody(html || "", blockImages);
     const parsed = new DOMParser().parseFromString(clean, "text/html");
     const head = parsed.head || parsed.documentElement.insertBefore(parsed.createElement("head"), parsed.body || null);
@@ -1134,7 +1134,10 @@
     referrer.name = "referrer";
     referrer.content = "no-referrer";
     const fallback = parsed.createElement("style");
-    fallback.textContent = ":where(html){margin:0;min-height:100%;}:where(body){margin:0;padding:16px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;line-height:1.6;background:transparent;overflow-wrap:anywhere;word-wrap:break-word;}:where(img,video){max-width:100%;height:auto;}:where(table){max-width:100%;}:where(pre){white-space:pre-wrap;overflow-wrap:anywhere;}:where(a){overflow-wrap:anywhere;}";
+    const fallbackStyle = window.MailTheme?.buildFallbackStyle
+      ? window.MailTheme.buildFallbackStyle(clean, !!darkMode)
+      : ":where(html){margin:0;min-height:100%;}:where(body){margin:0;padding:16px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;line-height:1.6;color:" + (darkMode ? "#e5e7eb" : "#1f2937") + ";background:transparent;overflow-wrap:anywhere;word-wrap:break-word;}:where(img,video){max-width:100%;height:auto;}:where(table){max-width:100%;}:where(pre){white-space:pre-wrap;overflow-wrap:anywhere;}:where(a){overflow-wrap:anywhere;}";
+    fallback.textContent = fallbackStyle;
     head.prepend(csp, referrer, fallback);
     const script = parsed.createElement("script");
     script.setAttribute("nonce", token);
@@ -1151,6 +1154,9 @@
     iframe.referrerPolicy = "no-referrer";
     iframe.setAttribute("sandbox", "allow-scripts allow-popups allow-popups-to-escape-sandbox");
     iframe.style.height = "160px";
+    iframe._360MailHtml = String(html || "");
+    iframe._360MailBlockImages = !!blockImages;
+    iframe._360MailToken = token;
     const onMessage = event => {
       if (event.source !== iframe.contentWindow || !event.data || event.data.type !== "360mail:frame-height" || event.data.token !== token) return;
       const height = Number(event.data.height);
@@ -1173,8 +1179,27 @@
       });
       observer.observe(document.documentElement, { childList: true, subtree: true });
     }
-    iframe.srcdoc = buildEmailSrcdoc(html, blockImages, token);
+    iframe.srcdoc = buildEmailSrcdoc(html, blockImages, token, document.body.classList.contains("dark"));
     return iframe;
+  }
+
+  if (window.MutationObserver && document.body) {
+    let observedDarkMode = document.body.classList.contains("dark");
+    const mailThemeObserver = new MutationObserver(() => {
+      const nextDarkMode = document.body.classList.contains("dark");
+      if (nextDarkMode === observedDarkMode) return;
+      observedDarkMode = nextDarkMode;
+      document.querySelectorAll("#mailApp .mail-body-iframe").forEach(frame => {
+        if (!frame.isConnected || typeof frame._360MailHtml !== "string" || !frame._360MailToken) return;
+        frame.srcdoc = buildEmailSrcdoc(
+          frame._360MailHtml,
+          frame._360MailBlockImages,
+          frame._360MailToken,
+          nextDarkMode
+        );
+      });
+    });
+    mailThemeObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
   }
 
   function safeAttachmentUrl(value) {
