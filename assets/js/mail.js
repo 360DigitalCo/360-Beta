@@ -3754,6 +3754,30 @@
         messageIds: currentReplyMessages.slice(-8).map(message => message.id).filter(Boolean)
       };
     },
+    getCachedThreadMessages(id) {
+      const email = allEmails.find(message => message.id === id)
+        || currentThreadMessages.find(message => message.id === id)
+        || [...mailThreadCache.values()].flat().find(message => message.id === id);
+      if (!email) return [];
+      const key = window.MailThreads ? MailThreads.getThreadKey(email) : String(email.thread_key || email.id);
+      if (key === currentThreadKey && currentThreadMessages.length) return currentThreadMessages;
+      return mailThreadCache.get(key) || getLoadedThreadMessages(email);
+    },
+    async getThreadMessages(id) {
+      const email = allEmails.find(message => message.id === id)
+        || currentThreadMessages.find(message => message.id === id)
+        || [...mailThreadCache.values()].flat().find(message => message.id === id);
+      if (!email) return [];
+      const key = window.MailThreads ? MailThreads.getThreadKey(email) : String(email.thread_key || email.id);
+      if (key === currentThreadKey && currentThreadMessages.length) return currentThreadMessages;
+      const cached = mailThreadCache.get(key);
+      if (cached?.length) return cached;
+      return fetchConversationMessages(email);
+    },
+    async getThreadIds(id) {
+      const messages = await this.getThreadMessages(id);
+      return messages.map(message => message.id).filter(Boolean);
+    },
     async restoreReplyDraftContext(saved) {
       currentReplyContext = saved?.headers && typeof saved.headers === "object"
         ? {
