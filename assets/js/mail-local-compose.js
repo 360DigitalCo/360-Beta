@@ -79,7 +79,7 @@
         const lower = line.toLowerCase();
         const end = all.toLowerCase();
 
-        if (!all && !before) return null;
+        if (!line) return null;
         if (/^(hi|hello|dear)(\s+[^,.!?]{1,48})?[,!]?$/i.test(line)) {
             return { insert: "\nI hope you're doing well.", preview: "I hope you're doing well." };
         }
@@ -106,15 +106,6 @@
         }
         if (/\b(thank you|thanks)\b/.test(end) && !/\b(appreciate|time and help)\b/.test(end)) {
             return { insert: "\nI appreciate your time and help.", preview: 'I appreciate your time and help.' };
-        }
-        if (/[.!?]$/.test(line)) {
-            return { insert: '\nPlease let me know if you need anything else.', preview: 'Please let me know if you need anything else.' };
-        }
-        if (line.length >= 18 && !/[.!?]$/.test(line)) {
-            return { insert: '.', preview: 'Finish the sentence with a period.' };
-        }
-        if (all && all.length < 90) {
-            return { insert: "\nThanks for your time.", preview: 'Thanks for your time.' };
         }
         return null;
     }
