@@ -1759,6 +1759,10 @@
       e.read = true;
       const { error } = await sb.from("inbox").update({ read: true }).eq("id", id);
       if (error) e.read = false;
+      const activeCopy = currentThreadMessages.find(message => message.id === id);
+      if (activeCopy) activeCopy.read = e.read;
+      const cachedCopy = mailThreadCache.get(currentThreadKey)?.find(message => message.id === id);
+      if (cachedCopy) cachedCopy.read = e.read;
       updateBadge();
       applyFilter();
     }
@@ -3765,9 +3769,16 @@
       if (!email || email.direction !== "in") return false;
       const previousRead = email.read;
       email.read = !!read;
+      const activeCopy = currentThreadMessages.find(message => message.id === id);
+      const cachedThread = [...mailThreadCache.values()].find(messages => messages.some(message => message.id === id));
+      const cachedCopy = cachedThread?.find(message => message.id === id);
+      if (activeCopy) activeCopy.read = !!read;
+      if (cachedCopy) cachedCopy.read = !!read;
       const { error } = await sb.from("inbox").update({ read: !!read }).eq("id", id);
       if (error) {
         email.read = previousRead;
+        if (activeCopy) activeCopy.read = previousRead;
+        if (cachedCopy) cachedCopy.read = previousRead;
         throw error;
       }
       updateBadge();
