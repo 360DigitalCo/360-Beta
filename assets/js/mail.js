@@ -48,6 +48,8 @@
   let mailVisiblePage = 0;
   let mailLoadError = "";
   let openEmailSequence = 0;
+  let badgeCountTimer = null;
+  let badgeCountSequence = 0;
 
   // ── E2EE — Hybrid RSA-OAEP + AES-GCM ──────────────────────
   // Every 360Mail user has an RSA-4096 key pair. The private key is stored
@@ -370,6 +372,9 @@
   sb.auth.onAuthStateChange((ev, session) => {
     if (ev === "SIGNED_OUT" || !session) {
       appBooted = false;
+      badgeCountSequence++;
+      if (badgeCountTimer) clearTimeout(badgeCountTimer);
+      badgeCountTimer = null;
       mailThreadCache.clear();
       currentThreadKey = "";
       currentThreadMessages = [];
@@ -538,13 +543,51 @@
     }
   }
 
+  function setBadgeValue(element, count) {
+    if (!element) return;
+    const value = Math.max(0, Number(count) || 0);
+    element.textContent = value > 99 ? "99+" : String(value);
+    element.style.display = value > 0 ? "flex" : "none";
+    element.setAttribute("aria-label", value + (element.id === "inboxBadge" ? " unread messages" : " scheduled messages"));
+  }
+
   function updateBadge() {
-    const n = allEmails.filter(e => e.direction === "in" && !e.read).length;
-    $("inboxBadge").textContent   = n > 99 ? "99+" : n;
-    $("inboxBadge").style.display = n > 0 ? "flex" : "none";
-    const s = allEmails.filter(e => e.direction === "out" && e.status === "scheduled").length;
-    $("scheduledBadge").textContent   = s > 99 ? "99+" : s;
-    $("scheduledBadge").style.display = s > 0 ? "flex" : "none";
+    const unreadLoaded = allEmails.filter(email => email.direction === "in" && !email.read).length;
+    const scheduledLoaded = allEmails.filter(email => email.direction === "out" && email.status === "scheduled").length;
+    setBadgeValue($("inboxBadge"), unreadLoaded);
+    setBadgeValue($("scheduledBadge"), scheduledLoaded);
+
+    const ownerAddress = mailAddress;
+    const userId = currentUser?.id;
+    const requestId = ++badgeCountSequence;
+    if (badgeCountTimer) clearTimeout(badgeCountTimer);
+    badgeCountTimer = setTimeout(async () => {
+      badgeCountTimer = null;
+      if (!ownerAddress || !userId || currentUser?.id !== userId || mailAddress !== ownerAddress) return;
+      try {
+        const [unreadResult, scheduledResult] = await Promise.all([
+          sb.from("inbox_readable")
+            .select("id", { count: "exact", head: true })
+            .eq("owner_email", ownerAddress)
+            .eq("direction", "in")
+            .eq("read", false),
+          sb.from("inbox_readable")
+            .select("id", { count: "exact", head: true })
+            .eq("owner_email", ownerAddress)
+            .eq("direction", "out")
+            .eq("status", "scheduled")
+        ]);
+        if (requestId !== badgeCountSequence || currentUser?.id !== userId || mailAddress !== ownerAddress) return;
+        if (!unreadResult.error && Number.isFinite(unreadResult.count)) {
+          setBadgeValue($("inboxBadge"), unreadResult.count);
+        }
+        if (!scheduledResult.error && Number.isFinite(scheduledResult.count)) {
+          setBadgeValue($("scheduledBadge"), scheduledResult.count);
+        }
+      } catch (error) {
+        console.warn("360 Mail could not refresh mailbox counts:", error?.message || error);
+      }
+    }, 250);
   }
 
   // ── Filter ─────────────────────────────────────────────────
