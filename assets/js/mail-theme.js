@@ -103,7 +103,7 @@
   }
 
   function resolveForeground(html,darkMode) {
-    const background=tagBackground(html,"body")||tagBackground(html,"html")||stylesheetBackground(html);
+    const background=tagBackground(html,"body")||tagBackground(html,"html")||stylesheetBackground(html)||tagBackground(html,"table");
     const dark={r:31,g:41,b:55,a:1};
     const light={r:245,g:247,b:250,a:1};
     if(background){
