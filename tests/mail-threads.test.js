@@ -102,7 +102,7 @@ test("refuses header injection and strips CR/LF", () => {
     message_id: "<message@example.com>\r\nBcc: attacker@example.com"
   });
   const headers = buildReplyHeaders([poisoned], poisoned);
-  assert.equal(headers.inReplyTo, "<message@example.com>Bcc: attacker@example.com");
-  assert.doesNotMatch(headers.threadKey, /[\r\n]/);
-  assert.doesNotMatch(headers.references, /[\r\n]/);
+  assert.equal(headers.inReplyTo, "");
+  assert.equal(headers.threadKey, "");
+  assert.equal(headers.references, "");
 });
