@@ -678,7 +678,15 @@ body.dark #mailApp {
 }
 
 /* Settings */
-#mailApp .mail-settings-view { flex: 1; min-width: 0; min-height: 0; overflow: auto; background: var(--mail-bg); }
+#mailApp .mail-settings-view {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    background: var(--mail-bg);
+}
 #mailApp .mail-settings-heading { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: 20px 28px; border-bottom: 1px solid var(--mail-border); background: var(--mail-panel); }
 #mailApp .mail-settings-eyebrow { margin-bottom: 4px; color: var(--mail-muted); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 #mailApp .mail-settings-heading h1 { margin: 0; color: var(--mail-text); font-size: 21px; }
