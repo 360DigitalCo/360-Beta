@@ -2254,6 +2254,7 @@
         void (async () => {
           const incoming = await fetchRealtimeMailRecord(id);
           if (!incoming || allEmails.some(email => email.id === incoming.id)) return;
+          if (window.MailThreads) mailThreadCache.delete(MailThreads.getThreadKey(incoming));
           await applyMailRulesToBatch([incoming]);
           allEmails.unshift(incoming);
           mailOffset += 1;
@@ -2292,6 +2293,10 @@
           }
           if (index < 0) return;
           const previous = allEmails[index];
+          if (window.MailThreads) {
+            mailThreadCache.delete(MailThreads.getThreadKey(previous));
+            mailThreadCache.delete(MailThreads.getThreadKey(incoming));
+          }
           allEmails[index] = { ...previous, ...incoming, _bodyLoaded: previous._bodyLoaded, body_html: previous.body_html };
           updateBadge();
           applyFilter();
@@ -2306,7 +2311,9 @@
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "inbox" }, payload => {
         const id = payload.old?.id;
         if (!id) return;
+        const previous = allEmails.find(email => email.id === id) || currentThreadMessages.find(email => email.id === id);
         const wasLoaded = allEmails.some(email => email.id === id);
+        if (previous && window.MailThreads) mailThreadCache.delete(MailThreads.getThreadKey(previous));
         allEmails = allEmails.filter(email => email.id !== id);
         if (wasLoaded && mailOffset > 0) mailOffset -= 1;
         if (selectedId === id) {
