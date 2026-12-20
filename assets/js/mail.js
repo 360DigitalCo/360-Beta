@@ -882,18 +882,29 @@
   let _selectionAnchorId = null;
 
   function toggleSelect(id, ev) {
-    const visible = visibleEmails();
-    const idx = visible.findIndex(e => e.id === id);
-    const anchorIndex = visible.findIndex(e => e.id === _selectionAnchorId);
+    const threads = visibleThreads();
+    const idx = threads.findIndex(thread => thread.latest?.id === id || thread.messages.some(message => message.id === id));
+    const anchorIndex = threads.findIndex(thread => thread.latest?.id === _selectionAnchorId || thread.messages.some(message => message.id === _selectionAnchorId));
+    const target = threads[idx];
+    if (!target) return;
+
+    const setThreadSelection = (thread, selected) => {
+      thread.messages.forEach(message => {
+        if (selected) selectedIds.add(message.id);
+        else selectedIds.delete(message.id);
+      });
+    };
+
     if (ev?.shiftKey && anchorIndex >= 0 && idx >= 0) {
       const lo = Math.min(anchorIndex, idx);
       const hi = Math.max(anchorIndex, idx);
-      for (let i = lo; i <= hi; i++) selectedIds.add(visible[i].id);
+      for (let i = lo; i <= hi; i++) setThreadSelection(threads[i], true);
     } else {
-      if (selectedIds.has(id)) selectedIds.delete(id);
-      else selectedIds.add(id);
-      _selectionAnchorId = id;
+      const allSelected = target.messages.every(message => selectedIds.has(message.id));
+      setThreadSelection(target, !allSelected);
+      _selectionAnchorId = target.latest?.id || id;
     }
+
     if (!selectedIds.size) _selectionAnchorId = null;
     updateBulkBar();
     renderList();
@@ -901,27 +912,34 @@
   }
 
   function updateBulkBar() {
-    const visible = visibleEmails();
+    const threads = visibleThreads();
+    const selectedThreads = threads.filter(thread => thread.messages.length > 0 && thread.messages.every(message => selectedIds.has(message.id)));
+    const partiallySelected = threads.some(thread => thread.messages.some(message => selectedIds.has(message.id)) && !thread.messages.every(message => selectedIds.has(message.id)));
     const bar = $("bulkBar");
     $("mailApp")?.classList.toggle("has-mail-selection", selectedIds.size > 0);
     if (!bar) return;
-    if (!selectedIds.size) { bar.classList.remove("open"); } else { bar.classList.add("open"); }
-    const cnt = $("bulkCount"); if (cnt) cnt.textContent = `${selectedIds.size} selected`;
+    if (!selectedIds.size) bar.classList.remove("open");
+    else bar.classList.add("open");
+    const count = $("bulkCount");
+    if (count) count.textContent = selectedThreads.length + " conversation" + (selectedThreads.length === 1 ? "" : "s") + " selected";
     const all = $("checkAllBox");
-    if (all) all.indeterminate = selectedIds.size > 0 && selectedIds.size < visible.length;
-    if (all) all.checked = visible.length > 0 && selectedIds.size === visible.length;
+    if (all) {
+      all.indeterminate = partiallySelected || (selectedThreads.length > 0 && selectedThreads.length < threads.length);
+      all.checked = threads.length > 0 && selectedThreads.length === threads.length && !partiallySelected;
+    }
   }
 
-  $("checkAllBox")?.addEventListener("change", e => {
-    const visible = visibleEmails();
-    if (e.target.checked) {
-      visible.forEach(m => selectedIds.add(m.id));
-      _selectionAnchorId = visible[0]?.id || null;
+  $("checkAllBox")?.addEventListener("change", event => {
+    const threads = visibleThreads();
+    if (event.target.checked) {
+      threads.forEach(thread => thread.messages.forEach(message => selectedIds.add(message.id)));
+      _selectionAnchorId = threads[0]?.latest?.id || null;
     } else {
-      selectedIds.clear();
+      threads.forEach(thread => thread.messages.forEach(message => selectedIds.delete(message.id)));
       _selectionAnchorId = null;
     }
-    updateBulkBar(); renderList();
+    updateBulkBar();
+    renderList();
     window.dispatchEvent(new CustomEvent("mail360:selection"));
   });
 
@@ -937,17 +955,17 @@
     window.dispatchEvent(new CustomEvent("mail360:selection"));
   });
   $("bulkSelectAllBtn")?.addEventListener("click", () => {
-    const visible = visibleEmails();
-    visible.forEach(e => selectedIds.add(e.id));
-    _selectionAnchorId = visible[0]?.id || null;
+    const threads = visibleThreads();
+    threads.forEach(thread => thread.messages.forEach(message => selectedIds.add(message.id)));
+    _selectionAnchorId = threads[0]?.latest?.id || null;
     renderList();
     window.dispatchEvent(new CustomEvent("mail360:selection"));
   });
 
-  document.addEventListener("keydown", ev => {
-    if (ev.key !== "Escape" || !selectedIds.size) return;
-    if (ev.target?.closest("input, textarea, select, [contenteditable='true']")) return;
-    ev.preventDefault();
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || !selectedIds.size) return;
+    if (event.target?.closest("input, textarea, select, [contenteditable='true']")) return;
+    event.preventDefault();
     selectedIds.clear();
     _selectionAnchorId = null;
     updateBulkBar();
