@@ -660,12 +660,12 @@
     const maxVisiblePage = Math.max(0, Math.ceil(filteredEmails.length / MAIL_PAGE_SIZE) - 1);
     if (!mailPageNavigationLoading && mailVisiblePage > maxVisiblePage) mailVisiblePage = maxVisiblePage;
 
-    // Selection and DOM work stay limited to the visible 30-message page.
-    const visibleIds = new Set(visibleEmails().map(email => email.id));
+    // Keep selection at conversation granularity while paging through messages.
+    const visibleIds = new Set(visibleThreads().flatMap(thread => thread.messages.map(message => message.id)));
     [...selectedIds].forEach(id => { if (!visibleIds.has(id)) selectedIds.delete(id); });
     if (_selectionAnchorId && !visibleIds.has(_selectionAnchorId)) _selectionAnchorId = null;
     if (!selectedIds.size) _selectionAnchorId = null;
-    $("listCount").textContent = list.length;
+    $("listCount").textContent = window.MailThreads ? MailThreads.groupEmailsByThread(filteredEmails).length : list.length;
     renderList();
     window.dispatchEvent(new CustomEvent("mail360:selection"));
   }
@@ -673,6 +673,31 @@
   function visibleEmails() {
     const start = mailVisiblePage * MAIL_PAGE_SIZE;
     return filteredEmails.slice(start, start + MAIL_PAGE_SIZE);
+  }
+
+  function visibleThreads() {
+    const pageIds = new Set(visibleEmails().map(email => email.id));
+    const matchedIds = new Set(filteredEmails.map(email => email.id));
+    const groups = window.MailThreads
+      ? MailThreads.groupEmailsByThread(allEmails)
+      : allEmails.map(email => ({ key: String(email.id), messages: [email], latest: email, count: 1, unreadCount: email.direction === "in" && !email.read ? 1 : 0, starred: !!email.starred }));
+
+    return groups.map(thread => {
+      const matchedMessages = thread.messages.filter(message => matchedIds.has(message.id));
+      return { ...thread, matchedMessages };
+    }).filter(thread => {
+      if (!thread.matchedMessages.length) return false;
+      const pageAnchor = thread.matchedMessages[thread.matchedMessages.length - 1];
+      return pageIds.has(pageAnchor.id);
+    });
+  }
+
+  function getLoadedThreadMessages(email) {
+    if (!email) return [];
+    if (!window.MailThreads) return [email];
+    const key = MailThreads.getThreadKey(email);
+    const group = MailThreads.groupEmailsByThread(allEmails).find(item => item.key === key);
+    return group?.messages || [email];
   }
 
   function loadMoreMarkup() {
