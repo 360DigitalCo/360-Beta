@@ -1375,7 +1375,7 @@
     const maxMessages = 2000;
     for (let offset = 0; offset < maxMessages; offset += pageSize) {
       const { data, error } = await sb.from("inbox_readable")
-        .select(MAIL_LIST_COLUMNS)
+        .select(MAIL_THREAD_COLUMNS)
         .eq("owner_email", mailAddress)
         .eq("thread_key", threadKey)
         .order("received_at", { ascending: true })
