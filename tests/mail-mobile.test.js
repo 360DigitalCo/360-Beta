@@ -10,19 +10,19 @@ test('mobile Mail exposes folder navigation and compose controls in the app head
     assert.match(html, /id="mailMobileFoldersBtn"/);
     assert.match(html, /id="mailMobileComposeBtn"/);
     assert.match(html, /id="mailMobileScrim"/);
-    assert.match(css, /mail-mobile-folders-btn[\\s\\S]*display:\\s*inline-flex/);
-    assert.match(css, /mail-left\\.mobile-open[\\s\\S]*display:\\s*flex !important/);
+    assert.match(css, /mail-mobile-folders-btn[\s\S]*display:\s*inline-flex/);
+    assert.match(css, /mail-left\.mobile-open[\s\S]*display:\s*flex !important/);
 });
 
 test('mobile folder drawer supports Escape, scrim dismissal, focus restoration and a focus loop', () => {
-    assert.match(script, /event\\.key === 'Escape'/);
-    assert.match(script, /scrim\\.addEventListener\\('click'/);
+    assert.match(script, /event\.key === 'Escape'/);
+    assert.match(script, /scrim\.addEventListener\('click'/);
     assert.match(script, /previousFocus/);
-    assert.match(script, /event\\.key === 'Tab'/);
+    assert.match(script, /event\.key === 'Tab'/);
     assert.match(script, /aria-expanded/);
 });
 
 test('folder items are keyboard operable from the mobile drawer', () => {
-    assert.match(script, /setAttribute\\('tabindex', '0'\\)/);
-    assert.match(script, /item\\.click\\(\\)/);
+    assert.match(script, /setAttribute\('tabindex', '0'\)/);
+    assert.match(script, /item\.click\(\)/);
 });
