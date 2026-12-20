@@ -2185,6 +2185,9 @@
   // ── Search ─────────────────────────────────────────────────
   function setupSearch() {
     $("mailSearch").addEventListener("input", () => {
+      mailSelectionSequence++;
+      mailSelectionLoading = false;
+      $("mailListScroll")?.classList.remove("mail-selection-loading");
       mailVisiblePage = 0;
       selectedIds.clear();
       _selectionAnchorId = null;
@@ -2209,6 +2212,9 @@
     // Show/hide the category tabs — only on inbox
     const tabs = $("mlTabs"); if (tabs) tabs.style.display = folder === "inbox" ? "" : "none";
     selectedId = null; hideReadPane();
+    mailSelectionSequence++;
+    mailSelectionLoading = false;
+    $("mailListScroll")?.classList.remove("mail-selection-loading");
     selectedIds.clear(); _selectionAnchorId = null;
     mailVisiblePage = 0;
     document.querySelectorAll(".folder-item").forEach(f => f.classList.remove("active"));
