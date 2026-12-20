@@ -573,7 +573,12 @@
     }
 
     function isBlankDraft(draft) {
-        return !draft.to && !draft.subject && !draft.text && !draft.html.replace(/<[^>]*>/g, '').trim();
+        if (window.MailDrafts?.isEmpty) return window.MailDrafts.isEmpty(draft);
+        return !String(draft.to || '').trim()
+            && !String(draft.subject || '').trim()
+            && !String(draft.text || '').replace(/[\u200B-\u200D\uFEFF\u00A0]/g, ' ').trim()
+            && !String(draft.html || '').replace(/<[^>]*>/g, '').replace(/&nbsp;|&#160;|&#x0*a0;/gi, ' ').replace(/[\u200B-\u200D\uFEFF\u00A0]/g, ' ').trim()
+            && !/<img\b[^>]*\bsrc\s*=/i.test(String(draft.html || ''));
     }
 
     function saveDraft() {
@@ -1326,6 +1331,7 @@
 
     function setupHeader() {
         $('mailHeaderSettingsBtn')?.addEventListener('click', () => $('mailSettingsBtn')?.click());
+        $('mailSettingsClose')?.addEventListener('click', () => $('mailSettingsBtn')?.click());
     }
 
     function setupLocalSecuritySettings() {
