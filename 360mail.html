@@ -424,7 +424,7 @@ body.dark .mail-root{--mp-soft:color-mix(in srgb,var(--txtd) 5%,var(--bgd));--mp
 <main class="mail-root" id="mailApp" data-style="workbench signature" data-inbox-view="compact" data-reader-layout="split" aria-label="360 Mail" style="display:none;">
 <header class="mail-app-header">
  <a class="mail-app-brand" href="/360mail" aria-label="360 Mail home"><span class="mail-brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span><span>360 Mail</span></a>
- <label class="mail-global-search" for="mailSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input id="mailSearch" type="search" placeholder="Search messages" autocomplete="off" aria-label="Search messages" title="Search operators: from:, to:, subject:, is:unread, is:read, is:starred, is:scheduled, is:encrypted, has:attachment"/><span class="mail-search-shortcut" aria-hidden="true">/</span></label>
+ <label class="mail-global-search" for="mailSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input id="mailSearch" type="search" placeholder="Search messages" autocomplete="off" aria-label="Search messages" title="Search operators: from:, to:, subject:, is:unread, is:read, is:starred, is:scheduled, is:encrypted, has:attachment"/><span class="mail-search-shortcut" aria-hidden="true">Ctrl K</span></label>
  <div class="mail-header-actions">
   <label class="mail-view-select" for="mailLayoutSelect"><span>Reader</span><select id="mailLayoutSelect" aria-label="Reading layout"><option value="split" selected>Side panel</option><option value="bottom">Below list</option><option value="focus">Focus reader</option><option value="full">Full reader</option></select></label>
   <button class="mail-header-icon mail-sidebar-toggle" id="mailSidebarToggle" type="button" aria-label="Open folders" aria-controls="mailLeft" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
@@ -6788,7 +6788,7 @@ body.dark .mail-root{--mp-soft:color-mix(in srgb,var(--txtd) 5%,var(--bgd));--mp
  sidebarToggle?.addEventListener("click",()=>sidebar(!app.classList.contains("sidebar-open")));
  mobileScrim?.addEventListener("click",()=>sidebar(false));
  document.getElementById("mailLeft")?.addEventListener("click",event=>{
-  if(event.target.closest(".folder-item[data-builtin],.mail-category-option")&&window.matchMedia("(max-width:720px)").matches)sidebar(false);
+  if(event.target.closest(".folder-item[data-builtin],.mail-category-option,#composeBtn,#mailSettingsBtn")&&window.matchMedia("(max-width:720px)").matches)sidebar(false);
  });
  document.addEventListener("keydown",event=>{
   if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"&&!event.target?.isContentEditable){event.preventDefault();search.focus();search.select();}
