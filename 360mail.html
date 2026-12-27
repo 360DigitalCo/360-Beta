@@ -23,6 +23,7 @@
 <style id="mail-inline-styles">
 
 
+
 /* 360 Mail workspace rebuilt on the shared 360 visual system. */
 /* Resolve the same workspace tokens at the page level as well as inside
    .mail-root. The compose, search and confirmation dialogs live beside that root. */
@@ -414,7 +415,8 @@ body.liquid-glass-mode .mail-root .mail-global-search input:focus {
 }
 
 /* 360 Wide shares its existing glass, border and blur variables with Mail. */
-body.wide-mode.mail-page {
+body.wide-mode.mail-page,
+body.wide-mode.mail-page .mail-root {
   --mail-bg: var(--wide-glass-high);
   --mp: var(--mail-bg);
   --mp-soft: var(--wide-glass);
@@ -437,7 +439,8 @@ body.wide-mode .mail-settings-view {
 }
 
 /* Gallium / Liquid Glass uses the surface tokens already defined by gallium.css. */
-body.liquid-glass-mode.mail-page {
+body.liquid-glass-mode.mail-page,
+body.liquid-glass-mode.mail-page .mail-root {
   --mail-bg: var(--liquid-glass-surface);
   --mp: var(--mail-bg);
   --mp-soft: color-mix(in srgb, var(--liquid-glass-surface) 76%, transparent);
@@ -489,6 +492,7 @@ body.dark.mail-page .mail-gate {
 body.dark.mail-page .mail-gate-sub {
   color: var(--mutd);
 }
+
 
 
 </style>
