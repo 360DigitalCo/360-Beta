@@ -22,7 +22,28 @@
     <!-- 360 Mail styles are kept with this page. -->
 <style id="mail-inline-styles">
 
+
 /* 360 Mail workspace rebuilt on the shared 360 visual system. */
+/* Resolve the same workspace tokens at the page level as well as inside
+   .mail-root. The compose, search and confirmation dialogs live beside that root. */
+body.mail-page {
+  --mail-bg: var(--bg);
+  --mp: var(--mail-bg);
+  --mp-soft: color-mix(in srgb, var(--txt) 4%, var(--mail-bg));
+  --mp-hover: color-mix(in srgb, var(--txt) 7%, var(--mail-bg));
+  --ml: var(--br);
+  --mt: var(--txt);
+  --mm: var(--mut);
+}
+body.dark.mail-page {
+  --mail-bg: var(--bgd);
+  --mp: var(--mail-bg);
+  --mp-soft: color-mix(in srgb, var(--txtd) 5%, var(--mail-bg));
+  --mp-hover: color-mix(in srgb, var(--txtd) 9%, var(--mail-bg));
+  --mt: var(--txtd);
+  --mm: var(--mutd);
+}
+
 body.mail-page .mail-root,body.mail-page .mail-root *{box-sizing:border-box}
 body.mail-page .mail-root{
  --mail-bg:var(--bg);
@@ -393,12 +414,18 @@ body.liquid-glass-mode .mail-root .mail-global-search input:focus {
 }
 
 /* 360 Wide shares its existing glass, border and blur variables with Mail. */
-body.wide-mode .mail-root {
+body.wide-mode.mail-page {
   --mail-bg: var(--wide-glass-high);
+  --mp: var(--mail-bg);
   --mp-soft: var(--wide-glass);
   --mp-hover: var(--wide-glass-mid);
   --ml: var(--wide-border-sm);
 }
+body.wide-mode.mail-page .compose-box,
+body.wide-mode.mail-page .modal-box,
+body.wide-mode.mail-page .mail-dialog,
+body.wide-mode.mail-page .mail-advanced-search,
+body.wide-mode.mail-page .mail-workspace-toast,
 body.wide-mode .mail-app-header,
 body.wide-mode .mail-left,
 body.wide-mode .mail-list-panel,
@@ -410,12 +437,18 @@ body.wide-mode .mail-settings-view {
 }
 
 /* Gallium / Liquid Glass uses the surface tokens already defined by gallium.css. */
-body.liquid-glass-mode .mail-root {
+body.liquid-glass-mode.mail-page {
   --mail-bg: var(--liquid-glass-surface);
+  --mp: var(--mail-bg);
   --mp-soft: color-mix(in srgb, var(--liquid-glass-surface) 76%, transparent);
   --mp-hover: color-mix(in srgb, var(--a) 9%, var(--liquid-glass-surface));
   --ml: var(--liquid-glass-border);
 }
+body.liquid-glass-mode.mail-page .compose-box,
+body.liquid-glass-mode.mail-page .modal-box,
+body.liquid-glass-mode.mail-page .mail-dialog,
+body.liquid-glass-mode.mail-page .mail-advanced-search,
+body.liquid-glass-mode.mail-page .mail-workspace-toast,
 body.liquid-glass-mode .mail-app-header,
 body.liquid-glass-mode .mail-left,
 body.liquid-glass-mode .mail-list-panel,
@@ -443,6 +476,9 @@ body.liquid-glass-mode .mail-root .mail-global-search {
   body.mail-page .mail-root select {
     font-size: 16px;
   }
+  body.mail-page .mail-workspace-toast {
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /* The sign-in gate is outside the workspace but follows the same theme tokens. */
@@ -453,6 +489,7 @@ body.dark.mail-page .mail-gate {
 body.dark.mail-page .mail-gate-sub {
   color: var(--mutd);
 }
+
 
 </style>
 
