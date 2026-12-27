@@ -130,6 +130,30 @@ body.dark .mail-root{--mp-soft:color-mix(in srgb,var(--txtd) 5%,var(--bgd));--mp
 .mi-preview{flex:1 1 auto;min-width:0;overflow:hidden;color:var(--mm);font-size:10px;text-overflow:ellipsis;white-space:nowrap}
 .mi-star{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;flex:none;border:0;border-radius:8px;background:transparent;color:var(--mm);cursor:pointer;opacity:.45}
 .mi-star:hover,.mi-star.starred{background:var(--mp-hover);color:#d69c18;opacity:1}.mi-star svg{width:15px;height:15px}
+
+/* Settings remain meaningful across density and preview choices. */
+.mail-root[data-inbox-view="compact"] .mail-item{min-height:68px;padding-block:9px}
+.mail-root[data-inbox-view="classic"] .mail-item{min-height:84px;padding-block:14px}
+.mail-root[data-density="compact"] .mail-item{min-height:61px;padding-block:7px}
+.mail-root[data-density="comfortable"] .mail-item{min-height:78px;padding-block:12px}
+.mail-root[data-density="spacious"] .mail-item{min-height:96px;padding-block:17px}
+.mail-root[data-preview-lines="0"] .mi-preview{display:none}
+.mail-root[data-preview-lines="2"] .mi-secondary{align-items:flex-start}
+.mail-root[data-preview-lines="2"] .mi-preview{display:-webkit-box;white-space:normal;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.mail-category-row{display:flex;align-items:center;gap:4px;min-width:0}
+.mail-category-option{display:flex;align-items:center;gap:8px;flex:1;min-width:0;height:34px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--mt);cursor:pointer;text-align:left;font:inherit;font-size:11px}
+.mail-category-option:hover,.mail-category-option[aria-checked="true"]{background:var(--mp-hover);color:var(--a)}
+.mail-category-dot{width:8px;height:8px;flex:none;border-radius:50%}
+.mail-category-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mail-category-edit{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:none;border:0;border-radius:8px;background:transparent;color:var(--mm);cursor:pointer}
+.mail-category-edit:hover{background:var(--mp-hover);color:var(--mt)}
+.mail-category-edit svg{width:14px;height:14px}
+.mail-category-empty{padding:9px;color:var(--mm);font-size:10px}
+.rule-item{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:31px;padding:5px 8px;border:1px solid var(--ml);border-radius:7px;color:var(--mt);font-size:10px}
+.rule-remove{border:0;background:transparent;color:var(--mm);cursor:pointer}
+.domain-item{display:flex;align-items:center;gap:8px;min-height:34px;padding:5px 8px;color:var(--mm);font-size:10px}
+.domain-item:hover{background:var(--mp-hover);color:var(--mt)}
+
 .mail-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:230px;padding:28px;color:var(--mm);text-align:center}
 .mail-empty-icon{display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;margin-bottom:14px;border:1px solid var(--ml);border-radius:18px;background:var(--mp-soft);color:var(--a)}
 .mail-empty-icon svg{width:23px;height:23px}.mail-empty-text{color:var(--mt);font-size:14px;font-weight:700}
@@ -444,7 +468,7 @@ body.dark .mail-root{--mp-soft:color-mix(in srgb,var(--txtd) 5%,var(--bgd));--mp
   <div class="ml-tabs" id="mlTabs" role="tablist" aria-label="Inbox categories"><button class="ml-tab active" data-tab="all" type="button" role="tab" aria-selected="true">Primary</button><button class="ml-tab" data-tab="social" type="button" role="tab" aria-selected="false">Social</button><button class="ml-tab" data-tab="promotions" type="button" role="tab" aria-selected="false">Promotions</button></div>
   <div class="mail-quick-filters" aria-label="Quick filters"><button class="mail-filter-chip" type="button" data-mail-quick-filter="is:unread" aria-pressed="false">Unread</button><button class="mail-filter-chip" type="button" data-mail-quick-filter="is:starred" aria-pressed="false">Starred</button><button class="mail-filter-chip" type="button" data-mail-quick-filter="has:attachment" aria-pressed="false">Attachments</button><button class="mail-filter-chip" type="button" data-mail-quick-filter="is:encrypted" aria-pressed="false"><span data-octicon="lock"></span> Encrypted</button></div>
   <div class="mail-bulk-bar" id="bulkBar" style="display:none;" role="toolbar" aria-label="Selected message actions"><span id="bulkCount">0 selected</span><button id="bulkSelectAllBtn" type="button">All</button><button id="bulkClearBtn" type="button">Clear</button><button id="bulkArchiveBtn" type="button">Archive</button><button id="bulkSpamBtn" type="button">Spam</button><button id="bulkSnoozeBtn" type="button">Snooze</button><button id="bulkUnreadBtn" type="button">Read status</button><button id="bulkDeleteBtn" class="mail-bulk-delete" type="button">Trash</button></div>
-  <div class="mail-list-scroll" id="mailListScroll" tabindex="0" aria-label="Conversations">
+  <div class="mail-list-scroll" id="mailListScroll" tabindex="0" aria-label="Conversations" aria-live="polite">
    <div id="mailSkeletons" class="mail-skeleton-list" aria-hidden="true"><div class="mail-skeleton"><div class="sk-line" style="width:54%"></div><div class="sk-line" style="width:82%"></div><div class="sk-line" style="width:40%"></div></div><div class="mail-skeleton"><div class="sk-line" style="width:62%"></div><div class="sk-line" style="width:76%"></div><div class="sk-line" style="width:50%"></div></div><div class="mail-skeleton"><div class="sk-line" style="width:47%"></div><div class="sk-line" style="width:88%"></div><div class="sk-line" style="width:35%"></div></div></div>
    
   </div>
