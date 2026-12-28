@@ -4,7 +4,7 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
   <title>Download 360 | 360</title>
-  <meta name="description" content="Download 360 for Windows, macOS, Linux, Android, and more."/>
+  <meta name="description" content="Download 360 for Windows, macOS, Linux, and Android."/>
   <meta name="theme-color" content="#3b82f6"/>
   <link rel="manifest" href="/manifest.json"/>
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"/>
@@ -21,101 +21,177 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/assets/js/360-settings.js"></script>
 
+  <!-- Markdown rendering and sanitization -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+
   <style>
     .download-page {
-      width: min(100% - 32px, 1000px);
+      width: min(100% - 32px, 1240px);
       margin: 0 auto;
-      padding: 78px 0 48px;
+      padding: 78px 0 42px;
     }
 
-    .download-page__header {
-      margin-bottom: 24px;
+    .download-page__top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
     }
 
-    .download-page__eyebrow {
+    .download-page__identity {
+      min-width: 0;
+    }
+
+    .download-page__back {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
       color: var(--mut);
       font-size: 12px;
-      margin-bottom: 9px;
+      text-decoration: none;
+      margin-bottom: 10px;
     }
 
-    body.dark .download-page__eyebrow {
-      color: var(--mutd);
+    .download-page__back:hover {
+      color: var(--a);
     }
 
     .download-page__title {
       color: var(--txt);
-      font-size: clamp(28px, 5vw, 40px);
+      font-size: clamp(24px, 4vw, 32px);
       font-weight: 700;
-      letter-spacing: -.04em;
-      line-height: 1.12;
+      letter-spacing: -.03em;
+      line-height: 1.15;
     }
 
     body.dark .download-page__title {
       color: var(--txtd);
     }
 
-    .download-page__description {
-      max-width: 620px;
-      margin-top: 10px;
+    .download-page__subtitle {
       color: var(--mut);
-      font-size: 14px;
-      line-height: 1.65;
+      font-size: 13px;
+      margin-top: 6px;
+      line-height: 1.6;
     }
 
-    body.dark .download-page__description {
+    body.dark .download-page__subtitle {
       color: var(--mutd);
     }
 
-    .download-page__recommended {
+    .download-page__workspace {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      min-height: 580px;
+      overflow: hidden;
+      border: 1px solid var(--br);
+      border-radius: 18px;
+      background: rgba(255,255,255,.58);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 14px 40px rgba(15,23,42,.06);
+    }
+
+    body.dark .download-page__workspace {
+      background: rgba(15,23,42,.68);
+      box-shadow: 0 14px 40px rgba(0,0,0,.18);
+    }
+
+    .download-page__rail {
+      padding: 18px 12px;
+      border-right: 1px solid var(--br);
+      background: rgba(148,163,184,.06);
+    }
+
+    .download-page__rail-label {
+      margin: 3px 8px 10px;
+      color: var(--mut);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+    }
+
+    body.dark .download-page__rail-label {
+      color: var(--mutd);
+    }
+
+    .download-page__rail-item {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 19px;
-      margin-bottom: 24px;
-      border: 1px solid var(--br);
-      border-radius: 16px;
-      background: rgba(255,255,255,.72);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      box-shadow: 0 8px 24px rgba(15,23,42,.045);
-    }
-
-    body.dark .download-page__recommended {
-      background: rgba(15,23,42,.72);
-      box-shadow: 0 8px 24px rgba(0,0,0,.16);
-    }
-
-    .download-page__recommended-copy {
-      min-width: 0;
-    }
-
-    .download-page__recommended-title {
+      gap: 9px;
+      padding: 9px 10px;
+      margin-bottom: 4px;
+      border-radius: 9px;
       color: var(--txt);
-      font-size: 15px;
-      font-weight: 700;
+      font-size: 13px;
+      text-decoration: none;
+      cursor: pointer;
+      background: transparent;
+      border: 0;
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
     }
 
-    body.dark .download-page__recommended-title {
+    body.dark .download-page__rail-item {
       color: var(--txtd);
     }
 
-    .download-page__recommended-description {
-      margin-top: 5px;
-      color: var(--mut);
-      font-size: 12px;
-      line-height: 1.5;
+    .download-page__rail-item:hover {
+      background: rgba(148,163,184,.13);
     }
 
-    body.dark .download-page__recommended-description {
+    .download-page__rail-item.active {
+      background: linear-gradient(120deg, var(--a), var(--a2));
+      color: #050816;
+      font-weight: 700;
+    }
+
+    .download-page__main {
+      min-width: 0;
+      padding: 24px;
+    }
+
+    .download-page__section {
+      display: none;
+    }
+
+    .download-page__section.active {
+      display: block;
+    }
+
+    .download-page__section h2 {
+      color: var(--txt);
+      font-size: 17px;
+      margin-bottom: 6px;
+    }
+
+    body.dark .download-page__section h2 {
+      color: var(--txtd);
+    }
+
+    .download-page__hint {
+      color: var(--mut);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    body.dark .download-page__hint {
       color: var(--mutd);
     }
 
     .download-page__device {
       display: flex;
       align-items: center;
-      gap: 11px;
-      flex-shrink: 0;
+      gap: 12px;
+      padding: 16px;
+      margin-top: 18px;
+      border: 1px solid var(--br);
+      border-radius: 13px;
+      background: rgba(148,163,184,.06);
     }
 
     .download-page__device-icon {
@@ -123,15 +199,11 @@
       place-items: center;
       width: 42px;
       height: 42px;
+      flex-shrink: 0;
       border: 1px solid var(--br);
       border-radius: 11px;
       background: rgba(148,163,184,.1);
-      color: var(--txt);
       font-size: 20px;
-    }
-
-    body.dark .download-page__device-icon {
-      color: var(--txtd);
     }
 
     .download-page__device-name {
@@ -145,40 +217,21 @@
     }
 
     .download-page__device-detail {
-      margin-top: 3px;
       color: var(--mut);
       font-size: 11px;
+      margin-top: 4px;
     }
 
     body.dark .download-page__device-detail {
       color: var(--mutd);
     }
 
-    .download-page__section-heading {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 13px;
-    }
-
-    .download-page__section-title {
-      color: var(--txt);
-      font-size: 17px;
-      font-weight: 700;
-    }
-
-    body.dark .download-page__section-title {
-      color: var(--txtd);
-    }
-
     .download-page__tabs {
       display: flex;
-      align-items: center;
       gap: 5px;
       overflow-x: auto;
       border-bottom: 1px solid var(--br);
-      margin-bottom: 16px;
+      margin: 22px 0 16px;
     }
 
     .download-page__tab {
@@ -197,14 +250,6 @@
       color: var(--mutd);
     }
 
-    .download-page__tab:hover {
-      color: var(--txt);
-    }
-
-    body.dark .download-page__tab:hover {
-      color: var(--txtd);
-    }
-
     .download-page__tab.active {
       color: var(--txt);
       border-bottom-color: var(--a);
@@ -216,20 +261,15 @@
     }
 
     .download-page__release {
-      min-width: 0;
       padding: 17px;
       margin-bottom: 12px;
       border: 1px solid var(--br);
-      border-radius: 14px;
-      background: rgba(255,255,255,.68);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      box-shadow: 0 6px 20px rgba(15,23,42,.035);
+      border-radius: 13px;
+      background: rgba(255,255,255,.56);
     }
 
     body.dark .download-page__release {
-      background: rgba(15,23,42,.68);
-      box-shadow: 0 6px 20px rgba(0,0,0,.12);
+      background: rgba(255,255,255,.035);
     }
 
     .download-page__release-header {
@@ -278,16 +318,12 @@
       color: var(--mutd);
     }
 
-    .download-page__assets {
-      margin-top: 13px;
-    }
-
     .download-page__asset {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 12px 0 0;
+      padding-top: 12px;
       margin-top: 12px;
       border-top: 1px solid var(--br);
     }
@@ -363,17 +399,137 @@
       font-weight: 600;
     }
 
-    .download-page__notes-content {
-      padding-top: 9px;
-      white-space: pre-wrap;
+    .download-page__markdown {
+      padding-top: 12px;
+      color: var(--txt);
+      font-size: 13px;
+      line-height: 1.7;
       overflow-wrap: anywhere;
     }
 
-    .download-page__empty {
-      padding: 36px 18px;
+    body.dark .download-page__markdown {
+      color: var(--txtd);
+    }
+
+    .download-page__markdown > :first-child {
+      margin-top: 0;
+    }
+
+    .download-page__markdown h1,
+    .download-page__markdown h2,
+    .download-page__markdown h3,
+    .download-page__markdown h4,
+    .download-page__markdown h5,
+    .download-page__markdown h6 {
+      color: var(--txt);
+      font-weight: 700;
+      line-height: 1.35;
+      margin: 18px 0 8px;
+    }
+
+    body.dark .download-page__markdown h1,
+    body.dark .download-page__markdown h2,
+    body.dark .download-page__markdown h3,
+    body.dark .download-page__markdown h4,
+    body.dark .download-page__markdown h5,
+    body.dark .download-page__markdown h6 {
+      color: var(--txtd);
+    }
+
+    .download-page__markdown h1 { font-size: 22px; }
+    .download-page__markdown h2 { font-size: 19px; }
+    .download-page__markdown h3 { font-size: 16px; }
+    .download-page__markdown h4,
+    .download-page__markdown h5,
+    .download-page__markdown h6 { font-size: 14px; }
+
+    .download-page__markdown p {
+      margin: 9px 0;
+    }
+
+    .download-page__markdown ul,
+    .download-page__markdown ol {
+      padding-left: 24px;
+      margin: 9px 0;
+    }
+
+    .download-page__markdown li {
+      margin: 4px 0;
+    }
+
+    .download-page__markdown a {
+      color: var(--a);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .download-page__markdown blockquote {
+      padding: 3px 13px;
+      margin: 12px 0;
+      border-left: 3px solid var(--a);
+      color: var(--mut);
+    }
+
+    body.dark .download-page__markdown blockquote {
+      color: var(--mutd);
+    }
+
+    .download-page__markdown code {
+      padding: 2px 5px;
       border: 1px solid var(--br);
-      border-radius: 14px;
-      background: rgba(255,255,255,.55);
+      border-radius: 5px;
+      background: rgba(148,163,184,.12);
+      font-family: monospace;
+      font-size: .9em;
+    }
+
+    .download-page__markdown pre {
+      max-width: 100%;
+      overflow-x: auto;
+      padding: 13px;
+      margin: 12px 0;
+      border: 1px solid var(--br);
+      border-radius: 9px;
+      background: rgba(148,163,184,.09);
+    }
+
+    .download-page__markdown pre code {
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+
+    .download-page__markdown img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 9px;
+    }
+
+    .download-page__markdown table {
+      display: block;
+      max-width: 100%;
+      overflow-x: auto;
+      border-collapse: collapse;
+      margin: 12px 0;
+    }
+
+    .download-page__markdown th,
+    .download-page__markdown td {
+      padding: 8px 11px;
+      border: 1px solid var(--br);
+      text-align: left;
+    }
+
+    .download-page__markdown hr {
+      border: 0;
+      border-top: 1px solid var(--br);
+      margin: 16px 0;
+    }
+
+    .download-page__empty {
+      padding: 34px 16px;
+      border: 1px solid var(--br);
+      border-radius: 13px;
       color: var(--mut);
       font-size: 13px;
       line-height: 1.6;
@@ -381,16 +537,14 @@
     }
 
     body.dark .download-page__empty {
-      background: rgba(15,23,42,.58);
       color: var(--mutd);
     }
 
     .download-page__footer {
       display: flex;
-      align-items: center;
       flex-wrap: wrap;
-      gap: 13px;
-      margin-top: 22px;
+      gap: 14px;
+      margin-top: 20px;
       color: var(--mut);
       font-size: 12px;
     }
@@ -418,25 +572,43 @@
       color: var(--mutd);
     }
 
-    @media (max-width: 640px) {
+    @media (max-width: 700px) {
       .download-page {
-        width: min(100% - 24px, 1000px);
+        width: min(100% - 20px, 1240px);
         padding-top: 76px;
       }
 
-      .download-page__recommended {
-        align-items: flex-start;
-        flex-direction: column;
+      .download-page__workspace {
+        grid-template-columns: 1fr;
+        min-height: 0;
       }
 
-      .download-page__device {
-        width: 100%;
+      .download-page__rail {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding: 10px;
+        border-right: 0;
+        border-bottom: 1px solid var(--br);
       }
 
-      .download-page__release {
-        padding: 14px;
+      .download-page__rail-label {
+        display: none;
       }
 
+      .download-page__rail-item {
+        flex: 0 0 auto;
+        width: auto;
+        margin: 0;
+        white-space: nowrap;
+      }
+
+      .download-page__main {
+        padding: 16px;
+      }
+    }
+
+    @media (max-width: 480px) {
       .download-page__asset {
         align-items: flex-start;
       }
@@ -444,15 +616,9 @@
       .download-page__button {
         padding: 8px 10px;
       }
-    }
 
-    @media (prefers-reduced-motion: reduce) {
-      .download-page *,
-      .download-page *::before,
-      .download-page *::after {
-        scroll-behavior: auto !important;
-        animation-duration: .01ms !important;
-        transition-duration: .01ms !important;
+      .download-page__release {
+        padding: 13px;
       }
     }
   </style>
@@ -472,13 +638,11 @@
     <button class="auth-btn" id="signOutBtn" type="button" style="display:none;">Sign Out</button>
   </div>
 
-  <!-- No PWA install button on the download page -->
+  <!-- Shared navigation -->
   <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-controls="sidebar">☰ Menu</button>
-
   <aside class="sidebar" id="sidebar" aria-label="360 navigation">
     <span id="sidebar-slot"></span>
   </aside>
-
   <div class="overlay" id="overlay"></div>
 
   <!-- Shared appearance settings -->
@@ -539,70 +703,95 @@
     </details>
   </div>
 
-  <!-- Download page -->
   <main class="download-page">
-    <header class="download-page__header">
-      <div class="download-page__eyebrow">360 / Downloads</div>
-      <h1 class="download-page__title">Get 360.</h1>
-      <p class="download-page__description">
-        360 is better on the app. Download the desktop or mobile version
-        for your device, or explore the latest releases.
-      </p>
-    </header>
-
-    <section class="download-page__recommended" aria-label="Recommended download">
-      <div class="download-page__recommended-copy">
-        <h2 class="download-page__recommended-title">Your device</h2>
-        <p class="download-page__recommended-description" id="download-platform-message">
-          Detecting your operating system...
+    <header class="download-page__top">
+      <div class="download-page__identity">
+        <a class="download-page__back" href="/">← Back to 360</a>
+        <h1 class="download-page__title">Download 360</h1>
+        <p class="download-page__subtitle">
+          360 is better on the app. Get the version built for your device.
         </p>
       </div>
+    </header>
 
-      <div class="download-page__device">
-        <div class="download-page__device-icon" id="download-platform-icon">▣</div>
-        <div>
-          <div class="download-page__device-name" id="download-platform-name">Detecting...</div>
-          <div class="download-page__device-detail" id="download-platform-detail"></div>
-        </div>
-      </div>
-    </section>
-
-    <section aria-label="Available releases">
-      <div class="download-page__section-heading">
-        <h2 class="download-page__section-title">Available downloads</h2>
-      </div>
-
-      <div class="download-page__tabs" role="tablist" aria-label="Release type">
-        <button class="download-page__tab active" type="button" data-filter="stable" role="tab" aria-selected="true">
-          Stable
+    <section class="download-page__workspace" aria-label="360 downloads">
+      <nav class="download-page__rail" aria-label="Download sections">
+        <div class="download-page__rail-label">Downloads</div>
+        <button class="download-page__rail-item active" type="button" data-section="recommended">
+          Recommended
         </button>
-        <button class="download-page__tab" type="button" data-filter="prerelease" role="tab" aria-selected="false">
+        <button class="download-page__rail-item" type="button" data-section="stable">
+          Stable releases
+        </button>
+        <button class="download-page__rail-item" type="button" data-section="prereleases">
           Pre-releases
         </button>
-        <button class="download-page__tab" type="button" data-filter="all" role="tab" aria-selected="false">
+        <button class="download-page__rail-item" type="button" data-section="all">
           All releases
         </button>
-      </div>
+      </nav>
 
-      <div id="download-releases" aria-live="polite">
-        <div class="download-page__empty">Loading releases...</div>
-      </div>
+      <div class="download-page__main">
+        <section class="download-page__section active" id="section-recommended">
+          <h2>Recommended for your device</h2>
+          <p class="download-page__hint">
+            We detected your operating system. Matching downloads will appear first.
+          </p>
 
-      <p class="download-page__status" id="download-status">
-        Connecting to GitHub Releases...
-      </p>
+          <div class="download-page__device">
+            <div class="download-page__device-icon" id="download-platform-icon">▣</div>
+            <div>
+              <div class="download-page__device-name" id="download-platform-name">Detecting device...</div>
+              <div class="download-page__device-detail" id="download-platform-detail">Checking your operating system</div>
+            </div>
+          </div>
+
+          <div class="download-page__tabs" role="tablist" aria-label="Release type">
+            <button class="download-page__tab active" type="button" data-filter="stable" role="tab" aria-selected="true">Stable</button>
+            <button class="download-page__tab" type="button" data-filter="prerelease" role="tab" aria-selected="false">Pre-releases</button>
+            <button class="download-page__tab" type="button" data-filter="all" role="tab" aria-selected="false">All</button>
+          </div>
+
+          <div id="download-releases-recommended" aria-live="polite">
+            <div class="download-page__empty">Loading releases...</div>
+          </div>
+        </section>
+
+        <section class="download-page__section" id="section-stable">
+          <h2>Stable releases</h2>
+          <p class="download-page__hint">The latest production-ready versions of 360.</p>
+          <div id="download-releases-stable">
+            <div class="download-page__empty">Loading releases...</div>
+          </div>
+        </section>
+
+        <section class="download-page__section" id="section-prereleases">
+          <h2>Pre-releases</h2>
+          <p class="download-page__hint">Preview builds that may contain unfinished features or changes.</p>
+          <div id="download-releases-prereleases">
+            <div class="download-page__empty">Loading releases...</div>
+          </div>
+        </section>
+
+        <section class="download-page__section" id="section-all">
+          <h2>All releases</h2>
+          <p class="download-page__hint">Browse stable and prerelease versions of 360.</p>
+          <div id="download-releases-all">
+            <div class="download-page__empty">Loading releases...</div>
+          </div>
+        </section>
+
+        <p class="download-page__status" id="download-status">Connecting to GitHub Releases...</p>
+
+        <footer class="download-page__footer">
+          <a href="https://github.com/360DigitalCo/360/releases" target="_blank" rel="noopener noreferrer">GitHub Releases ↗</a>
+          <a href="/">360 Home</a>
+        </footer>
+      </div>
     </section>
-
-    <footer class="download-page__footer">
-      <a href="https://github.com/360DigitalCo/360/releases" target="_blank" rel="noopener">
-        All releases on GitHub ↗
-      </a>
-      <a href="/apps">Explore 360 apps</a>
-      <a href="/">Back to 360</a>
-    </footer>
   </main>
 
-  <!-- Shared 360 scripts -->
+  <!-- Shared 360 scripts, in template order -->
   <script src="/assets/js/main.js"></script>
   <script src="/assets/js/auth.js"></script>
   <script src="/assets/js/auth-fix.js"></script>
@@ -610,15 +799,27 @@
   <script src="/assets/js/gallium.js"></script>
   <script src="/assets/js/cookie.js"></script>
   <script src="/assets/js/cursor.js"></script>
+  <script src="/assets/js/mobile-nav.js"></script>
 
-  <!-- Download page functionality -->
   <script>
     (() => {
+      "use strict";
+
       const RELEASES_URL =
         "https://api.github.com/repos/360DigitalCo/360/releases?per_page=100";
 
-      const platform = detectPlatform();
+      const elements = {
+        platformName: document.getElementById("download-platform-name"),
+        platformIcon: document.getElementById("download-platform-icon"),
+        platformDetail: document.getElementById("download-platform-detail"),
+        status: document.getElementById("download-status"),
+        recommended: document.getElementById("download-releases-recommended"),
+        stable: document.getElementById("download-releases-stable"),
+        prereleases: document.getElementById("download-releases-prereleases"),
+        all: document.getElementById("download-releases-all")
+      };
 
+      const platform = detectPlatform();
       let releases = [];
       let activeFilter = "stable";
 
@@ -634,44 +835,19 @@
           id: "other",
           name: "Other device",
           icon: "▣",
-          architecture: ""
+          architecture: "Architecture not detected"
         };
 
         if(/android/.test(ua)){
-          result = {
-            id: "android",
-            name: "Android",
-            icon: "◈",
-            architecture: ""
-          };
+          result = { id: "android", name: "Android", icon: "◈", architecture: "" };
         }else if(/iphone|ipad|ipod/.test(ua)){
-          result = {
-            id: "ios",
-            name: "iOS",
-            icon: "▯",
-            architecture: ""
-          };
+          result = { id: "ios", name: "iOS", icon: "▯", architecture: "" };
         }else if(/windows/.test(system)){
-          result = {
-            id: "windows",
-            name: "Windows",
-            icon: "⊞",
-            architecture: ""
-          };
+          result = { id: "windows", name: "Windows", icon: "⊞", architecture: "" };
         }else if(/mac/.test(system)){
-          result = {
-            id: "mac",
-            name: "macOS",
-            icon: "",
-            architecture: ""
-          };
+          result = { id: "mac", name: "macOS", icon: "", architecture: "" };
         }else if(/linux/.test(system)){
-          result = {
-            id: "linux",
-            name: "Linux",
-            icon: "◉",
-            architecture: ""
-          };
+          result = { id: "linux", name: "Linux", icon: "◉", architecture: "" };
         }
 
         if(navigator.userAgentData?.architecture){
@@ -680,6 +856,12 @@
           result.architecture = "ARM";
         }else if(/x86_64|x64|win64/i.test(ua)){
           result.architecture = "x64";
+        }else if(/i[3-6]86|x86/.test(ua)){
+          result.architecture = "x86";
+        }
+
+        if(!result.architecture){
+          result.architecture = "Architecture not detected";
         }
 
         return result;
@@ -696,7 +878,7 @@
       }
 
       function formatSize(bytes){
-        if(!bytes)return "";
+        if(!bytes)return "Unknown size";
 
         const units = ["B", "KB", "MB", "GB"];
         let size = bytes;
@@ -708,6 +890,18 @@
         }
 
         return size.toFixed(unit ? 1 : 0) + " " + units[unit];
+      }
+
+      function platformForAsset(filename){
+        const name = filename.toLowerCase();
+
+        if(/android|\.apk$/.test(name))return "Android";
+        if(/ios|\.ipa$/.test(name))return "iOS";
+        if(/windows|win32|win64|\.msi$|\.exe$/.test(name))return "Windows";
+        if(/macos|darwin|\.dmg$|\.pkg$/.test(name))return "macOS";
+        if(/linux|\.appimage$|\.deb$|\.rpm$/.test(name))return "Linux";
+
+        return "Other";
       }
 
       function matchesPlatform(filename){
@@ -724,49 +918,121 @@
         return patterns[platform.id]?.test(name) || false;
       }
 
-      function getPlatformLabel(filename){
-        const name = filename.toLowerCase();
+      function renderMarkdown(markdown){
+        if(!window.marked || !window.DOMPurify){
+          return escapeHTML(markdown).replace(/\n/g, "<br>");
+        }
 
-        if(/android|\.apk$/.test(name))return "Android";
-        if(/ios|\.ipa$/.test(name))return "iOS";
-        if(/windows|win32|win64|\.msi$|\.exe$/.test(name))return "Windows";
-        if(/macos|darwin|\.dmg$|\.pkg$/.test(name))return "macOS";
-        if(/linux|\.appimage$|\.deb$|\.rpm$/.test(name))return "Linux";
+        const html = window.marked.parse(markdown, {
+          gfm: true,
+          breaks: false
+        });
 
-        return "Other platform";
+        return window.DOMPurify.sanitize(html, {
+          USE_PROFILES: { html: true },
+          FORBID_TAGS: ["style", "script", "iframe", "object", "embed", "form"],
+          FORBID_ATTR: ["style", "onerror", "onload"]
+        });
       }
 
       function renderPlatform(){
-        document.getElementById("download-platform-name").textContent =
-          platform.name;
-
-        document.getElementById("download-platform-icon").textContent =
-          platform.icon;
-
-        document.getElementById("download-platform-detail").textContent =
-          platform.architecture || "Architecture not detected";
-
-        document.getElementById("download-platform-message").textContent =
-          platform.id === "other"
-            ? "Choose a compatible download from the releases below."
-            : "Downloads for your operating system are prioritized.";
+        elements.platformName.textContent = platform.name;
+        elements.platformIcon.textContent = platform.icon;
+        elements.platformDetail.textContent = platform.architecture;
       }
 
-      function renderReleases(){
-        const container =
-          document.getElementById("download-releases");
+      function releaseMatchesFilter(release, filter){
+        if(filter === "stable"){
+          return !release.prerelease && !release.draft;
+        }
 
-        const visible = releases.filter(release => {
-          if(activeFilter === "stable"){
-            return !release.prerelease && !release.draft;
-          }
+        if(filter === "prerelease"){
+          return release.prerelease && !release.draft;
+        }
 
-          if(activeFilter === "prerelease"){
-            return release.prerelease;
-          }
+        return !release.draft;
+      }
 
-          return !release.draft;
-        });
+      function renderAsset(asset){
+        const matches = matchesPlatform(asset.name);
+
+        return `
+          <div class="download-page__asset">
+            <div class="download-page__asset-info">
+              <div class="download-page__asset-name">${escapeHTML(asset.name)}</div>
+              <div class="download-page__asset-meta">
+                ${formatSize(asset.size)}
+                ·
+                ${(asset.download_count || 0).toLocaleString()} downloads
+              </div>
+              <span class="download-page__asset-platform">
+                ${platformForAsset(asset.name)}
+                ${matches ? " · Recommended for this device" : ""}
+              </span>
+            </div>
+            <a class="download-page__button"
+               href="${escapeHTML(asset.browser_download_url)}"
+               target="_blank"
+               rel="noopener noreferrer">
+              Download
+            </a>
+          </div>
+        `;
+      }
+
+      function renderRelease(release){
+        const assets = [...(release.assets || [])].sort((a, b) =>
+          Number(matchesPlatform(b.name)) - Number(matchesPlatform(a.name))
+        );
+
+        const assetHTML = assets.length
+          ? assets.map(renderAsset).join("")
+          : '<p class="download-page__asset-meta">No downloadable assets are attached to this release.</p>';
+
+        const published = release.published_at
+          ? new Date(release.published_at).toLocaleDateString()
+          : "Date unavailable";
+
+        return `
+          <article class="download-page__release">
+            <header class="download-page__release-header">
+              <div class="download-page__release-identity">
+                <h3 class="download-page__release-name">
+                  ${escapeHTML(release.name || release.tag_name)}
+                </h3>
+                <p class="download-page__release-meta">
+                  ${escapeHTML(release.tag_name)} · ${published}
+                </p>
+              </div>
+              <span class="download-page__badge">
+                ${release.prerelease ? "PRE-RELEASE" : "STABLE"}
+              </span>
+            </header>
+
+            <div>${assetHTML}</div>
+
+            <details class="download-page__notes">
+              <summary>Release notes</summary>
+              <div class="download-page__markdown">
+                ${renderMarkdown(release.body || "No release notes provided.")}
+              </div>
+            </details>
+
+            <p class="download-page__release-meta">
+              <a href="${escapeHTML(release.html_url)}"
+                 target="_blank"
+                 rel="noopener noreferrer">
+                View release on GitHub ↗
+              </a>
+            </p>
+          </article>
+        `;
+      }
+
+      function renderReleaseList(container, filter){
+        const visible = releases.filter(release =>
+          releaseMatchesFilter(release, filter)
+        );
 
         if(!visible.length){
           container.innerHTML =
@@ -774,94 +1040,41 @@
           return;
         }
 
-        container.innerHTML = visible.map(release => {
-          const assets = [...(release.assets || [])].sort((a, b) =>
-            Number(matchesPlatform(b.name)) -
-            Number(matchesPlatform(a.name))
-          );
+        container.innerHTML = visible.map(renderRelease).join("");
+      }
 
-          const assetHTML = assets.length
-            ? assets.map(asset => `
-                <div class="download-page__asset">
-                  <div class="download-page__asset-info">
-                    <div class="download-page__asset-name">
-                      ${escapeHTML(asset.name)}
-                    </div>
+      function renderAll(){
+        renderReleaseList(elements.recommended, activeFilter);
+        renderReleaseList(elements.stable, "stable");
+        renderReleaseList(elements.prereleases, "prerelease");
+        renderReleaseList(elements.all, "all");
+      }
 
-                    <div class="download-page__asset-meta">
-                      ${formatSize(asset.size)}
-                      ${asset.download_count
-                        ? " · " + asset.download_count.toLocaleString() + " downloads"
-                        : ""}
-                    </div>
+      function setSection(section){
+        document.querySelectorAll(".download-page__section").forEach(item => {
+          item.classList.toggle("active", item.id === "section-" + section);
+        });
 
-                    <span class="download-page__asset-platform">
-                      ${getPlatformLabel(asset.name)}
-                      ${matchesPlatform(asset.name) ? " · Matches your device" : ""}
-                    </span>
-                  </div>
+        document.querySelectorAll(".download-page__rail-item").forEach(item => {
+          item.classList.toggle("active", item.dataset.section === section);
+        });
+      }
 
-                  <a class="download-page__button"
-                     href="${escapeHTML(asset.browser_download_url)}"
-                     target="_blank"
-                     rel="noopener">
-                    Download
-                  </a>
-                </div>
-              `).join("")
-            : '<p class="download-page__asset-meta">No downloadable files attached to this release.</p>';
+      function setFilter(filter){
+        activeFilter = filter;
 
-          return `
-            <article class="download-page__release">
-              <div class="download-page__release-header">
-                <div class="download-page__release-identity">
-                  <h3 class="download-page__release-name">
-                    ${escapeHTML(release.name || release.tag_name)}
-                  </h3>
+        document.querySelectorAll(".download-page__tab").forEach(button => {
+          const selected = button.dataset.filter === filter;
 
-                  <p class="download-page__release-meta">
-                    ${escapeHTML(release.tag_name)}
-                    ·
-                    ${release.published_at
-                      ? new Date(release.published_at).toLocaleDateString()
-                      : "Date unavailable"}
-                  </p>
-                </div>
+          button.classList.toggle("active", selected);
+          button.setAttribute("aria-selected", String(selected));
+        });
 
-                <span class="download-page__badge">
-                  ${release.prerelease ? "PRE-RELEASE" : "STABLE"}
-                </span>
-              </div>
-
-              <div class="download-page__assets">
-                ${assetHTML}
-              </div>
-
-              <details class="download-page__notes">
-                <summary>Release notes</summary>
-                <div class="download-page__notes-content">${escapeHTML(release.body || "No release notes provided.")}</div>
-              </details>
-
-              <p class="download-page__release-meta">
-                <a href="${escapeHTML(release.html_url)}"
-                   target="_blank"
-                   rel="noopener">
-                  View release on GitHub ↗
-                </a>
-              </p>
-            </article>
-          `;
-        }).join("");
+        renderAll();
       }
 
       async function loadReleases(){
-        const container =
-          document.getElementById("download-releases");
-
-        const status =
-          document.getElementById("download-status");
-
-        status.textContent = "Loading GitHub releases...";
+        elements.status.textContent = "Loading releases from GitHub...";
 
         try{
           const response = await fetch(RELEASES_URL, {
@@ -871,48 +1084,53 @@
           });
 
           if(!response.ok){
-            throw new Error("GitHub API returned " + response.status);
+            throw new Error("GitHub API returned HTTP " + response.status);
           }
 
           releases = await response.json();
 
-          renderReleases();
+          renderAll();
 
-          status.textContent =
-            releases.length + " recent releases loaded from GitHub.";
+          elements.status.textContent =
+            releases.length + " releases loaded from GitHub.";
         }catch(error){
-          console.error("360 releases could not be loaded:", error);
+          console.error("360 download page:", error);
 
-          container.innerHTML = `
+          const message = `
             <div class="download-page__empty">
-              <p>Unable to load releases right now.</p>
+              Unable to load releases right now.
+              <br/>
               <button class="download-page__button"
                       type="button"
-                      id="download-retry">
+                      id="download-retry"
+                      style="margin-top:12px;">
                 Try again
               </button>
             </div>
           `;
 
-          status.textContent = "GitHub Releases could not be reached.";
+          elements.recommended.innerHTML = message;
+          elements.stable.innerHTML = message;
+          elements.prereleases.innerHTML = message;
+          elements.all.innerHTML = message;
 
-          document.getElementById("download-retry")
-            .addEventListener("click", loadReleases);
+          elements.status.textContent = "Could not connect to GitHub Releases.";
+
+          document.querySelectorAll("#download-retry").forEach(button => {
+            button.addEventListener("click", loadReleases);
+          });
         }
       }
 
+      document.querySelectorAll(".download-page__rail-item").forEach(button => {
+        button.addEventListener("click", () => {
+          setSection(button.dataset.section);
+        });
+      });
+
       document.querySelectorAll(".download-page__tab").forEach(button => {
         button.addEventListener("click", () => {
-          activeFilter = button.dataset.filter;
-
-          document.querySelectorAll(".download-page__tab").forEach(tab => {
-            const selected = tab === button;
-
-            tab.classList.toggle("active", selected);
-            tab.setAttribute("aria-selected", String(selected));
-          });
-
-          renderReleases();
+          setFilter(button.dataset.filter);
         });
       });
 
@@ -920,8 +1138,5 @@
       loadReleases();
     })();
   </script>
-
-  <!-- Shared mobile navigation -->
-  <script src="/assets/js/mobile-nav.js"></script>
 </body>
 </html>
