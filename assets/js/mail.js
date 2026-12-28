@@ -31,6 +31,9 @@
   let pendingAttachments = []; // [{ filename, content_type, content (base64), size }]
   let pendingSendRequestId = null;
   let pendingSendFingerprint = null;
+  let pendingSendTimer = null;
+  let pendingSendDeadline = 0;
+  let pendingSendLockedNodes = [];
   let currentReplyContext = null;
   let currentReplyMessages = [];
   let currentThreadKey = "";
@@ -2493,13 +2496,244 @@
     mailRealtimeChannel = channel;
   }
 
+  const MAIL_SETTINGS_SECTIONS = new Set([
+    "general", "compose", "rules", "accounts", "security", "notifications", "maintenance"
+  ]);
+
+  function getMailComposePreferences() {
+    const key = currentUser?.id ? "360mail_compose_v1:" + currentUser.id : "";
+    let saved = {};
+    try {
+      saved = key ? JSON.parse(localStorage.getItem(key) || "{}") : {};
+    } catch {}
+
+    const allowedDelays = [0, 5, 10, 20];
+    const delay = Number(saved.undoSendDelay);
+
+    return {
+      signature: typeof saved.signature === "string" ? saved.signature.slice(0, 5000) : "",
+      signatureEnabled: saved.signatureEnabled === true,
+      undoSendDelay: allowedDelays.includes(delay) ? delay : 0
+    };
+  }
+
+  function saveMailComposePreferences() {
+    if (!currentUser?.id) return false;
+
+    const signature = $("msSignature")?.value.slice(0, 5000) || "";
+    const signatureEnabled = $("msSignatureEnabled")?.checked === true;
+    const delayValue = Number($("msUndoSendDelay")?.value);
+    const undoSendDelay = [0, 5, 10, 20].includes(delayValue) ? delayValue : 0;
+
+    try {
+      localStorage.setItem("360mail_compose_v1:" + currentUser.id, JSON.stringify({
+        signature,
+        signatureEnabled,
+        undoSendDelay
+      }));
+      const status = $("msComposeSettingsStatus");
+      if (status) status.textContent = "Saved on this device.";
+      return true;
+    } catch {
+      const status = $("msComposeSettingsStatus");
+      if (status) status.textContent = "Could not save these settings in this browser.";
+      return false;
+    }
+  }
+
+  function setupMailComposeSettings() {
+    const preferences = getMailComposePreferences();
+    const signature = $("msSignature");
+    const signatureEnabled = $("msSignatureEnabled");
+    const delay = $("msUndoSendDelay");
+
+    if (signature) signature.value = preferences.signature;
+    if (signatureEnabled) signatureEnabled.checked = preferences.signatureEnabled;
+    if (delay) delay.value = String(preferences.undoSendDelay);
+
+    [signature, signatureEnabled, delay].forEach(control => {
+      if (!control || control.dataset.mailComposeSettingsBound === "true") return;
+      control.dataset.mailComposeSettingsBound = "true";
+      control.addEventListener(control === signature ? "input" : "change", saveMailComposePreferences);
+    });
+  }
+
+  function appendMailSignature(htmlBody, textBody) {
+    const preferences = getMailComposePreferences();
+    const signatureText = preferences.signature.trim();
+    if (!preferences.signatureEnabled || !signatureText) {
+      return htmlBody || (textBody ? "<p>" + esc(textBody).replace(/\n/g, "<br>") + "</p>" : "");
+    }
+
+    const signatureHtml = preferences.signature
+      .replace(/\r/g, "")
+      .split("\n")
+      .map(line => esc(line))
+      .join("<br>");
+    const signature = '<div class="mail-signature" data-360-mail-signature="true">' + signatureHtml + "</div>";
+    const body = htmlBody || (textBody ? "<p>" + esc(textBody).replace(/\n/g, "<br>") + "</p>" : "");
+
+    return body ? body + '<div class="mail-signature-gap"><br></div>' + signature
+      : '<div><br></div>' + signature;
+  }
+
+  function parseMailSettingsRoute() {
+    const match = /^#settings(?:\/([a-z0-9-]+))?\/?$/i.exec(window.location.hash);
+    if (!match) return null;
+    const section = String(match[1] || "general").toLowerCase();
+    return MAIL_SETTINGS_SECTIONS.has(section) ? section : "general";
+  }
+
+  function applyMailSettingsRoute() {
+    const panel = $("mailSettings");
+    if (!panel) return;
+
+    const section = parseMailSettingsRoute();
+    const isOpen = panel.style.display !== "none";
+    let changed = false;
+
+    if (section && !isOpen) {
+      $("mailReadContent").style.display = "none";
+      $("noMailSelected").style.display = "none";
+      panel.style.display = "flex";
+      renderSettingsDomains();
+      renderPubkeyFingerprint();
+      const blockImages = $("msBlockImages");
+      if (blockImages) blockImages.checked = localStorage.getItem("360mail_blockImages") !== "false";
+      setupMailComposeSettings();
+      changed = true;
+    } else if (!section && isOpen) {
+      panel.style.display = "none";
+      if (selectedId) $("mailReadContent").style.display = "flex";
+      else $("noMailSelected").style.display = "flex";
+      changed = true;
+    }
+
+    if (section) {
+      panel.querySelectorAll("[data-mail-settings-section]").forEach(item => {
+        item.hidden = item.dataset.mailSettingsSection !== section;
+      });
+      panel.querySelectorAll("[data-mail-settings-route]").forEach(link => {
+        if (link.dataset.mailSettingsRoute === section) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      });
+    }
+
+    if (changed) window.dispatchEvent(new CustomEvent("mail360:selection"));
+  }
+
+  function writeMailSettingsRoute(section, replace = false) {
+    const route = MAIL_SETTINGS_SECTIONS.has(section) ? section : "general";
+    const nextHash = "#settings/" + route;
+    if (window.location.hash === nextHash) {
+      applyMailSettingsRoute();
+      return;
+    }
+
+    const url = window.location.pathname + window.location.search + nextHash;
+    const state = { ...(window.history.state || {}), mailSettingsRoute: true };
+    if (replace) window.history.replaceState(state, "", url);
+    else window.history.pushState(state, "", url);
+    applyMailSettingsRoute();
+  }
+
+  function clearMailSettingsRoute() {
+    const url = window.location.pathname + window.location.search;
+    window.history.replaceState(window.history.state, "", url);
+    applyMailSettingsRoute();
+  }
+
+  function clearPendingSendCountdown() {
+    if (pendingSendTimer !== null) {
+      window.clearInterval(pendingSendTimer);
+      pendingSendTimer = null;
+    }
+    pendingSendDeadline = 0;
+
+    pendingSendLockedNodes.forEach(({ node, inert }) => {
+      node.inert = inert;
+    });
+    pendingSendLockedNodes = [];
+
+    $("composeModal")?.classList.remove("send-pending");
+    const button = $("cSendBtn");
+    if (button) {
+      button.classList.remove("undo-send");
+      button.removeAttribute("aria-label");
+      button.disabled = false;
+      button.innerHTML = '<span data-octicon="paper-airplane"></span> Send';
+      if (window.Octicons) Octicons.hydrate(button);
+    }
+  }
+
+  function cancelMailSendCountdown(showStatus = true) {
+    if (pendingSendTimer === null) return;
+    clearPendingSendCountdown();
+    if (showStatus) {
+      const status = $("cStatus");
+      if (status) {
+        status.textContent = "Send cancelled.";
+        status.className = "compose-status";
+      }
+    }
+  }
+
+  function handleMailSendClick() {
+    if (pendingSendTimer !== null) {
+      cancelMailSendCountdown(true);
+      return;
+    }
+
+    const preferences = getMailComposePreferences();
+    const scheduled = $("cScheduleRow")?.style.display !== "none";
+    if (!preferences.undoSendDelay || scheduled) {
+      void sendMail();
+      return;
+    }
+
+    const modal = $("composeModal");
+    const box = modal?.querySelector(".compose-box");
+    const button = $("cSendBtn");
+    const status = $("cStatus");
+    if (!modal?.classList.contains("open") || !box || !button) {
+      void sendMail();
+      return;
+    }
+
+    pendingSendLockedNodes = [...box.children]
+      .filter(node => !node.classList.contains("compose-header") && !node.classList.contains("compose-footer"))
+      .map(node => ({ node, inert: node.inert }));
+    pendingSendLockedNodes.forEach(({ node }) => { node.inert = true; });
+
+    pendingSendDeadline = Date.now() + preferences.undoSendDelay * 1000;
+    modal.classList.add("send-pending");
+    button.classList.add("undo-send");
+    button.setAttribute("aria-label", "Undo send");
+    if (status) {
+      status.textContent = "The message will be sent automatically. Select Undo send to cancel it.";
+      status.className = "compose-status";
+    }
+
+    const updateCountdown = () => {
+      const remaining = Math.max(0, Math.ceil((pendingSendDeadline - Date.now()) / 1000));
+      button.textContent = "Undo send (" + remaining + ")";
+      if (remaining === 0) {
+        clearPendingSendCountdown();
+        void sendMail();
+      }
+    };
+
+    updateCountdown();
+    pendingSendTimer = window.setInterval(updateCountdown, 200);
+  }
+
   // ══════════════════════════════════════════════════════════
   // COMPOSE — rich text editor
   // ══════════════════════════════════════════════════════════
   function setupCompose() {
     $("composeBtn").addEventListener("click", () => openCompose());
     $("composeClose").addEventListener("click", closeCompose);
-    $("cSendBtn").addEventListener("click", sendMail);
+    $("cSendBtn").addEventListener("click", handleMailSendClick);
     $("cTo").addEventListener("input", updateE2EEIndicator);
     setupRichEditor();
     const invalidateSendRequest = () => {
@@ -2647,6 +2881,7 @@
   function openCompose(to = "", subject = "", htmlBody = null, textBody = "") {
     pendingSendRequestId = null;
     pendingSendFingerprint = null;
+    cancelMailSendCountdown(false);
     currentReplyContext = null;
     currentReplyMessages = [];
     $("cTo").value      = to;
@@ -2654,7 +2889,7 @@
     $("cEditor").classList.remove("hide");
     $("cHtmlSource").classList.remove("show");
     $("cHtmlToggle").classList.remove("active");
-    $("cEditor").innerHTML = htmlBody || (textBody ? `<p>${esc(textBody).replace(/\n/g,"<br>")}</p>` : "");
+    $("cEditor").innerHTML = appendMailSignature(htmlBody, textBody);
     $("cHtmlSource").value = "";
     $("cStatus").textContent = "";
     $("cStatus").className   = "compose-status";
@@ -2689,6 +2924,7 @@
   }
 
   function closeCompose() {
+    cancelMailSendCountdown(false);
     $("composeModal").classList.remove("open");
     pendingSendRequestId = null;
     pendingSendFingerprint = null;
@@ -3480,61 +3716,78 @@
 
   // ── Settings panel ──────────────────────────────────────────
   function setupSettingsPanel() {
-    $("mailSettingsBtn")?.addEventListener("click", () => {
-      const sPanel = $("mailSettings");
-      if (!sPanel) return;
-      const open = sPanel.style.display !== "none";
-      $("mailReadContent").style.display = "none";
-      $("noMailSelected").style.display  = "none";
-      if (open) {
-        sPanel.style.display = "none";
-        if (selectedId) $("mailReadContent").style.display = "flex";
-        else             $("noMailSelected").style.display  = "flex";
-      } else {
-        sPanel.style.display = "flex";
-        renderSettingsDomains();
-        renderPubkeyFingerprint();
-        // Sync toggles from localStorage
-        const bi = $("msBlockImages");
-        if (bi) bi.checked = localStorage.getItem("360mail_blockImages") !== "false";
-      }
-      window.dispatchEvent(new CustomEvent("mail360:selection"));
-    });
+    const settingsButton = $("mailSettingsBtn");
+    const panel = $("mailSettings");
 
-    $("msBlockImages")?.addEventListener("change", async e => {
-      localStorage.setItem("360mail_blockImages", e.target.checked);
-      await refreshSelectedEmailImages(e.target.checked);
-    });
+    if (settingsButton && settingsButton.dataset.mailSettingsRouteBound !== "true") {
+      settingsButton.dataset.mailSettingsRouteBound = "true";
+      settingsButton.addEventListener("click", () => {
+        if (panel?.style.display !== "none") clearMailSettingsRoute();
+        else writeMailSettingsRoute("general");
+      });
+    }
 
-    $("msRegenKey")?.addEventListener("click", async () => {
-      if (!confirm("Regenerate your encryption key? Existing encrypted mail will be unreadable.")) return;
-      localStorage.removeItem("360mail_privkey_" + currentUser.id);
-      _privKey = null; _pubKey = null;
-      $("msPubkeyFp").textContent = "Regenerating…";
-      await getOrGenerateKeyPair();
-      await renderPubkeyFingerprint();
-    });
+    if (panel && panel.dataset.mailSettingsNavigationBound !== "true") {
+      panel.dataset.mailSettingsNavigationBound = "true";
+      panel.addEventListener("click", event => {
+        const link = event.target.closest("[data-mail-settings-route]");
+        if (!link || !panel.contains(link)) return;
+        event.preventDefault();
+        writeMailSettingsRoute(link.dataset.mailSettingsRoute);
+      });
+    }
 
-    $("msAddDomainBtn")?.addEventListener("click", openDomainModal);
+    if (!window._mailSettingsRouteBound) {
+      window.addEventListener("hashchange", applyMailSettingsRoute);
+      window.addEventListener("popstate", applyMailSettingsRoute);
+      window._mailSettingsRouteBound = true;
+    }
 
-    $("msNotifyBtn")?.addEventListener("click", async () => {
-      if (!("Notification" in window)) { alert("Notifications not supported in this browser."); return; }
-      const perm = await Notification.requestPermission();
-      const btn  = $("msNotifyBtn");
-      if (btn) btn.textContent = perm === "granted" ? "Enabled ✓" : "Blocked";
-    });
-  }
+    setupMailComposeSettings();
 
-  async function renderPubkeyFingerprint() {
-    const el = $("msPubkeyFp");
-    if (!el) return;
-    try {
-      await getOrGenerateKeyPair();
-      const spki = await crypto.subtle.exportKey("spki", _pubKey);
-      const hash = await crypto.subtle.digest("SHA-256", spki);
-      const hex  = Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
-      el.textContent = hex.match(/.{1,8}/g).join(" ");
-    } catch { el.textContent = "Unavailable"; }
+    const blockImages = $("msBlockImages");
+    if (blockImages && blockImages.dataset.mailSettingsBound !== "true") {
+      blockImages.dataset.mailSettingsBound = "true";
+      blockImages.addEventListener("change", async event => {
+        localStorage.setItem("360mail_blockImages", event.target.checked);
+        await refreshSelectedEmailImages(event.target.checked);
+      });
+    }
+
+    const regenerate = $("msRegenKey");
+    if (regenerate && regenerate.dataset.mailSettingsBound !== "true") {
+      regenerate.dataset.mailSettingsBound = "true";
+      regenerate.addEventListener("click", async () => {
+        if (!confirm("Regenerate your encryption key? Existing encrypted mail will be unreadable.")) return;
+        localStorage.removeItem("360mail_privkey_" + currentUser.id);
+        _privKey = null;
+        _pubKey = null;
+        $("msPubkeyFp").textContent = "Regenerating…";
+        await getOrGenerateKeyPair();
+        await renderPubkeyFingerprint();
+      });
+    }
+
+    const addDomain = $("msAddDomainBtn");
+    if (addDomain && addDomain.dataset.mailSettingsBound !== "true") {
+      addDomain.dataset.mailSettingsBound = "true";
+      addDomain.addEventListener("click", openDomainModal);
+    }
+
+    const notify = $("msNotifyBtn");
+    if (notify && notify.dataset.mailSettingsBound !== "true") {
+      notify.dataset.mailSettingsBound = "true";
+      notify.addEventListener("click", async () => {
+        if (!("Notification" in window)) {
+          alert("Notifications not supported in this browser.");
+          return;
+        }
+        const permission = await Notification.requestPermission();
+        notify.textContent = permission === "granted" ? "Enabled ✓" : "Blocked";
+      });
+    }
+
+    applyMailSettingsRoute();
   }
 
   function renderSettingsDomains() {

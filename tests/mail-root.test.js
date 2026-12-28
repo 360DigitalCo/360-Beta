@@ -42,3 +42,80 @@ test('the back control remains with the subject while message actions follow the
     assert.ok(toolbar < heading && heading < back && back < body);
     assert.ok(css.includes('.mail-root.reader-open[data-reader-layout="focus"] .mrd-topbar{order:3;'));
 });
+
+test('Mail settings use hash routes and reopen the requested section after reload', () => {
+    const sections = ['general', 'compose', 'rules', 'accounts', 'security', 'notifications', 'maintenance'];
+    for (const section of sections) {
+        assert.match(html, new RegExp('href="#settings/' + section + '"'));
+        assert.match(html, new RegExp('data-mail-settings-section="' + section + '"'));
+    }
+    assert.match(mailScript, /function parseMailSettingsRoute/);
+    assert.match(mailScript, /function applyMailSettingsRoute/);
+    assert.match(mailScript, /addEventListener\("hashchange", applyMailSettingsRoute\)/);
+    assert.match(mailScript, /writeMailSettingsRoute\("general"\)/);
+});
+
+test('signature and undo-send preferences are stored locally and do not add service requests', () => {
+    for (const id of ['msSignatureEnabled', 'msSignature', 'msUndoSendDelay']) {
+        assert.match(html, new RegExp('id="' + id + '"'));
+    }
+    for (const seconds of ['0', '5', '10', '20']) {
+        assert.match(html, new RegExp('<option value="' + seconds + '"'));
+    }
+    assert.match(mailScript, /360mail_compose_v1:/);
+    assert.match(mailScript, /function appendMailSignature/);
+    assert.match(mailScript, /data-360-mail-signature/);
+    assert.match(mailScript, /function handleMailSendClick/);
+    assert.match(mailScript, /cancelMailSendCountdown/);
+});
+
+test('Mail workspace elements that are created dynamically have scoped styles', () => {
+    for (const selector of [
+        '.mail-settings-nav',
+        '.mail-local-writing-hint',
+        '.contact-suggestions',
+        '.att-chip',
+        '.mail-img-bar',
+        '.mail-thread-message-header',
+        '.domain-dns-table',
+        '.mail-rule-entry-main'
+    ]) {
+        assert.ok(css.includes(selector), 'missing Mail style: ' + selector);
+    }
+    assert.equal((css.match(/\{/g) || []).length, (css.match(/\}/g) || []).length, 'unbalanced CSS braces');
+});
+
+test('Mail controls use valid font declarations and mobile settings do not squeeze the content panel', () => {
+    assert.doesNotMatch(css, /font\s*:\s*(?:(?:[1-9]00)\s+)?\d+(?:\.\d+)?px(?:\/[\d.]+)?\s+inherit\b/i);
+    assert.match(css, /@media\s*\(max-width:\s*720px\)[\s\S]*?\.mail-settings-layout\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+    assert.match(css, /\.mail-settings-nav\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+});
+
+test('recipient suggestions are anchored to the To field and dialog buttons avoid global hover transforms', () => {
+    assert.match(css, /#composeModal\s+\.compose-field:first-child\s*\{[^}]*position:\s*relative/);
+    assert.match(css, /#composeModal\s+\.contact-suggestions\s*\{[^}]*top:\s*100%[^}]*right:\s*0/);
+    assert.match(css, /body\.mail-page\s+:is\([^)]*\.compose-modal[^)]*\)\s+button:hover/);
+    assert.match(css, /body\.dark\.mail-page[\s\S]{0,300}color-scheme:\s*dark/);
+});
+
+
+test('the raw HTML editor toggle, compose status states and reload feedback are styled', () => {
+    assert.match(css, /#composeModal\s+\.compose-editor\.hide\s*\{\s*display:\s*none/);
+    assert.match(css, /#composeModal\s+\.compose-html-source\.show\s*\{\s*display:\s*block/);
+    assert.match(css, /\.compose-status\.err\s*\{[^}]*color:/);
+    assert.match(css, /\.compose-status\.ok\s*\{[^}]*color:/);
+    assert.match(css, /#mailApp\s+\.spinning\s+svg\s*\{\s*animation:/);
+    assert.match(css, /#mailApp\s+\.mail-thread-message\.expanded\s*\{/);
+});
+
+test('desktop and touch conversation row actions both have a styled presentation', () => {
+    assert.match(css, /#mailApp\s+\.mi-row-actions\s+\.mi-action\s*\{/);
+    assert.match(css, /#mailApp\s+\.mi-row-actions:not\(\[role="menu"\]\)\s+\.mw-action-label\s*\{/);
+    assert.match(css, /#mailApp\s+\.mi-row-action-wrap\s+\.mi-row-actions\[role="menu"\]:not\(\[hidden\]\)\s*\{[^}]*display:\s*flex/);
+    assert.match(css, /#mailApp\s+\.mi-row-action-wrap\s+\.mw-action-label\s*\{/);
+});
+
+
+test('the settings destination keeps its folder spacing in the mailbox sidebar', () => {
+    assert.match(css, /\.mail-left\s+\.mail-settings-link\s*\{\s*margin-top:\s*4px/);
+});

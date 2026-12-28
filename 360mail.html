@@ -122,16 +122,16 @@ body.dark .mail-root{--mail-bg:var(--bgd);--mp-soft:color-mix(in srgb,var(--txtd
 .mail-category-create{display:flex;align-items:center;gap:8px;width:100%;height:34px;padding:0 9px;border:0;border-radius:8px;background:transparent;color:var(--mt);cursor:pointer;font:inherit;font-size:11px}
 .mail-category-create:hover{background:var(--mp-hover)}
 .ml-tabs{display:flex;align-items:stretch;gap:18px;min-height:43px;padding:0 18px;border-bottom:1px solid var(--ml)}
-.ml-tab{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:0;height:43px;padding:0 2px;border:0;background:transparent;color:var(--mm);cursor:pointer;font:600 11px inherit}
+.ml-tab{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:0;height:43px;padding:0 2px;border:0;background:transparent;color:var(--mm);cursor:pointer;font:inherit;font-size:11px;font-weight:600}
 .ml-tab:hover{color:var(--mt)}.ml-tab.active{color:var(--a)}
 .ml-tab.active::after{position:absolute;right:0;bottom:-1px;left:0;height:2px;border-radius:3px 3px 0 0;background:var(--a);content:""}
 .mail-quick-filters{display:flex;align-items:center;gap:6px;min-height:42px;padding:6px 15px;overflow-x:auto;border-bottom:1px solid var(--ml);scrollbar-width:none}
 .mail-quick-filters::-webkit-scrollbar{display:none}
-.mail-filter-chip{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:27px;flex:none;padding:0 10px;border:1px solid var(--ml);border-radius:999px;background:transparent;color:var(--mm);cursor:pointer;font:10px inherit}
+.mail-filter-chip{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:27px;flex:none;padding:0 10px;border:1px solid var(--ml);border-radius:999px;background:transparent;color:var(--mm);cursor:pointer;font:inherit;font-size:10px}
 .mail-filter-chip:hover,.mail-filter-chip[aria-pressed="true"]{border-color:color-mix(in srgb,var(--a) 35%,var(--ml));background:color-mix(in srgb,var(--a) 10%,transparent);color:var(--a)}
 .mail-filter-chip svg{width:12px;height:12px}
 .mail-bulk-bar{display:flex;align-items:center;gap:6px;min-height:43px;padding:5px 13px;border-bottom:1px solid var(--ml);background:color-mix(in srgb,var(--a) 7%,var(--mail-bg));color:var(--mt);font-size:11px}
-.mail-bulk-bar button{height:29px;padding:0 9px;border:1px solid var(--ml);border-radius:7px;background:var(--mail-bg);color:var(--mt);cursor:pointer;font:10px inherit}
+.mail-bulk-bar button{height:29px;padding:0 9px;border:1px solid var(--ml);border-radius:7px;background:var(--mail-bg);color:var(--mt);cursor:pointer;font:inherit;font-size:10px}
 .mail-bulk-bar button:hover{border-color:var(--a);color:var(--a)}.mail-bulk-bar #bulkCount{margin-right:auto;font-weight:700}
 .mail-bulk-bar .mail-bulk-delete{border-color:color-mix(in srgb,#ef4444 35%,var(--ml));color:#ef4444}
 .mail-list-scroll{position:relative;flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;background:var(--mail-bg);scrollbar-width:thin}
@@ -182,7 +182,7 @@ body.dark .mail-root{--mail-bg:var(--bgd);--mp-soft:color-mix(in srgb,var(--txtd
 .mail-empty-icon{display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;margin-bottom:14px;border:1px solid var(--ml);border-radius:18px;background:var(--mp-soft);color:var(--a)}
 .mail-empty-icon svg{width:23px;height:23px}.mail-empty-text{color:var(--mt);font-size:14px;font-weight:700}
 .mail-empty-sub{max-width:310px;margin-top:5px;color:var(--mm);font-size:11px;line-height:1.55}
-.mail-retry-load,.mail-load-more-btn{display:inline-flex;align-items:center;justify-content:center;min-height:34px;margin:12px auto;padding:0 13px;border:1px solid var(--ml);border-radius:8px;background:var(--mail-bg);color:var(--mt);cursor:pointer;font:11px inherit}
+.mail-retry-load,.mail-load-more-btn{display:inline-flex;align-items:center;justify-content:center;min-height:34px;margin:12px auto;padding:0 13px;border:1px solid var(--ml);border-radius:8px;background:var(--mail-bg);color:var(--mt);cursor:pointer;font:inherit;font-size:11px}
 .mail-list-footer{display:flex;justify-content:center;min-height:4px;padding:0 10px;border-top:1px solid var(--ml)}.mail-load-more-wrap{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:10px;border-top:1px solid var(--ml);color:var(--mm);font-size:10px}.mail-load-more-status{color:var(--mm);font-size:10px}
 .mail-skeleton-list{padding:8px 0}.mail-skeleton{display:flex;flex-direction:column;gap:8px;min-height:76px;padding:15px 18px;border-bottom:1px solid var(--ml)}
 .sk-line{height:7px;border-radius:999px;background:var(--mp-hover)}
@@ -193,7 +193,7 @@ body.dark .mail-root{--mail-bg:var(--bgd);--mp-soft:color-mix(in srgb,var(--txtd
 .mail-no-select-sub{max-width:280px;margin-top:6px;color:var(--mm);font-size:11px;line-height:1.55}
 .mail-read-content{display:flex;flex:1 1 auto;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
 .mrd-topbar{position:relative;z-index:2;display:flex;align-items:center;gap:6px;min-height:55px;padding:9px 17px;border-bottom:1px solid var(--ml);background:var(--mail-bg)}
-.mra-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:34px;height:34px;padding:0 9px;border:1px solid var(--ml);border-radius:8px;background:var(--mail-bg);color:var(--mm);cursor:pointer;font:10px inherit}
+.mra-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:34px;height:34px;padding:0 9px;border:1px solid var(--ml);border-radius:8px;background:var(--mail-bg);color:var(--mm);cursor:pointer;font:inherit;font-size:10px}
 .mra-btn:hover{border-color:var(--a);background:var(--mp-soft);color:var(--mt)}.mra-btn svg{width:15px;height:15px}.mra-btn.danger{color:#dc4545}
 .reader-toolbar-spacer{flex:1 1 auto}.mail-reader-heading{flex:none;min-width:0}
 .mail-reader-heading-top{display:flex;align-items:flex-start;gap:10px;padding:25px 30px 0}.mra-back{display:none;flex:none}
@@ -234,7 +234,7 @@ body.dark .mail-root{--mail-bg:var(--bgd);--mp-soft:color-mix(in srgb,var(--txtd
 .msettings-row{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:66px;padding:12px 0;border-bottom:1px solid var(--ml)}
 .msettings-info{min-width:0}.msettings-label{color:var(--mt);font-size:12px;font-weight:600}
 .msettings-sub{max-width:560px;margin-top:4px;color:var(--mm);font-size:10px;line-height:1.55}
-.msettings-select,.msettings-btn{height:35px;flex:none;padding:0 10px;border:1px solid var(--ml);border-radius:8px;background:var(--mail-bg);color:var(--mt);font:10px inherit}
+.msettings-select,.msettings-btn{height:35px;flex:none;padding:0 10px;border:1px solid var(--ml);border-radius:8px;background:var(--mail-bg);color:var(--mt);font:inherit;font-size:10px}
 .msettings-btn{cursor:pointer}.msettings-btn:hover{border-color:var(--a);color:var(--a)}
 .msettings-btn.danger{border-color:color-mix(in srgb,#ef4444 35%,var(--ml));color:#dc4545}
 .msettings-badge{flex:none;padding:5px 8px;border:1px solid var(--ml);border-radius:999px;color:var(--mm);font-size:9px}
@@ -257,39 +257,39 @@ body.dark .mail-root{--mail-bg:var(--bgd);--mp-soft:color-mix(in srgb,var(--txtd
 .compose-close:hover{background:var(--mp-hover);color:var(--mt)}
 .compose-fields{padding:8px 18px 0}.compose-field{display:flex;align-items:center;gap:11px;min-height:43px;border-bottom:1px solid var(--ml)}
 .compose-field label{width:60px;flex:none;color:var(--mm);font-size:11px}
-.compose-field input{width:100%;min-width:0;height:39px;border:0;outline:0;background:transparent;color:var(--mt);font:12px inherit}
+.compose-field input{width:100%;min-width:0;height:39px;border:0;outline:0;background:transparent;color:var(--mt);font:inherit;font-size:12px}
 .compose-e2ee{padding:8px 18px 0;color:var(--mm);font-size:10px}
 .compose-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-height:42px;padding:5px 14px;border-block:1px solid var(--ml)}
 .fmt-btn{display:inline-flex;align-items:center;justify-content:center;width:31px;height:30px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--mm);cursor:pointer}
 .fmt-btn:hover{border-color:var(--ml);background:var(--mp-hover);color:var(--mt)}
-.fmt-select{max-width:110px;height:30px;border:1px solid var(--ml);border-radius:7px;background:var(--mail-bg);color:var(--mt);font:10px inherit}
+.fmt-select{max-width:110px;height:30px;border:1px solid var(--ml);border-radius:7px;background:var(--mail-bg);color:var(--mt);font:inherit;font-size:10px}
 .fmt-sep{width:1px;height:20px;margin:0 4px;background:var(--ml)}
 .compose-body-wrap{display:flex;flex:1 1 auto;min-height:140px;overflow:auto}
 .compose-editor,.compose-html-source{width:100%;min-height:220px;padding:17px 19px;border:0;outline:0;background:var(--mail-bg);color:var(--mt);font:inherit;font-size:13px;line-height:1.65}
 .compose-editor:empty:before{color:var(--mm);content:attr(data-placeholder);pointer-events:none}.compose-html-source{display:none;resize:vertical}
 .compose-attach-row,.compose-options{padding:10px 18px;border-top:1px solid var(--ml)}
 .compose-attach-row{display:flex;align-items:center;gap:11px}
-.c-attach-btn,.compose-schedule-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:0 10px;border:1px solid var(--ml);border-radius:8px;background:var(--mail-bg);color:var(--mt);cursor:pointer;font:10px inherit}
+.c-attach-btn,.compose-schedule-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:0 10px;border:1px solid var(--ml);border-radius:8px;background:var(--mail-bg);color:var(--mt);cursor:pointer;font:inherit;font-size:10px}
 .c-attach-btn:hover,.compose-schedule-btn:hover{border-color:var(--a);color:var(--a)}
 #cAttachList{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
 .compose-options{display:flex;flex-direction:column;gap:8px;max-height:190px;overflow:auto}
 .compose-opt-row{display:flex;align-items:center;justify-content:space-between;gap:14px}.compose-opt-text{min-width:0}
 .compose-opt-label{color:var(--mt);font-size:10px;font-weight:600}.compose-opt-sub{margin-top:2px;color:var(--mm);font-size:9px}
-.compose-opt-input input,#cScheduleAt{max-width:210px;height:32px;border:1px solid var(--ml);border-radius:7px;background:var(--mail-bg);color:var(--mt);font:10px inherit}
+.compose-opt-input input,#cScheduleAt{max-width:210px;height:32px;border:1px solid var(--ml);border-radius:7px;background:var(--mail-bg);color:var(--mt);font:inherit;font-size:10px}
 .compose-footer{display:flex;align-items:center;gap:8px;min-height:58px;padding:10px 18px;border-top:1px solid var(--ml)}
-.compose-send-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 16px;border:0;border-radius:999px;background:linear-gradient(120deg,var(--a),var(--a2));color:#fff;cursor:pointer;font:700 11px inherit}
+.compose-send-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 16px;border:0;border-radius:999px;background:linear-gradient(120deg,var(--a),var(--a2));color:#fff;cursor:pointer;font:inherit;font-size:11px;font-weight:700}
 .compose-send-btn:disabled{cursor:wait;opacity:.6}.compose-status{min-width:0;margin-left:auto;color:var(--mm);font-size:10px}
 .modal-box,.mail-dialog{width:min(440px,calc(100vw - 32px));max-height:min(86vh,760px);padding:22px;overflow:auto;border:1px solid var(--ml);border-radius:16px;background:var(--mail-bg);color:var(--mt);box-shadow:0 20px 50px rgba(0,0,0,.25)}
 .modal-title,.mail-dialog h3{margin:0;color:var(--mt);font-size:18px;font-weight:700}
 .modal-sub,.mail-dialog p{margin:8px 0 17px;color:var(--mm);font-size:11px;line-height:1.55}
 .cat-form-row{display:flex;flex-direction:column;gap:6px;margin:12px 0}
 .cat-form-row label,.mail-rule-form-grid>label{color:var(--mm);font-size:10px;font-weight:600}
-.cat-form-row input,.mail-rule-form-grid input,.mail-rule-form-grid select,.rule-add-row input,.mail-dialog select,.mail-dialog input{width:100%;height:38px;padding:0 10px;border:1px solid var(--ml);border-radius:8px;background:var(--mail-bg);color:var(--mt);font:11px inherit}
+.cat-form-row input,.mail-rule-form-grid input,.mail-rule-form-grid select,.rule-add-row input,.mail-dialog select,.mail-dialog input{width:100%;height:38px;padding:0 10px;border:1px solid var(--ml);border-radius:8px;background:var(--mail-bg);color:var(--mt);font:inherit;font-size:11px}
 .mail-modal-hint{margin:10px 0;color:var(--mm);font-size:10px}.rule-list{display:flex;flex-direction:column;gap:5px}
 .rule-add-row{display:flex;gap:7px;margin:10px 0}.rule-add-row input{min-width:0}
 .rule-add-row button{flex:none;padding:0 12px;border:1px solid var(--ml);border-radius:8px;background:var(--mail-bg);color:var(--mt);cursor:pointer}
 .modal-actions,.mail-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
-.modal-actions button,.mail-dialog-actions button{min-height:35px;padding:0 13px;border:1px solid var(--ml);border-radius:8px;background:var(--mail-bg);color:var(--mt);cursor:pointer;font:10px inherit}
+.modal-actions button,.mail-dialog-actions button{min-height:35px;padding:0 13px;border:1px solid var(--ml);border-radius:8px;background:var(--mail-bg);color:var(--mt);cursor:pointer;font:inherit;font-size:10px}
 .modal-actions .modal-confirm,.mail-dialog-actions .primary{border-color:transparent;background:linear-gradient(120deg,var(--a),var(--a2));color:#fff}
 .modal-actions .danger,.modal-actions .modal-confirm.danger{border-color:color-mix(in srgb,#ef4444 30%,var(--ml));background:color-mix(in srgb,#ef4444 9%,var(--mail-bg));color:#dc4545}
 .mail-rule-modal-box{width:min(580px,calc(100vw - 32px))}
@@ -313,12 +313,12 @@ body.dark .mail-root{--mail-bg:var(--bgd);--mp-soft:color-mix(in srgb,var(--txtd
 .mail-advanced-field{display:flex;flex-direction:column;gap:6px;min-width:0}
 .mail-advanced-field.full{grid-column:1/-1}
 .mail-advanced-field label{color:var(--mm);font-size:10px;font-weight:600}
-.mail-advanced-field input{width:100%;min-width:0;height:38px;padding:0 10px;border:1px solid var(--ml);border-radius:8px;background:var(--mail-bg);color:var(--mt);font:11px inherit}
+.mail-advanced-field input{width:100%;min-width:0;height:38px;padding:0 10px;border:1px solid var(--ml);border-radius:8px;background:var(--mail-bg);color:var(--mt);font:inherit;font-size:11px}
 .mail-advanced-checks{display:flex;flex-wrap:wrap;gap:10px 16px;grid-column:1/-1;padding:14px 0 5px;border-top:1px solid var(--ml)}
 .mail-advanced-checks label{display:inline-flex;align-items:center;gap:7px;color:var(--mt);font-size:10px}
 .mail-advanced-checks input{width:15px;height:15px;accent-color:var(--a)}
 .mail-advanced-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:20px}
-.mail-advanced-actions button{min-height:36px;padding:0 13px;border:1px solid var(--ml);border-radius:8px;background:var(--mail-bg);color:var(--mt);cursor:pointer;font:10px inherit}
+.mail-advanced-actions button{min-height:36px;padding:0 13px;border:1px solid var(--ml);border-radius:8px;background:var(--mail-bg);color:var(--mt);cursor:pointer;font:inherit;font-size:10px}
 .mail-advanced-actions .primary{border-color:transparent;border-radius:999px;background:linear-gradient(120deg,var(--a),var(--a2));color:#fff;font-weight:700}
 .mail-mobile-scrim{display:none}
 .mail-root button:disabled{cursor:not-allowed;opacity:.5}
@@ -501,6 +501,713 @@ body.dark.mail-page .mail-gate-sub {
 
 
 
+
+
+/* 360 Mail settings navigation and local compose preferences. */
+.mail-settings-layout {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  align-items: start;
+  gap: 26px;
+}
+.mail-settings-nav {
+  position: sticky;
+  top: 86px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.mail-settings-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 37px;
+  padding: 0 10px;
+  border-left: 2px solid transparent;
+  border-radius: 0 8px 8px 0;
+  color: var(--mm);
+  background: transparent;
+  font-size: 11px;
+  text-decoration: none;
+}
+.mail-settings-nav a:hover {
+  color: var(--mt);
+  background: var(--mp-soft);
+}
+.mail-settings-nav a[aria-current="page"] {
+  border-left-color: var(--a);
+  color: var(--mt);
+  background: var(--mp-soft);
+  font-weight: 700;
+}
+.mail-settings-panels { min-width: 0; }
+.mail-settings-panel[hidden] { display: none !important; }
+.mail-settings-panel > .msettings-section:first-child { margin-top: 0; }
+.mail-settings-note {
+  margin-top: 14px;
+  padding: 12px 13px;
+  border: 1px solid var(--ml);
+  border-radius: 9px;
+  color: var(--mm);
+  background: var(--mp-soft);
+  font-size: 10px;
+  line-height: 1.55;
+}
+.mail-signature-field {
+  display: grid;
+  gap: 7px;
+  padding: 14px 0 18px;
+  border-bottom: 1px solid var(--ml);
+}
+.mail-signature-field textarea {
+  width: 100%;
+  min-height: 112px;
+  padding: 10px 11px;
+  border: 1px solid var(--ml);
+  border-radius: 8px;
+  color: var(--mt);
+  background: var(--mail-bg);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.55;
+  resize: vertical;
+}
+.mail-signature-help,.mail-settings-status {
+  color: var(--mm);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.mail-settings-status { padding-top: 10px; }
+.mail-signature-gap { height: 1px; }
+
+/* Fix invalid shorthand from the older settings styles and keep fields themed. */
+.msettings-select,.msettings-btn {
+  font: inherit;
+  font-size: 11px;
+}
+.cat-form-row input,
+.mail-rule-form-grid input,
+.mail-rule-form-grid select,
+.rule-add-row input,
+.mail-dialog select,
+.mail-dialog input,
+.mail-advanced-field input {
+  font: inherit;
+  font-size: 11px;
+}
+.mail-settings-inline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--mt);
+  font-size: 12px;
+}
+.mail-gate-icon { opacity: .6; }
+.mail-gate-icon svg { width: 56px; height: 56px; color: var(--a); }
+
+/* Composer contacts, local writing hints and formatting controls. */
+#composeModal .contact-suggestions {
+  display: none;
+  position: absolute;
+  z-index: 240;
+  top: calc(100% - 1px);
+  right: 18px;
+  left: 58px;
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid var(--ml);
+  border-radius: 0 0 9px 9px;
+  background: var(--mail-bg);
+  box-shadow: 0 8px 24px rgba(0,0,0,.13);
+}
+#composeModal .contact-suggestions.open { display: block; }
+#composeModal .contact-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  color: var(--mt);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+#composeModal .contact-suggestion:hover,
+#composeModal .contact-suggestion:focus-visible { background: var(--mp-soft); }
+#composeModal .contact-suggestion small { display: block; color: var(--mm); font-size: 10px; }
+#composeModal .mail-local-writing-hint {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-height: 29px;
+  padding: 6px 22px;
+  border-top: 1px solid var(--ml);
+  color: var(--mm);
+  background: var(--mp-soft);
+  font-size: 10px;
+}
+#composeModal .mail-local-writing-hint[hidden] { display: none !important; }
+#composeModal .mail-local-writing-hint kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--ml);
+  border-radius: 4px;
+  color: var(--mt);
+  background: var(--mail-bg);
+  font: inherit;
+  font-weight: 700;
+}
+#composeModal .mail-local-writing-hint strong { color: var(--mt); font-weight: 600; }
+#composeModal .fmt-btn-html { margin-left: auto; font-size: 11px; font-weight: 700; }
+#composeModal .fmt-btn-html.active {
+  border-color: color-mix(in srgb, var(--a) 45%, var(--ml));
+  color: var(--a);
+  background: var(--mp-soft);
+}
+#composeModal.send-pending .compose-box > :not(.compose-header):not(.compose-footer) {
+  opacity: .6;
+}
+#composeModal .compose-send-btn.undo-send {
+  border: 1px solid var(--ml);
+  color: var(--mt);
+  background: var(--mp-soft);
+  box-shadow: none;
+}
+
+/* Message flags, attachments and delivery/security status. */
+#mailApp .mi-flag,#mailApp .mi-att {
+  display: inline-flex;
+  align-items: center;
+  color: var(--mm);
+}
+#mailApp .mi-flag svg,#mailApp .mi-att svg { width: 12px; height: 12px; }
+#mailApp .mi-scheduled { color: var(--a); }
+#mailApp .mi-expiring,#mailApp .mi-self-destruct { color: #b7791f; }
+#mailApp .mi-e2ee { color: #26945b; opacity: .85; }
+#mailApp .mi-spam-warn { color: #b7791f; font-size: 11px; }
+#mailApp .mi-spam-danger { color: #c43f3f; font-size: 11px; }
+#mailApp .mail-auth-status { color: var(--mm); font-size: 10px; }
+#mailApp .mail-body-iframe {
+  display: block;
+  width: 100%;
+  min-height: 80px;
+  border: 0;
+  background: transparent;
+}
+#mailApp .mail-img-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-width: 900px;
+  margin: 0 auto 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--ml);
+  border-radius: 8px;
+  color: var(--mm);
+  background: var(--mp-soft);
+  font-size: 11px;
+}
+#mailApp .mail-img-load-btn {
+  min-height: 32px;
+  padding: 4px 11px;
+  border: 1px solid var(--ml);
+  border-radius: 7px;
+  color: var(--a);
+  background: var(--mail-bg);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+#mailApp .mail-img-load-btn:hover { border-color: var(--a); }
+#mailApp .burn-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 900px;
+  margin: 0 auto 14px;
+  padding: 11px 13px;
+  border: 1px solid color-mix(in srgb, #c43f3f 30%, var(--ml));
+  border-radius: 8px;
+  color: #c43f3f;
+  background: color-mix(in srgb, #c43f3f 7%, var(--mail-bg));
+  font-size: 11px;
+  font-weight: 600;
+}
+#mailApp .att-list {
+  display: grid;
+  gap: 8px;
+  max-width: 900px;
+  margin: 18px auto 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--ml);
+}
+#mailApp .att-list-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--mm);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+#mailApp .att-warning {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, #c43f3f 30%, var(--ml));
+  border-radius: 8px;
+  color: #c43f3f;
+  background: color-mix(in srgb, #c43f3f 7%, var(--mail-bg));
+  font-size: 11px;
+  font-weight: 600;
+}
+#mailApp .att-chip,#composeModal .c-att-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 6px 9px;
+  border: 1px solid var(--ml);
+  border-radius: 8px;
+  color: var(--mt);
+  background: var(--mp-soft);
+  font-size: 11px;
+}
+#mailApp .att-chip.att-risky { border-color: color-mix(in srgb, #c43f3f 40%, var(--ml)); }
+#mailApp .att-name,#composeModal .c-att-name {
+  max-width: 220px;
+  overflow: hidden;
+  color: var(--mt);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#mailApp .att-size { color: var(--mm); font-size: 10px; white-space: nowrap; }
+#mailApp .att-icon svg { width: 17px; height: 17px; }
+#mailApp .att-type-image { color: var(--a); }
+#mailApp .att-type-pdf { color: #c43f3f; }
+#mailApp .att-type-document { color: #3978c8; }
+#mailApp .att-type-sheet { color: #26945b; }
+#mailApp .att-type-archive { color: #7b70cc; }
+#mailApp .att-dl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  min-height: 30px;
+  border-radius: 7px;
+  color: var(--a);
+  text-decoration: none;
+  font-size: 13px;
+}
+#mailApp .att-dl:hover { background: var(--mp-hover); }
+#composeModal .c-att-remove {
+  padding: 0 4px;
+  border: 0;
+  color: #c43f3f;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Conversation headers, collapsed messages and reply actions. */
+#mailApp .mail-thread-message-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 4px;
+  border: 0;
+  color: var(--mt);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+#mailApp .mail-thread-message-header:hover { background: var(--mp-soft); }
+#mailApp .mail-thread-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  overflow: hidden;
+  border-radius: 50%;
+  color: var(--mm);
+  background: var(--mp-soft);
+}
+#mailApp .mail-thread-avatar img { width: 100%; height: 100%; object-fit: cover; }
+#mailApp .mail-thread-message-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+#mailApp .mail-thread-message-from {
+  overflow: hidden;
+  color: var(--mt);
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#mailApp .mail-thread-message-to {
+  overflow: hidden;
+  color: var(--mm);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#mailApp .mail-thread-message-meta { flex: 0 0 auto; color: var(--mm); font-size: 10px; white-space: nowrap; }
+#mailApp .mail-thread-message-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 8px;
+  color: var(--mm);
+}
+#mailApp .mail-thread-message-content { min-width: 0; padding: 2px 12px 20px 48px; }
+#mailApp .mail-thread-message-content[hidden] { display: none !important; }
+#mailApp .mail-thread-message-content .mail-body-iframe { max-width: 100%; }
+#mailApp .mail-thread-message-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 13px; }
+#mailApp .mail-thread-message-reply {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--ml);
+  border-radius: 8px;
+  color: var(--mt);
+  background: var(--mail-bg);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+#mailApp .mail-thread-message-reply:hover { border-color: var(--a); color: var(--a); }
+
+/* Existing mailbox rules, domain verification, drafts and row actions. */
+#mailApp .mail-rules-empty {
+  padding: 12px 0;
+  color: var(--mm);
+  font-size: 11px;
+}
+#mailApp .mail-rule-entry-main { display: grid; flex: 1; gap: 4px; min-width: 0; }
+#mailApp .mail-rule-entry-main strong { color: var(--mt); font-size: 11px; }
+#mailApp .mail-rule-entry-main span,#mailApp .mail-rule-entry-main small {
+  color: var(--mm);
+  font-size: 10px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#mailApp .mail-rule-entry-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; }
+#mailApp .mail-rule-toggle {
+  min-height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--ml);
+  border-radius: 7px;
+  color: var(--mm);
+  background: var(--mail-bg);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+#mailApp .mail-rule-toggle[aria-pressed="true"] { color: #21804a; border-color: color-mix(in srgb, #21804a 30%, var(--ml)); }
+#mailApp .domain-step-title {
+  margin: 16px 0 8px;
+  color: var(--mm);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+#mailApp .domain-dns-table {
+  overflow: hidden;
+  border: 1px solid var(--ml);
+  border-radius: 9px;
+  font-size: 10px;
+}
+#mailApp .domain-dns-row { display: grid; grid-template-columns: 52px 86px minmax(0,1fr); }
+#mailApp .domain-dns-row:not(:last-child) { border-bottom: 1px solid var(--ml); }
+#mailApp .domain-dns-cell { min-width: 0; padding: 8px 9px; color: var(--mt); overflow-wrap: anywhere; }
+#mailApp .domain-dns-cell.header { color: var(--mm); background: var(--mp-soft); font-size: 9px; font-weight: 700; text-transform: uppercase; }
+#mailApp .domain-dns-cell code { padding: 1px 4px; border-radius: 3px; color: var(--a); background: var(--mp-soft); font: inherit; font-size: 10px; overflow-wrap: anywhere; }
+#mailApp .domain-verify-note { margin-top: 9px; color: var(--mm); font-size: 10px; line-height: 1.5; }
+#mailApp .domain-item-name { flex: 1; min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+#mailApp .domain-status-dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--mm); }
+#mailApp .domain-status-dot.verified { background: #26945b; }
+#mailApp .domain-status-dot.pending { background: #b7791f; }
+#mailApp .domain-status-dot.unverified { background: #c43f3f; }
+#mailApp .draft-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--ml);
+  cursor: pointer;
+}
+#mailApp .draft-row:hover { background: var(--mp-soft); }
+#mailApp .draft-row-main { min-width: 0; flex: 1; }
+#mailApp .draft-row-title { color: var(--mt); font-size: 12px; font-weight: 700; }
+#mailApp .draft-row-preview { overflow: hidden; color: var(--mm); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+#mailApp .draft-row-time { color: var(--mm); font-size: 10px; white-space: nowrap; }
+#mailApp .draft-row button { border: 0; color: var(--mm); background: transparent; cursor: pointer; }
+#mailApp .mi-row-actions { display: none; align-items: center; gap: 2px; margin-left: auto; }
+#mailApp .mail-item:hover .mi-row-actions,#mailApp .mail-item:focus-within .mi-row-actions { display: flex; }
+#mailApp .mi-row-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 29px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--mm);
+  background: transparent;
+  cursor: pointer;
+}
+#mailApp .mi-row-actions button:hover { color: var(--mt); background: var(--mp-hover); }
+#mailApp .mi-row-actions svg { width: 14px; height: 14px; }
+#mailApp .mi-row-action-wrap { position: relative; }
+#mailApp .mi-more-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--ml);
+  border-radius: 8px;
+  color: var(--mm);
+  background: var(--mail-bg);
+  cursor: pointer;
+}
+#mailApp .mi-row-actions[hidden] { display: none !important; }
+#mailApp .mail-selection-loading { color: var(--mm); font-size: 10px; }
+#mailApp .mail-auth-status { color: var(--mm); font-size: 10px; }
+#mailApp .mail-settings-inline { display: flex; align-items: center; gap: 10px; color: var(--mt); font-size: 12px; }
+.mail-gate-icon { opacity: .6; }
+.mail-gate-icon svg { width: 56px; height: 56px; color: var(--a); }
+
+/* Dialog and status states used by existing Mail actions. */
+.mail-modal-hint { color: var(--mm); font-size: 10px; line-height: 1.5; }
+.modal-cancel {
+  min-height: 35px;
+  padding: 0 12px;
+  border: 1px solid var(--ml);
+  border-radius: 8px;
+  color: var(--mt);
+  background: var(--mp-soft);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.modal-status { min-height: 16px; margin-top: 10px; color: var(--mm); font-size: 11px; }
+#mailApp .e2ee,#mailApp .scheduled,#mailApp .burn { color: var(--a); }
+#mailApp .thread-count { color: var(--mm); font-size: 10px; }
+#mailApp .mail-img-bar svg,#mailApp .att-list-title svg,#mailApp .att-warning svg { width: 14px; height: 14px; flex: 0 0 auto; }
+
+
+
+/* Keep native controls and body-level dialogs in the same theme as the workspace. */
+body.mail-page .mail-root,
+body.mail-page .compose-modal,
+body.mail-page .modal-overlay,
+body.mail-page .mail-snooze-menu,
+body.mail-page .mail-keyboard-help,
+body.mail-page .mail-advanced-search,
+body.mail-page .mail-workspace-toast {
+  color-scheme: light;
+}
+body.dark.mail-page .mail-root,
+body.dark.mail-page .compose-modal,
+body.dark.mail-page .modal-overlay,
+body.dark.mail-page .mail-snooze-menu,
+body.dark.mail-page .mail-keyboard-help,
+body.dark.mail-page .mail-advanced-search,
+body.dark.mail-page .mail-workspace-toast {
+  color-scheme: dark;
+}
+
+/* These dialogs sit beside #mailApp, so scope out the global 360 hover tilt too. */
+body.mail-page :is(.compose-modal,.modal-overlay,.mail-snooze-menu,.mail-keyboard-help,.mail-advanced-search,.mail-workspace-toast) button:hover,
+body.mail-page :is(.compose-modal,.modal-overlay,.mail-snooze-menu,.mail-keyboard-help,.mail-advanced-search,.mail-workspace-toast) button:active {
+  transform: none;
+  box-shadow: none;
+}
+
+/* Anchor recipient suggestions to the address field instead of the viewport. */
+#composeModal .compose-field:first-child {
+  position: relative;
+}
+#composeModal .contact-suggestions {
+  top: 100%;
+  right: 0;
+  left: 60px;
+}
+
+/* Phone settings get full-width content with a compact two-column section switcher. */
+@media (max-width: 720px) {
+  .mail-settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+  }
+  .mail-settings-nav {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .mail-settings-nav a {
+    min-width: 0;
+    min-height: 36px;
+    padding: 7px 9px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+}
+
+
+/* States toggled by the existing Mail modules need matching visible styles. */
+#composeModal .compose-editor.hide { display: none !important; }
+#composeModal .compose-html-source.show {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 220px;
+}
+.compose-status.err { color: #c43f3f; }
+.compose-status.ok { color: #21804a; }
+.compose-e2ee.pending { color: #a56b14; }
+.compose-e2ee.off { color: var(--mm); }
+#mailApp .mail-thread-message.expanded {
+  border-color: color-mix(in srgb, var(--a) 34%, var(--ml));
+  background: var(--mp-soft);
+}
+#mailApp .spinning svg { animation: mail-spin .5s linear; }
+@keyframes mail-spin { to { transform: rotate(360deg); } }
+
+/* Row actions are icon-only on desktop and a labelled popover on touch screens. */
+#mailApp .mi-row-action-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+#mailApp .mi-row-actions .mi-action {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--mm);
+  background: transparent;
+  cursor: pointer;
+}
+#mailApp .mi-row-actions .mi-action:hover,
+#mailApp .mi-row-actions .mi-action:focus-visible {
+  border-color: var(--ml);
+  color: var(--mt);
+  background: var(--mp-hover);
+}
+#mailApp .mi-row-actions .mw-action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
+#mailApp .mi-row-actions .mw-action-icon svg { width: 15px; height: 15px; }
+#mailApp .mi-row-actions:not([role="menu"]) .mw-action-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+#mailApp .mi-action .mw-action-animation {
+  position: absolute;
+  inset: 6px;
+  display: block;
+  pointer-events: none;
+}
+#mailApp .mi-action .mw-action-animation svg { width: 100%; height: 100%; }
+#mailApp .mi-row-action-wrap .mi-more-trigger[aria-expanded="true"] {
+  border-color: var(--a);
+  color: var(--a);
+  background: var(--mp-soft);
+}
+#mailApp .mi-row-action-wrap .mi-row-actions[role="menu"]:not([hidden]) {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  width: max-content;
+  min-width: 176px;
+  max-width: min(240px, 80vw);
+  padding: 6px;
+  border: 1px solid var(--ml);
+  border-radius: 10px;
+  background: var(--mail-bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+}
+#mailApp .mi-row-action-wrap .mi-action {
+  justify-content: flex-start;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  text-align: left;
+  color: var(--mt);
+}
+#mailApp .mi-row-action-wrap .mi-action:hover,
+#mailApp .mi-row-action-wrap .mi-action:focus-visible {
+  border: 0;
+  background: var(--mp-hover);
+}
+#mailApp .mi-row-action-wrap .mw-action-label {
+  position: static;
+  width: auto;
+  height: auto;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+  clip: auto;
+  white-space: nowrap;
+  border: 0;
+  color: inherit;
+  font-size: 11px;
+}
+#mailApp .mi-row-action-wrap .mi-action[aria-busy="true"] {
+  cursor: wait;
+  opacity: .6;
+}
+
+/* Keep the settings destination visually separated from mailbox folders. */
+.mail-left .mail-settings-link { margin-top: 4px; }
 </style>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -630,7 +1337,19 @@ body.dark.mail-page .mail-gate-sub {
   <section id="mailSettings" class="mail-settings-view" style="display:none;">
                     <header class="mail-settings-heading"><div><div class="mail-settings-eyebrow">360 Mail</div><h1>Settings</h1></div><button id="mailSettingsClose" class="mail-header-icon" type="button" aria-label="Close settings"><span data-octicon="x"></span></button></header>
                     <div class="msettings-wrap">
-                        <div class="msettings-section">Display</div>
+<div class="mail-settings-layout">
+<nav class="mail-settings-nav" aria-label="Mail settings sections">
+  <a href="#settings/general" data-mail-settings-route="general" aria-current="page">General</a>
+  <a href="#settings/compose" data-mail-settings-route="compose">Compose</a>
+  <a href="#settings/rules" data-mail-settings-route="rules">Rules</a>
+  <a href="#settings/accounts" data-mail-settings-route="accounts">Accounts</a>
+  <a href="#settings/security" data-mail-settings-route="security">Privacy and security</a>
+  <a href="#settings/notifications" data-mail-settings-route="notifications">Notifications</a>
+  <a href="#settings/maintenance" data-mail-settings-route="maintenance">Maintenance</a>
+</nav>
+<div class="mail-settings-panels">
+<section class="mail-settings-panel" data-mail-settings-section="general" aria-labelledby="msGeneralHeading">
+<div id="msGeneralHeading" class="msettings-section" role="heading" aria-level="2">Display</div>
                         <div class="msettings-row"><div class="msettings-info"><div class="msettings-label">Reading layout</div><div class="msettings-sub">Choose where conversations open.</div></div><select class="msettings-select" id="msReadingLayout"><option value="split" selected>Side panel</option><option value="bottom">Below list</option><option value="focus">Focus reader</option><option value="full">Full reader</option></select></div>
                         <div class="msettings-row"><div class="msettings-info"><div class="msettings-label">Message density</div><div class="msettings-sub">Adjust the amount of space in the message list.</div></div><select class="msettings-select" id="msMailDensity"><option value="compact">Compact</option><option value="comfortable">Comfortable</option><option value="spacious">Spacious</option></select></div>
                         <div class="msettings-row"><div class="msettings-info"><div class="msettings-label">Preview text</div><div class="msettings-sub">Show message previews in the list.</div></div><select class="msettings-select" id="msPreviewLines"><option value="0">Off</option><option value="1">1 line</option><option value="2">2 lines</option></select></div>
@@ -638,11 +1357,51 @@ body.dark.mail-page .mail-gate-sub {
                         <div class="msettings-row"><div class="msettings-info"><div class="msettings-label">Sender images</div><div class="msettings-sub">Show public profile photos when available.</div></div><label class="opt-switch"><input type="checkbox" id="msSenderImages" checked/><span class="slider"></span></label></div>
                         <div class="msettings-row"><div class="msettings-info"><div class="msettings-label">Inbox view</div><div class="msettings-sub">Choose the standard 360 Mail list or compact view.</div></div><select class="msettings-select" id="msInboxView"><option value="classic">360 Mail</option><option value="compact" selected>Compact inbox</option></select></div>
 
-                        <div class="msettings-section">Mailbox rules</div>
+                        
+</section>
+<section class="mail-settings-panel" data-mail-settings-section="compose" aria-labelledby="msComposeHeading" hidden>
+  <div id="msComposeHeading" class="msettings-section" role="heading" aria-level="2">Compose and send</div>
+  <div class="msettings-row">
+    <div class="msettings-info">
+      <div class="msettings-label">Automatic signature</div>
+      <div class="msettings-sub">Add your signature to new messages and forwarded messages. It stays on this device.</div>
+    </div>
+    <label class="opt-switch" aria-label="Enable automatic signature"><input id="msSignatureEnabled" type="checkbox"/><span class="slider"></span></label>
+  </div>
+  <div class="mail-signature-field">
+    <label for="msSignature" class="msettings-label">Signature text</label>
+    <textarea id="msSignature" rows="5" maxlength="5000" placeholder="Your name&#10;Role or organization&#10;Contact details"></textarea>
+    <div class="mail-signature-help">Plain text only. Line breaks are kept when the signature is added to a message.</div>
+  </div>
+  <div class="msettings-row">
+    <div class="msettings-info">
+      <div class="msettings-label">Undo send</div>
+      <div class="msettings-sub">Delay the send request so you can cancel it. Scheduled messages use their scheduled delivery time instead.</div>
+    </div>
+    <select class="msettings-select" id="msUndoSendDelay" aria-label="Undo send delay">
+      <option value="0">Off</option>
+      <option value="5">5 seconds</option>
+      <option value="10">10 seconds</option>
+      <option value="20">20 seconds</option>
+    </select>
+  </div>
+  <div id="msComposeSettingsStatus" class="mail-settings-status" role="status" aria-live="polite">Saved in this browser only.</div>
+</section>
+<section class="mail-settings-panel" data-mail-settings-section="rules" aria-labelledby="msRulesHeading" hidden>
+<div id="msRulesHeading" class="msettings-section" role="heading" aria-level="2">Mailbox rules</div>
                         <div class="msettings-row"><div class="msettings-info"><div class="msettings-label">Automatic organization</div><div class="msettings-sub">Apply actions to incoming messages based on sender, recipient, subject or content.</div></div><button class="msettings-btn" id="msAddMailRule" type="button">Create rule</button></div>
                         <div id="msMailRuleList" class="mail-rule-list"></div><div id="mailRuleListStatus" class="mail-rule-status" role="status" aria-live="polite"></div>
 
-                        <div class="msettings-section">Privacy and security</div>
+                        
+</section>
+<section class="mail-settings-panel" data-mail-settings-section="accounts" aria-labelledby="msAccountsHeading" hidden>
+<div id="msAccountsHeading" class="msettings-section" role="heading" aria-level="2">Custom domains</div>
+                        <div class="msettings-row"><div class="msettings-info"><div class="msettings-label">Add a custom domain</div><div class="msettings-sub">Receive mail at an address on your own domain.</div></div><button class="msettings-btn" id="msAddDomainBtn" type="button">Add domain</button></div>
+                        <div id="msSettingsDomainList"></div>
+                        
+</section>
+<section class="mail-settings-panel" data-mail-settings-section="security" aria-labelledby="msSecurityHeading" hidden>
+<div id="msSecurityHeading" class="msettings-section" role="heading" aria-level="2">Privacy and security</div>
                         <div class="msettings-row"><div class="msettings-info"><div class="msettings-label">Recipient-key encryption</div><div class="msettings-sub">Message content is encrypted for supported 360 recipients when a recipient key is available. Attachments and external SMTP delivery are not end-to-end encrypted.</div></div><span class="msettings-badge">Conditional</span></div>
                         <div class="msettings-row"><div class="msettings-info"><div class="msettings-label">Public key fingerprint</div><div class="msettings-sub" id="msPubkeyFp">Generating…</div></div><button class="msettings-btn" id="msRegenKey" type="button">Regenerate</button></div>
                         <div class="msettings-row"><div class="msettings-info"><div class="msettings-label">Block remote images by default</div><div class="msettings-sub">Prevent remote tracking pixels from loading automatically.</div></div><label class="opt-switch"><input type="checkbox" id="msBlockImages" checked/><span class="slider"></span></label></div>
@@ -650,15 +1409,22 @@ body.dark.mail-page .mail-gate-sub {
                         <div class="msettings-row"><div class="msettings-info"><div class="msettings-label">Warn on executable attachments</div><div class="msettings-sub">Warn based on potentially risky file extensions.</div></div><label class="opt-switch"><input type="checkbox" id="msWarnExec" checked/><span class="slider"></span></label></div>
                         <div class="msettings-row"><div class="msettings-info"><div class="msettings-label">Sender spoofing detection</div><div class="msettings-sub">Compare known brands and link destinations with the sender domain.</div></div><label class="opt-switch"><input type="checkbox" id="msSpoofDetect" checked/><span class="slider"></span></label></div>
 
-                        <div class="msettings-section">Custom domains</div>
-                        <div class="msettings-row"><div class="msettings-info"><div class="msettings-label">Add a custom domain</div><div class="msettings-sub">Receive mail at an address on your own domain.</div></div><button class="msettings-btn" id="msAddDomainBtn" type="button">Add domain</button></div>
-                        <div id="msSettingsDomainList"></div>
-                        <div class="msettings-section">Notifications</div>
+                        
+</section>
+<section class="mail-settings-panel" data-mail-settings-section="notifications" aria-labelledby="msNotificationsHeading" hidden>
+<div id="msNotificationsHeading" class="msettings-section" role="heading" aria-level="2">Notifications</div>
                         <div class="msettings-row"><div class="msettings-info"><div class="msettings-label">Browser notifications</div><div class="msettings-sub">Get notified when new mail arrives.</div></div><button class="msettings-btn" id="msNotifyBtn" type="button">Enable</button></div>
-                        <div class="msettings-section">Mailbox maintenance</div>
+                        
+</section>
+<section class="mail-settings-panel" data-mail-settings-section="maintenance" aria-labelledby="msMaintenanceHeading" hidden>
+<div id="msMaintenanceHeading" class="msettings-section" role="heading" aria-level="2">Mailbox maintenance</div>
                         <div class="msettings-row"><div class="msettings-info"><div class="msettings-label">Empty Trash</div><div class="msettings-sub">Permanently remove messages currently in Trash.</div></div><button class="msettings-btn danger" id="emptyTrashBtn" type="button">Empty Trash</button></div>
                         <div class="msettings-row"><div class="msettings-info"><div class="msettings-label">Keyboard shortcuts</div><div class="msettings-sub">Open the shortcut reference.</div></div><button class="msettings-btn" id="mailShortcutsBtnSettings" type="button">View shortcuts</button></div>
-                    </div>
+                    
+</section>
+</div>
+</div>
+</div>
                 </section>
  </section>
 </div>
@@ -1000,6 +1766,9 @@ body.dark.mail-page .mail-gate-sub {
   let pendingAttachments = []; // [{ filename, content_type, content (base64), size }]
   let pendingSendRequestId = null;
   let pendingSendFingerprint = null;
+  let pendingSendTimer = null;
+  let pendingSendDeadline = 0;
+  let pendingSendLockedNodes = [];
   let currentReplyContext = null;
   let currentReplyMessages = [];
   let currentThreadKey = "";
@@ -3462,13 +4231,244 @@ body.dark.mail-page .mail-gate-sub {
     mailRealtimeChannel = channel;
   }
 
+  const MAIL_SETTINGS_SECTIONS = new Set([
+    "general", "compose", "rules", "accounts", "security", "notifications", "maintenance"
+  ]);
+
+  function getMailComposePreferences() {
+    const key = currentUser?.id ? "360mail_compose_v1:" + currentUser.id : "";
+    let saved = {};
+    try {
+      saved = key ? JSON.parse(localStorage.getItem(key) || "{}") : {};
+    } catch {}
+
+    const allowedDelays = [0, 5, 10, 20];
+    const delay = Number(saved.undoSendDelay);
+
+    return {
+      signature: typeof saved.signature === "string" ? saved.signature.slice(0, 5000) : "",
+      signatureEnabled: saved.signatureEnabled === true,
+      undoSendDelay: allowedDelays.includes(delay) ? delay : 0
+    };
+  }
+
+  function saveMailComposePreferences() {
+    if (!currentUser?.id) return false;
+
+    const signature = $("msSignature")?.value.slice(0, 5000) || "";
+    const signatureEnabled = $("msSignatureEnabled")?.checked === true;
+    const delayValue = Number($("msUndoSendDelay")?.value);
+    const undoSendDelay = [0, 5, 10, 20].includes(delayValue) ? delayValue : 0;
+
+    try {
+      localStorage.setItem("360mail_compose_v1:" + currentUser.id, JSON.stringify({
+        signature,
+        signatureEnabled,
+        undoSendDelay
+      }));
+      const status = $("msComposeSettingsStatus");
+      if (status) status.textContent = "Saved on this device.";
+      return true;
+    } catch {
+      const status = $("msComposeSettingsStatus");
+      if (status) status.textContent = "Could not save these settings in this browser.";
+      return false;
+    }
+  }
+
+  function setupMailComposeSettings() {
+    const preferences = getMailComposePreferences();
+    const signature = $("msSignature");
+    const signatureEnabled = $("msSignatureEnabled");
+    const delay = $("msUndoSendDelay");
+
+    if (signature) signature.value = preferences.signature;
+    if (signatureEnabled) signatureEnabled.checked = preferences.signatureEnabled;
+    if (delay) delay.value = String(preferences.undoSendDelay);
+
+    [signature, signatureEnabled, delay].forEach(control => {
+      if (!control || control.dataset.mailComposeSettingsBound === "true") return;
+      control.dataset.mailComposeSettingsBound = "true";
+      control.addEventListener(control === signature ? "input" : "change", saveMailComposePreferences);
+    });
+  }
+
+  function appendMailSignature(htmlBody, textBody) {
+    const preferences = getMailComposePreferences();
+    const signatureText = preferences.signature.trim();
+    if (!preferences.signatureEnabled || !signatureText) {
+      return htmlBody || (textBody ? "<p>" + esc(textBody).replace(/\n/g, "<br>") + "</p>" : "");
+    }
+
+    const signatureHtml = preferences.signature
+      .replace(/\r/g, "")
+      .split("\n")
+      .map(line => esc(line))
+      .join("<br>");
+    const signature = '<div class="mail-signature" data-360-mail-signature="true">' + signatureHtml + "</div>";
+    const body = htmlBody || (textBody ? "<p>" + esc(textBody).replace(/\n/g, "<br>") + "</p>" : "");
+
+    return body ? body + '<div class="mail-signature-gap"><br></div>' + signature
+      : '<div><br></div>' + signature;
+  }
+
+  function parseMailSettingsRoute() {
+    const match = /^#settings(?:\/([a-z0-9-]+))?\/?$/i.exec(window.location.hash);
+    if (!match) return null;
+    const section = String(match[1] || "general").toLowerCase();
+    return MAIL_SETTINGS_SECTIONS.has(section) ? section : "general";
+  }
+
+  function applyMailSettingsRoute() {
+    const panel = $("mailSettings");
+    if (!panel) return;
+
+    const section = parseMailSettingsRoute();
+    const isOpen = panel.style.display !== "none";
+    let changed = false;
+
+    if (section && !isOpen) {
+      $("mailReadContent").style.display = "none";
+      $("noMailSelected").style.display = "none";
+      panel.style.display = "flex";
+      renderSettingsDomains();
+      renderPubkeyFingerprint();
+      const blockImages = $("msBlockImages");
+      if (blockImages) blockImages.checked = localStorage.getItem("360mail_blockImages") !== "false";
+      setupMailComposeSettings();
+      changed = true;
+    } else if (!section && isOpen) {
+      panel.style.display = "none";
+      if (selectedId) $("mailReadContent").style.display = "flex";
+      else $("noMailSelected").style.display = "flex";
+      changed = true;
+    }
+
+    if (section) {
+      panel.querySelectorAll("[data-mail-settings-section]").forEach(item => {
+        item.hidden = item.dataset.mailSettingsSection !== section;
+      });
+      panel.querySelectorAll("[data-mail-settings-route]").forEach(link => {
+        if (link.dataset.mailSettingsRoute === section) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      });
+    }
+
+    if (changed) window.dispatchEvent(new CustomEvent("mail360:selection"));
+  }
+
+  function writeMailSettingsRoute(section, replace = false) {
+    const route = MAIL_SETTINGS_SECTIONS.has(section) ? section : "general";
+    const nextHash = "#settings/" + route;
+    if (window.location.hash === nextHash) {
+      applyMailSettingsRoute();
+      return;
+    }
+
+    const url = window.location.pathname + window.location.search + nextHash;
+    const state = { ...(window.history.state || {}), mailSettingsRoute: true };
+    if (replace) window.history.replaceState(state, "", url);
+    else window.history.pushState(state, "", url);
+    applyMailSettingsRoute();
+  }
+
+  function clearMailSettingsRoute() {
+    const url = window.location.pathname + window.location.search;
+    window.history.replaceState(window.history.state, "", url);
+    applyMailSettingsRoute();
+  }
+
+  function clearPendingSendCountdown() {
+    if (pendingSendTimer !== null) {
+      window.clearInterval(pendingSendTimer);
+      pendingSendTimer = null;
+    }
+    pendingSendDeadline = 0;
+
+    pendingSendLockedNodes.forEach(({ node, inert }) => {
+      node.inert = inert;
+    });
+    pendingSendLockedNodes = [];
+
+    $("composeModal")?.classList.remove("send-pending");
+    const button = $("cSendBtn");
+    if (button) {
+      button.classList.remove("undo-send");
+      button.removeAttribute("aria-label");
+      button.disabled = false;
+      button.innerHTML = '<span data-octicon="paper-airplane"></span> Send';
+      if (window.Octicons) Octicons.hydrate(button);
+    }
+  }
+
+  function cancelMailSendCountdown(showStatus = true) {
+    if (pendingSendTimer === null) return;
+    clearPendingSendCountdown();
+    if (showStatus) {
+      const status = $("cStatus");
+      if (status) {
+        status.textContent = "Send cancelled.";
+        status.className = "compose-status";
+      }
+    }
+  }
+
+  function handleMailSendClick() {
+    if (pendingSendTimer !== null) {
+      cancelMailSendCountdown(true);
+      return;
+    }
+
+    const preferences = getMailComposePreferences();
+    const scheduled = $("cScheduleRow")?.style.display !== "none";
+    if (!preferences.undoSendDelay || scheduled) {
+      void sendMail();
+      return;
+    }
+
+    const modal = $("composeModal");
+    const box = modal?.querySelector(".compose-box");
+    const button = $("cSendBtn");
+    const status = $("cStatus");
+    if (!modal?.classList.contains("open") || !box || !button) {
+      void sendMail();
+      return;
+    }
+
+    pendingSendLockedNodes = [...box.children]
+      .filter(node => !node.classList.contains("compose-header") && !node.classList.contains("compose-footer"))
+      .map(node => ({ node, inert: node.inert }));
+    pendingSendLockedNodes.forEach(({ node }) => { node.inert = true; });
+
+    pendingSendDeadline = Date.now() + preferences.undoSendDelay * 1000;
+    modal.classList.add("send-pending");
+    button.classList.add("undo-send");
+    button.setAttribute("aria-label", "Undo send");
+    if (status) {
+      status.textContent = "The message will be sent automatically. Select Undo send to cancel it.";
+      status.className = "compose-status";
+    }
+
+    const updateCountdown = () => {
+      const remaining = Math.max(0, Math.ceil((pendingSendDeadline - Date.now()) / 1000));
+      button.textContent = "Undo send (" + remaining + ")";
+      if (remaining === 0) {
+        clearPendingSendCountdown();
+        void sendMail();
+      }
+    };
+
+    updateCountdown();
+    pendingSendTimer = window.setInterval(updateCountdown, 200);
+  }
+
   // ══════════════════════════════════════════════════════════
   // COMPOSE — rich text editor
   // ══════════════════════════════════════════════════════════
   function setupCompose() {
     $("composeBtn").addEventListener("click", () => openCompose());
     $("composeClose").addEventListener("click", closeCompose);
-    $("cSendBtn").addEventListener("click", sendMail);
+    $("cSendBtn").addEventListener("click", handleMailSendClick);
     $("cTo").addEventListener("input", updateE2EEIndicator);
     setupRichEditor();
     const invalidateSendRequest = () => {
@@ -3616,6 +4616,7 @@ body.dark.mail-page .mail-gate-sub {
   function openCompose(to = "", subject = "", htmlBody = null, textBody = "") {
     pendingSendRequestId = null;
     pendingSendFingerprint = null;
+    cancelMailSendCountdown(false);
     currentReplyContext = null;
     currentReplyMessages = [];
     $("cTo").value      = to;
@@ -3623,7 +4624,7 @@ body.dark.mail-page .mail-gate-sub {
     $("cEditor").classList.remove("hide");
     $("cHtmlSource").classList.remove("show");
     $("cHtmlToggle").classList.remove("active");
-    $("cEditor").innerHTML = htmlBody || (textBody ? `<p>${esc(textBody).replace(/\n/g,"<br>")}</p>` : "");
+    $("cEditor").innerHTML = appendMailSignature(htmlBody, textBody);
     $("cHtmlSource").value = "";
     $("cStatus").textContent = "";
     $("cStatus").className   = "compose-status";
@@ -3658,6 +4659,7 @@ body.dark.mail-page .mail-gate-sub {
   }
 
   function closeCompose() {
+    cancelMailSendCountdown(false);
     $("composeModal").classList.remove("open");
     pendingSendRequestId = null;
     pendingSendFingerprint = null;
@@ -4449,61 +5451,78 @@ body.dark.mail-page .mail-gate-sub {
 
   // ── Settings panel ──────────────────────────────────────────
   function setupSettingsPanel() {
-    $("mailSettingsBtn")?.addEventListener("click", () => {
-      const sPanel = $("mailSettings");
-      if (!sPanel) return;
-      const open = sPanel.style.display !== "none";
-      $("mailReadContent").style.display = "none";
-      $("noMailSelected").style.display  = "none";
-      if (open) {
-        sPanel.style.display = "none";
-        if (selectedId) $("mailReadContent").style.display = "flex";
-        else             $("noMailSelected").style.display  = "flex";
-      } else {
-        sPanel.style.display = "flex";
-        renderSettingsDomains();
-        renderPubkeyFingerprint();
-        // Sync toggles from localStorage
-        const bi = $("msBlockImages");
-        if (bi) bi.checked = localStorage.getItem("360mail_blockImages") !== "false";
-      }
-      window.dispatchEvent(new CustomEvent("mail360:selection"));
-    });
+    const settingsButton = $("mailSettingsBtn");
+    const panel = $("mailSettings");
 
-    $("msBlockImages")?.addEventListener("change", async e => {
-      localStorage.setItem("360mail_blockImages", e.target.checked);
-      await refreshSelectedEmailImages(e.target.checked);
-    });
+    if (settingsButton && settingsButton.dataset.mailSettingsRouteBound !== "true") {
+      settingsButton.dataset.mailSettingsRouteBound = "true";
+      settingsButton.addEventListener("click", () => {
+        if (panel?.style.display !== "none") clearMailSettingsRoute();
+        else writeMailSettingsRoute("general");
+      });
+    }
 
-    $("msRegenKey")?.addEventListener("click", async () => {
-      if (!confirm("Regenerate your encryption key? Existing encrypted mail will be unreadable.")) return;
-      localStorage.removeItem("360mail_privkey_" + currentUser.id);
-      _privKey = null; _pubKey = null;
-      $("msPubkeyFp").textContent = "Regenerating…";
-      await getOrGenerateKeyPair();
-      await renderPubkeyFingerprint();
-    });
+    if (panel && panel.dataset.mailSettingsNavigationBound !== "true") {
+      panel.dataset.mailSettingsNavigationBound = "true";
+      panel.addEventListener("click", event => {
+        const link = event.target.closest("[data-mail-settings-route]");
+        if (!link || !panel.contains(link)) return;
+        event.preventDefault();
+        writeMailSettingsRoute(link.dataset.mailSettingsRoute);
+      });
+    }
 
-    $("msAddDomainBtn")?.addEventListener("click", openDomainModal);
+    if (!window._mailSettingsRouteBound) {
+      window.addEventListener("hashchange", applyMailSettingsRoute);
+      window.addEventListener("popstate", applyMailSettingsRoute);
+      window._mailSettingsRouteBound = true;
+    }
 
-    $("msNotifyBtn")?.addEventListener("click", async () => {
-      if (!("Notification" in window)) { alert("Notifications not supported in this browser."); return; }
-      const perm = await Notification.requestPermission();
-      const btn  = $("msNotifyBtn");
-      if (btn) btn.textContent = perm === "granted" ? "Enabled ✓" : "Blocked";
-    });
-  }
+    setupMailComposeSettings();
 
-  async function renderPubkeyFingerprint() {
-    const el = $("msPubkeyFp");
-    if (!el) return;
-    try {
-      await getOrGenerateKeyPair();
-      const spki = await crypto.subtle.exportKey("spki", _pubKey);
-      const hash = await crypto.subtle.digest("SHA-256", spki);
-      const hex  = Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
-      el.textContent = hex.match(/.{1,8}/g).join(" ");
-    } catch { el.textContent = "Unavailable"; }
+    const blockImages = $("msBlockImages");
+    if (blockImages && blockImages.dataset.mailSettingsBound !== "true") {
+      blockImages.dataset.mailSettingsBound = "true";
+      blockImages.addEventListener("change", async event => {
+        localStorage.setItem("360mail_blockImages", event.target.checked);
+        await refreshSelectedEmailImages(event.target.checked);
+      });
+    }
+
+    const regenerate = $("msRegenKey");
+    if (regenerate && regenerate.dataset.mailSettingsBound !== "true") {
+      regenerate.dataset.mailSettingsBound = "true";
+      regenerate.addEventListener("click", async () => {
+        if (!confirm("Regenerate your encryption key? Existing encrypted mail will be unreadable.")) return;
+        localStorage.removeItem("360mail_privkey_" + currentUser.id);
+        _privKey = null;
+        _pubKey = null;
+        $("msPubkeyFp").textContent = "Regenerating…";
+        await getOrGenerateKeyPair();
+        await renderPubkeyFingerprint();
+      });
+    }
+
+    const addDomain = $("msAddDomainBtn");
+    if (addDomain && addDomain.dataset.mailSettingsBound !== "true") {
+      addDomain.dataset.mailSettingsBound = "true";
+      addDomain.addEventListener("click", openDomainModal);
+    }
+
+    const notify = $("msNotifyBtn");
+    if (notify && notify.dataset.mailSettingsBound !== "true") {
+      notify.dataset.mailSettingsBound = "true";
+      notify.addEventListener("click", async () => {
+        if (!("Notification" in window)) {
+          alert("Notifications not supported in this browser.");
+          return;
+        }
+        const permission = await Notification.requestPermission();
+        notify.textContent = permission === "granted" ? "Enabled ✓" : "Blocked";
+      });
+    }
+
+    applyMailSettingsRoute();
   }
 
   function renderSettingsDomains() {
