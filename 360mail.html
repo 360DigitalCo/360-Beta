@@ -1208,6 +1208,56 @@ body.mail-page :is(.compose-modal,.modal-overlay,.mail-snooze-menu,.mail-keyboar
 
 /* Keep the settings destination visually separated from mailbox folders. */
 .mail-left .mail-settings-link { margin-top: 4px; }
+body.mail-page #mailApp{inset:0}
+body.mail-page #mailApp .mail-app-header{padding-left:112px;padding-right:164px}
+body.mail-page #mailApp .mail-left>*{flex-shrink:0}
+body.mail-page #mailApp .mail-left>.mail-folder-spacer{flex:1 1 8px}
+body.mail-page #mailApp .mail-address-pill{font-size:12px;line-height:1.4}
+body.mail-page #mailApp .mail-security-strip{font-size:11px}
+body.mail-page #mailApp .mail-left .folder-item{font-size:13px}
+body.mail-page #mailApp .ml-tabs{display:flex;gap:4px;margin:0;padding:0 12px;border:0;border-bottom:1px solid var(--ml);border-radius:0;background:transparent;box-shadow:none}
+body.mail-page #mailApp .ml-tab{height:38px;padding:0 12px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;box-shadow:none;color:var(--mm);font-size:13px}
+body.mail-page #mailApp .ml-tab.active{border-bottom-color:var(--a);color:var(--a);font-weight:700}
+body.mail-page #mailApp .mi-from{font-size:13px}
+body.mail-page #mailApp .mi-secondary{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0}
+body.mail-page #mailApp .mi-subject{flex:none;font-size:13px;line-height:1.4}
+body.mail-page #mailApp .mi-preview{flex:none;font-size:12px;line-height:1.45}
+body.mail-page #mailApp .mi-time{font-size:11px}
+body.mail-page #mailApp .mail-filter-chip{font-size:12px}
+body.mail-page #mailApp .mra-btn{font-size:12px}
+body.mail-page #mailApp .mail-settings-nav a{font-size:13px}
+body.mail-page #mailApp .msettings-label{font-size:13px}
+body.mail-page #mailApp .msettings-sub{font-size:12px}
+body.mail-page #mailApp #msPubkeyFp{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+body.mail-page #mailApp .mail-fab{display:none}
+@media(max-width:720px){
+body.mail-page #mailApp .mail-app-header{padding:5px 12px 7px}
+body.mail-page #mailApp .mail-list-panel{position:relative}
+body.mail-page #mailApp .mail-list-description{display:none}
+body.mail-page #mailApp .mail-list-scroll{padding-bottom:84px}
+body.mail-page #mailApp .mail-fab{position:absolute;right:16px;bottom:16px;z-index:8;display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border:0;border-radius:999px;background:linear-gradient(120deg,var(--a),var(--a2));box-shadow:0 6px 18px rgba(0,0,0,.24);color:#fff;cursor:pointer}
+body.mail-page #mailApp .mail-fab [data-octicon]{display:inline-flex}
+body.mail-page #mailApp .mrd-topbar{flex-wrap:wrap;overflow:visible;row-gap:6px}
+body.mail-page #mailApp #mailShortcutsBtn{display:none}
+}
+@media(max-width:600px){
+body.mail-page #mailApp{inset:0 0 calc(56px + env(safe-area-inset-bottom,0px))}
+body.mail-page #mailApp .mail-app-header{padding-top:10px;flex-basis:104px}
+body.mail-page #mailApp .mail-app-header>.mail-header-actions{margin-right:104px}
+body.mail-page #mailApp .mail-app-brand span:not(.mail-brand-icon){display:none}
+}
+body.mail-page .compose-status:empty,body.mail-page #mailRuleListStatus:empty{display:none}
+body.mail-page #mailApp .mrd-topbar,body.mail-page #composeModal .compose-header,body.mail-page #composeModal .compose-toolbar,body.mail-page #composeModal .fmt-toolbar{flex-shrink:0}
+body.mail-page #mailApp .mail-quick-filters{flex-wrap:wrap;flex:none;height:auto;max-height:none;overflow:visible}
+@media(max-width:1180px){
+body.mail-page #mailApp .mail-view-select{display:none}
+}
+@media(min-width:721px) and (max-width:1024px){
+body.mail-page #mailApp.reader-open[data-reader-layout="full"] .mail-workspace-grid,body.mail-page #mailApp.reader-open[data-reader-layout="bottom"] .mail-workspace-grid{grid-template-columns:76px minmax(0,1fr)}
+}
+@media(max-width:720px){
+body.mail-page #mailApp.sidebar-open .mail-left .mail-compose-btn span{display:inline!important;font-size:14px}
+}
 </style>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1326,6 +1376,7 @@ body.mail-page :is(.compose-modal,.modal-overlay,.mail-snooze-menu,.mail-keyboar
    
   </div>
   <div class="mail-list-footer" aria-live="polite"></div>
+  <button class="mail-fab" id="mailFabCompose" type="button" aria-label="Compose"><span data-octicon="pencil" data-octicon-size="20"></span></button>
  </section>
  <section class="mail-read-pane" id="mailReadPane" aria-label="Message reader">
   <div class="mail-no-select" id="noMailSelected"><div class="mail-no-select-icon"><span data-octicon="mail"></span></div><div class="mail-no-select-text">Your inbox, in context</div><div class="mail-no-select-sub">Choose a conversation to read it here. Your message list stays within reach.</div></div>
@@ -4471,6 +4522,8 @@ body.mail-page :is(.compose-modal,.modal-overlay,.mail-snooze-menu,.mail-keyboar
   // COMPOSE — rich text editor
   // ══════════════════════════════════════════════════════════
   function setupCompose() {
+    const fab = $("mailFabCompose");
+    if (fab) fab.onclick = () => $("composeBtn")?.click();
     $("composeBtn").addEventListener("click", () => openCompose());
     $("composeClose").addEventListener("click", closeCompose);
     $("cSendBtn").addEventListener("click", handleMailSendClick);
@@ -4505,7 +4558,7 @@ body.mail-page :is(.compose-modal,.modal-overlay,.mail-snooze-menu,.mail-keyboar
         $("cScheduleRow").style.display = "none";
         $("cScheduleAt").value = "";
         $("cScheduleBtn").classList.remove("active");
-        $("cScheduleBtn").innerHTML = "<span>⏰</span> Schedule";
+        $("cScheduleBtn").innerHTML = (window.Octicons?.icon("clock") || "") + " Schedule";
       } else {
         $("cScheduleRow").style.display = "flex";
         if (!$("cScheduleAt").value) {
@@ -4644,7 +4697,7 @@ body.mail-page :is(.compose-modal,.modal-overlay,.mail-snooze-menu,.mail-keyboar
     $("cScheduleRow").style.display = "none";
     $("cScheduleAt").value = "";
     $("cScheduleBtn").classList.remove("active");
-    $("cScheduleBtn").innerHTML = "<span>⏰</span> Schedule";
+    $("cScheduleBtn").innerHTML = (window.Octicons?.icon("clock") || "") + " Schedule";
     $("composeModal").classList.add("open");
     setTimeout(() => $("cTo").focus(), 80);
     updateE2EEIndicator();
@@ -5528,6 +5581,24 @@ body.mail-page :is(.compose-modal,.modal-overlay,.mail-snooze-menu,.mail-keyboar
     }
 
     applyMailSettingsRoute();
+  }
+
+  async function renderPubkeyFingerprint() {
+    const el = $("msPubkeyFp");
+    if (!el || !currentUser?.id) return;
+    try {
+      const stored = localStorage.getItem("360mail_privkey_" + currentUser.id);
+      if (!stored) {
+        el.textContent = "No key on this device yet";
+        return;
+      }
+      const { pubJwk } = JSON.parse(stored);
+      const bytes = new TextEncoder().encode(pubJwk.n + "." + pubJwk.e);
+      const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+      el.textContent = Array.from(digest.slice(0, 16), b => b.toString(16).padStart(2, "0")).join("").match(/.{4}/g).join(" ");
+    } catch {
+      el.textContent = "Fingerprint unavailable";
+    }
   }
 
   function renderSettingsDomains() {
@@ -6922,7 +6993,7 @@ body.mail-page :is(.compose-modal,.modal-overlay,.mail-snooze-menu,.mail-keyboar
             else if (folder === 'archive') definitions = [['restore', 'Move to Inbox', 'mail']];
             else if (folder === 'snoozed') definitions = [['restore', 'Unsnooze', 'hourglass']];
             else {
-                definitions = [['archive', 'Archive', 'file'], ['snooze', 'Snooze', 'hourglass'], ['trash', 'Move to Trash', 'trash']];
+                definitions = [['archive', 'Archive', 'archive'], ['snooze', 'Snooze', 'hourglass'], ['trash', 'Move to Trash', 'trash']];
                 if (incomingThread.length) definitions.unshift(['read-toggle', threadHasUnread ? 'Mark read' : 'Mark unread', 'mail']);
             }
             definitions.forEach(def => {
@@ -6949,7 +7020,9 @@ body.mail-page :is(.compose-modal,.modal-overlay,.mail-snooze-menu,.mail-keyboar
                 trigger.setAttribute('aria-label', 'More message actions');
                 trigger.setAttribute('aria-haspopup', 'menu');
                 trigger.setAttribute('aria-expanded', 'false');
-                trigger.innerHTML = '<span data-octicon="kebab-horizontal" aria-hidden="true"></span>';
+                trigger.innerHTML = window.Octicons
+                    ? window.Octicons.icon('kebab-horizontal')
+                    : '<span data-octicon="kebab-horizontal" aria-hidden="true"></span>';
                 actions.setAttribute('role', 'menu');
                 actions.hidden = true;
                 actions.querySelectorAll('.mi-action').forEach(button => button.setAttribute('role', 'menuitem'));
