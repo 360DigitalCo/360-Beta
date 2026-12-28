@@ -141,16 +141,7 @@
     grid-template-columns: repeat(2, 1fr);
     gap: 12px;
   }
-
-  /* PWA install banner */
-  .install-banner {
-    bottom: 12px;
-    right: 12px;
-    font-size: 13px;
-    padding: 9px 16px;
-  }
-
-  /* Page content padding */
+/* Page content padding */
   .ai-page,
   .weather-page,
   .chat-page,
