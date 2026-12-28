@@ -1246,7 +1246,8 @@ body.mail-page #mailApp .mail-app-header{padding-top:10px;flex-basis:104px}
 body.mail-page #mailApp .mail-app-header>.mail-header-actions{margin-right:104px}
 body.mail-page #mailApp .mail-app-brand span:not(.mail-brand-icon){display:none}
 }
-body.mail-page .compose-status:empty,body.mail-page #mailRuleListStatus:empty{display:none}
+body.mail-page .compose-status:empty,body.mail-page #mailRuleListStatus:empty,body.mail-page #mailRuleStatus:empty,body.mail-page #domainStatus:empty{display:none}
+body.mail-page #composeModal .contact-suggestion,body.mail-page #composeModal .contact-suggestion strong{font-size:13px;overflow-wrap:anywhere}
 body.mail-page #mailApp .mrd-topbar,body.mail-page #composeModal .compose-header,body.mail-page #composeModal .compose-toolbar,body.mail-page #composeModal .fmt-toolbar{flex-shrink:0}
 body.mail-page #mailApp .mail-quick-filters{flex-wrap:wrap;flex:none;height:auto;max-height:none;overflow:visible}
 @media(max-width:1180px){
@@ -1417,7 +1418,7 @@ body.mail-page #mailApp.sidebar-open .mail-left .mail-compose-btn span{display:i
       <div class="msettings-label">Automatic signature</div>
       <div class="msettings-sub">Add your signature to new messages and forwarded messages. It stays on this device.</div>
     </div>
-    <label class="opt-switch" aria-label="Enable automatic signature"><input id="msSignatureEnabled" type="checkbox"/><span class="slider"></span></label>
+    <label class="opt-switch" aria-label="Enable automatic signature"><input id="msSignatureEnabled" type="checkbox" aria-label="Automatic signature"/><span class="slider"></span></label>
   </div>
   <div class="mail-signature-field">
     <label for="msSignature" class="msettings-label">Signature text</label>
@@ -1525,8 +1526,8 @@ body.mail-page #mailApp.sidebar-open .mail-left .mail-compose-btn span{display:i
             <div class="mail-local-writing-hint" id="localWritingHint" aria-live="polite" hidden></div>
             <div class="compose-attach-row"><button class="c-attach-btn" id="cAttachBtn" type="button"><span data-octicon="paperclip"></span> Attach</button><input id="cAttachInput" multiple type="file" hidden/><div id="cAttachList"></div></div>
             <div class="compose-options">
-                <div class="compose-opt-row"><div class="compose-opt-text"><div class="compose-opt-label">Email expiration</div><div class="compose-opt-sub">Automatically delete after a chosen date.</div><div class="compose-opt-input" id="cExpireInputWrap"><input id="cExpireAt" type="datetime-local" aria-label="Expiration date and time"/></div></div><label class="opt-switch"><input id="cExpireToggle" type="checkbox"/><span class="slider"></span></label></div>
-                <div class="compose-opt-row"><div class="compose-opt-text"><div class="compose-opt-label">Self-destruct after reading</div><div class="compose-opt-sub">Remove the message from the recipient inbox after it is opened.</div></div><label class="opt-switch"><input id="cSelfDestructToggle" type="checkbox"/><span class="slider"></span></label></div>
+                <div class="compose-opt-row"><div class="compose-opt-text"><div class="compose-opt-label">Email expiration</div><div class="compose-opt-sub">Automatically delete after a chosen date.</div><div class="compose-opt-input" id="cExpireInputWrap"><input id="cExpireAt" type="datetime-local" aria-label="Expiration date and time"/></div></div><label class="opt-switch"><input id="cExpireToggle" type="checkbox" aria-label="Expire this email"/><span class="slider"></span></label></div>
+                <div class="compose-opt-row"><div class="compose-opt-text"><div class="compose-opt-label">Self-destruct after reading</div><div class="compose-opt-sub">Remove the message from the recipient inbox after it is opened.</div></div><label class="opt-switch"><input id="cSelfDestructToggle" type="checkbox" aria-label="Self-destruct after reading"/><span class="slider"></span></label></div>
                 <div class="compose-opt-row" id="cScheduleRow" style="display:none;"><div class="compose-opt-text"><div class="compose-opt-label">Schedule delivery</div><div class="compose-opt-sub">Choose when this message should be sent.</div></div><input id="cScheduleAt" type="datetime-local" aria-label="Scheduled delivery time"/></div>
             </div>
             <footer class="compose-footer"><button class="compose-send-btn" id="cSendBtn" type="button"><span data-octicon="paper-airplane"></span> Send</button><button class="compose-schedule-btn" id="cScheduleBtn" type="button"><span data-octicon="clock"></span> Schedule</button><span class="compose-status" id="cStatus" role="status" aria-live="polite"></span></footer>
@@ -4022,6 +4023,15 @@ body.mail-page #mailApp.sidebar-open .mail-left .mail-compose-btn span{display:i
   // ── Delete ─────────────────────────────────────────────────
   function triggerDelete(id) { deleteTarget = id; $("confirmOverlay").classList.add("open"); }
   $("confirmCancel").addEventListener("click", () => { $("confirmOverlay").classList.remove("open"); deleteTarget = null; });
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    const dialogs = { confirmOverlay: "confirmCancel", catModal: "catModalCancel", catEditModal: "catEditCancel", domainModal: "domainModalCancel" };
+    Object.entries(dialogs).forEach(([dialogId, cancelId]) => {
+      if (!$(dialogId)?.classList.contains("open")) return;
+      event.preventDefault();
+      $(cancelId)?.click();
+    });
+  });
   $("confirmDelete").addEventListener("click", async () => {
     if (!deleteTarget) return;
     const button = $("confirmDelete");
@@ -5386,7 +5396,7 @@ body.mail-page #mailApp.sidebar-open .mail-left .mail-compose-btn span{display:i
     _pendingDomain = "";
     $("domainInput").value = "";
     $("domainVerifySteps").style.display = "none";
-    $("domainModalNext").textContent = "Next — Get DNS records";
+    $("domainModalNext").textContent = "Get DNS records";
     $("domainModalNext").disabled = false;
     $("domainStatus").textContent = "";
     $("domainModal").classList.add("open");
@@ -5432,7 +5442,7 @@ body.mail-page #mailApp.sidebar-open .mail-left .mail-compose-btn span{display:i
           <div class="domain-dns-cell"><code>${DOMAIN_DKIM_VAL}</code></div>
         </div>`;
       $("domainVerifySteps").style.display = "block";
-      btn.textContent = "I've added these — Verify";
+      btn.textContent = "Verify DNS records";
       status.textContent = "";
       return;
     }
@@ -5455,7 +5465,7 @@ body.mail-page #mailApp.sidebar-open .mail-left .mail-compose-btn span{display:i
         status.textContent = "✓ Verified! You can now receive mail at @" + _pendingDomain;
         setTimeout(closeDomainModal, 2400);
       } else {
-        status.textContent = "DNS not detected yet — changes can take up to 48 h to propagate.";
+        status.textContent = "DNS not detected yet. Changes can take up to 48 hours.";
         btn.textContent = "Check again"; btn.disabled = false;
       }
     } catch {
@@ -6605,7 +6615,8 @@ body.mail-page #mailApp.sidebar-open .mail-left .mail-compose-btn span{display:i
         }
         box.innerHTML = matches.map(contact =>
             '<button type="button" class="contact-suggestion" data-contact="' + escapeAttribute(contact.email) + '">' +
-            '<span><strong>' + escapeHtml(contact.name) + '</strong><small>' + escapeHtml(contact.email) + '</small></span></button>'
+            '<span><strong>' + escapeHtml(contact.name) + '</strong>' +
+            (contact.name === contact.email ? '' : '<small>' + escapeHtml(contact.email) + '</small>') + '</span></button>'
         ).join('');
         box.classList.add('open');
         box.querySelectorAll('[data-contact]').forEach(button => {

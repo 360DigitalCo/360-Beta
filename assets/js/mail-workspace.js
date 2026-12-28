@@ -684,7 +684,8 @@
         }
         box.innerHTML = matches.map(contact =>
             '<button type="button" class="contact-suggestion" data-contact="' + escapeAttribute(contact.email) + '">' +
-            '<span><strong>' + escapeHtml(contact.name) + '</strong><small>' + escapeHtml(contact.email) + '</small></span></button>'
+            '<span><strong>' + escapeHtml(contact.name) + '</strong>' +
+            (contact.name === contact.email ? '' : '<small>' + escapeHtml(contact.email) + '</small>') + '</span></button>'
         ).join('');
         box.classList.add('open');
         box.querySelectorAll('[data-contact]').forEach(button => {
