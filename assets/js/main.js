@@ -1644,14 +1644,14 @@ if (clickSound) {
     banner.id = "pwa-install-banner";
     banner.className = "pwa-install-banner";
     banner.setAttribute("role", "region");
-    banner.setAttribute("aria-label", "Install 360");
+    banner.setAttribute("aria-label", "Download 360");
     banner.dataset.position = "bottom-right";
     banner.hidden = true;
     banner.innerHTML = `
         <img class="pwa-install-banner__icon" src="/favicon.ico" alt="" aria-hidden="true">
         <div class="pwa-install-banner__copy">
-            <p class="pwa-install-banner__title">Get 360 on this device</p>
-            <p class="pwa-install-banner__description">Install for faster, easy access.</p>
+            <p class="pwa-install-banner__title">Get the 360 app</p>
+            <p class="pwa-install-banner__description">Download the version for your device.</p>
         </div>
         <a class="pwa-install-banner__action" href="/download">
             Download <span class="pwa-install-banner__arrow" aria-hidden="true">→</span>
@@ -1662,7 +1662,6 @@ if (clickSound) {
 
     document.body.appendChild(banner);
 
-    const downloadLink = banner.querySelector(".pwa-install-banner__action");
     const closeButton = banner.querySelector(".pwa-install-banner__close");
 
     let installAvailable = false;
