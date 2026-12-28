@@ -1072,7 +1072,7 @@
             else if (folder === 'archive') definitions = [['restore', 'Move to Inbox', 'mail']];
             else if (folder === 'snoozed') definitions = [['restore', 'Unsnooze', 'hourglass']];
             else {
-                definitions = [['archive', 'Archive', 'file'], ['snooze', 'Snooze', 'hourglass'], ['trash', 'Move to Trash', 'trash']];
+                definitions = [['archive', 'Archive', 'archive'], ['snooze', 'Snooze', 'hourglass'], ['trash', 'Move to Trash', 'trash']];
                 if (incomingThread.length) definitions.unshift(['read-toggle', threadHasUnread ? 'Mark read' : 'Mark unread', 'mail']);
             }
             definitions.forEach(def => {
@@ -1099,7 +1099,9 @@
                 trigger.setAttribute('aria-label', 'More message actions');
                 trigger.setAttribute('aria-haspopup', 'menu');
                 trigger.setAttribute('aria-expanded', 'false');
-                trigger.innerHTML = '<span data-octicon="kebab-horizontal" aria-hidden="true"></span>';
+                trigger.innerHTML = window.Octicons
+                    ? window.Octicons.icon('kebab-horizontal')
+                    : '<span data-octicon="kebab-horizontal" aria-hidden="true"></span>';
                 actions.setAttribute('role', 'menu');
                 actions.hidden = true;
                 actions.querySelectorAll('.mi-action').forEach(button => button.setAttribute('role', 'menuitem'));

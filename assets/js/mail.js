@@ -2736,6 +2736,8 @@
   // COMPOSE — rich text editor
   // ══════════════════════════════════════════════════════════
   function setupCompose() {
+    const fab = $("mailFabCompose");
+    if (fab) fab.onclick = () => $("composeBtn")?.click();
     $("composeBtn").addEventListener("click", () => openCompose());
     $("composeClose").addEventListener("click", closeCompose);
     $("cSendBtn").addEventListener("click", handleMailSendClick);
@@ -2770,7 +2772,7 @@
         $("cScheduleRow").style.display = "none";
         $("cScheduleAt").value = "";
         $("cScheduleBtn").classList.remove("active");
-        $("cScheduleBtn").innerHTML = "<span>⏰</span> Schedule";
+        $("cScheduleBtn").innerHTML = (window.Octicons?.icon("clock") || "") + " Schedule";
       } else {
         $("cScheduleRow").style.display = "flex";
         if (!$("cScheduleAt").value) {
@@ -2909,7 +2911,7 @@
     $("cScheduleRow").style.display = "none";
     $("cScheduleAt").value = "";
     $("cScheduleBtn").classList.remove("active");
-    $("cScheduleBtn").innerHTML = "<span>⏰</span> Schedule";
+    $("cScheduleBtn").innerHTML = (window.Octicons?.icon("clock") || "") + " Schedule";
     $("composeModal").classList.add("open");
     setTimeout(() => $("cTo").focus(), 80);
     updateE2EEIndicator();
@@ -3793,6 +3795,24 @@
     }
 
     applyMailSettingsRoute();
+  }
+
+  async function renderPubkeyFingerprint() {
+    const el = $("msPubkeyFp");
+    if (!el || !currentUser?.id) return;
+    try {
+      const stored = localStorage.getItem("360mail_privkey_" + currentUser.id);
+      if (!stored) {
+        el.textContent = "No key on this device yet";
+        return;
+      }
+      const { pubJwk } = JSON.parse(stored);
+      const bytes = new TextEncoder().encode(pubJwk.n + "." + pubJwk.e);
+      const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+      el.textContent = Array.from(digest.slice(0, 16), b => b.toString(16).padStart(2, "0")).join("").match(/.{4}/g).join(" ");
+    } catch {
+      el.textContent = "Fingerprint unavailable";
+    }
   }
 
   function renderSettingsDomains() {
