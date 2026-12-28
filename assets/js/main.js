@@ -1644,28 +1644,27 @@ if (clickSound) {
     banner.id = "pwa-install-banner";
     banner.className = "pwa-install-banner";
     banner.setAttribute("role", "region");
-    banner.setAttribute("aria-label", "Install 360");
+    banner.setAttribute("aria-label", "Download 360");
     banner.dataset.position = "bottom-right";
     banner.hidden = true;
     banner.innerHTML = `
         <img class="pwa-install-banner__icon" src="/favicon.ico" alt="" aria-hidden="true">
         <div class="pwa-install-banner__copy">
-            <p class="pwa-install-banner__title">Get 360 on this device</p>
-            <p class="pwa-install-banner__description">Install for faster, easy access.</p>
+            <p class="pwa-install-banner__title">Get the 360 app</p>
+            <p class="pwa-install-banner__description">Download the version for your device.</p>
         </div>
-        <button class="pwa-install-banner__action" type="button">
-            Install <span class="pwa-install-banner__arrow" aria-hidden="true">→</span>
-        </button>
+        <a class="pwa-install-banner__action" href="/download">
+            Download <span class="pwa-install-banner__arrow" aria-hidden="true">→</span>
+        </a>
         <button class="pwa-install-banner__close" type="button" aria-label="Dismiss install banner">×</button>
         <span class="pwa-install-banner__accent" aria-hidden="true"></span>
     `;
 
     document.body.appendChild(banner);
 
-    const installButton = banner.querySelector(".pwa-install-banner__action");
     const closeButton = banner.querySelector(".pwa-install-banner__close");
 
-    let deferredInstallPrompt = null;
+    let installAvailable = false;
     let dismissed = false;
     let showTimer = null;
     let placementFrame = 0;
@@ -1772,7 +1771,7 @@ if (clickSound) {
     function positionBanner() {
         placementFrame = 0;
 
-        if (banner.hidden || !deferredInstallPrompt || dismissed) return;
+        if (banner.hidden || !installAvailable || dismissed) return;
 
         if (hasBlockingOverlay()) {
             banner.classList.remove("is-visible");
@@ -1867,7 +1866,7 @@ if (clickSound) {
     }
 
     function schedulePlacement() {
-        if (placementFrame || banner.hidden || !deferredInstallPrompt || dismissed) return;
+        if (placementFrame || banner.hidden || !installAvailable || dismissed) return;
 
         placementFrame = requestAnimationFrame(positionBanner);
     }
@@ -1894,24 +1893,6 @@ if (clickSound) {
         hideBanner();
     }
 
-    installButton.addEventListener("click", async () => {
-        if (!deferredInstallPrompt) return;
-
-        const installPrompt = deferredInstallPrompt;
-        deferredInstallPrompt = null;
-        installButton.disabled = true;
-        hideBanner();
-
-        try {
-            await installPrompt.prompt();
-            await installPrompt.userChoice;
-        } catch (error) {
-            console.warn("360 install prompt failed:", error);
-        } finally {
-            installButton.disabled = false;
-        }
-    });
-
     closeButton.addEventListener("click", dismissBanner);
 
     window.addEventListener("beforeinstallprompt", event => {
@@ -1919,11 +1900,11 @@ if (clickSound) {
 
         if (isInstalled() || dismissed) return;
 
-        deferredInstallPrompt = event;
+        installAvailable = true;
         window.clearTimeout(showTimer);
 
         showTimer = window.setTimeout(() => {
-            if (!deferredInstallPrompt || dismissed || isInstalled()) return;
+            if (!installAvailable || dismissed || isInstalled()) return;
 
             banner.hidden = false;
             schedulePlacement();
@@ -1931,7 +1912,7 @@ if (clickSound) {
     });
 
     window.addEventListener("appinstalled", () => {
-        deferredInstallPrompt = null;
+        installAvailable = false;
         dismissed = true;
         window.clearTimeout(showTimer);
         hideBanner();
