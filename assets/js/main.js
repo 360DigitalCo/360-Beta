@@ -1684,19 +1684,27 @@ if (clickSound) {
         return standalone || navigator.standalone === true;
     }
 
-    function isVisibleElement(element) {
+    function getVisibleElementBounds(element) {
         const style = getComputedStyle(element);
         const rect = element.getBoundingClientRect();
 
-        return style.display !== "none"
-            && style.visibility !== "hidden"
-            && Number(style.opacity) > 0.02
-            && rect.width > 1
-            && rect.height > 1
-            && rect.bottom > 0
-            && rect.right > 0
-            && rect.top < window.innerHeight
-            && rect.left < window.innerWidth;
+        if (style.display === "none"
+            || style.visibility === "hidden"
+            || Number(style.opacity) <= 0.02
+            || rect.width <= 1
+            || rect.height <= 1
+            || rect.bottom <= 0
+            || rect.right <= 0
+            || rect.top >= window.innerHeight
+            || rect.left >= window.innerWidth) {
+            return null;
+        }
+
+        return { rect, style };
+    }
+
+    function isVisibleElement(element) {
+        return getVisibleElementBounds(element) !== null;
     }
 
     function hasBlockingOverlay() {
@@ -1707,7 +1715,7 @@ if (clickSound) {
         return Array.from(blockers).some(isVisibleElement);
     }
 
-    function getObstacleWeight(element) {
+    function getObstacleWeight(element, style) {
         const className = typeof element.className === "string" ? element.className.toLowerCase() : "";
         const isControl = element.matches(
             "button, a[href], input:not([type='hidden']), textarea, select, [role='button']"
@@ -1717,7 +1725,6 @@ if (clickSound) {
         const isText = element.matches("p, li, pre, table");
         const isOverlay = element.matches("[role='dialog'], [aria-modal='true'], dialog[open]")
             || /modal|cookie|toast|consent|notification/.test(className);
-        const style = getComputedStyle(element);
         const isFixed = style.position === "fixed" || style.position === "sticky";
 
         let weight = 0.8;
@@ -1740,10 +1747,8 @@ if (clickSound) {
         const bannerArea = Math.max(1, bannerWidth * bannerHeight);
         let score = candidate.preference * 0.01;
 
-        obstacles.forEach(element => {
-            if (!isVisibleElement(element)) return;
-
-            const rect = element.getBoundingClientRect();
+        obstacles.forEach(obstacle => {
+            const rect = obstacle.rect;
             const overlapWidth = Math.max(
                 0,
                 Math.min(candidate.left + bannerWidth, rect.right)
@@ -1758,7 +1763,7 @@ if (clickSound) {
             if (!overlapWidth || !overlapHeight) return;
 
             const overlapRatio = (overlapWidth * overlapHeight) / bannerArea;
-            score += overlapRatio * getObstacleWeight(element);
+            score += overlapRatio * obstacle.weight;
         });
 
         return score;
@@ -1830,7 +1835,18 @@ if (clickSound) {
             ".auth-top-right",
             ".settings-panel.open",
             ".sidebar.open"
-        ].join(","))).filter(element => element !== banner && !banner.contains(element));
+        ].join(",")))
+            .filter(element => element !== banner && !banner.contains(element))
+            .map(element => {
+                const bounds = getVisibleElementBounds(element);
+                if (!bounds) return null;
+
+                return {
+                    rect: bounds.rect,
+                    weight: getObstacleWeight(element, bounds.style)
+                };
+            })
+            .filter(Boolean);
 
         let bestCandidate = candidates[0];
         let bestScore = Infinity;
