@@ -2310,13 +2310,17 @@
     $("mailListScroll")?.classList.remove("mail-selection-loading");
     selectedIds.clear(); _selectionAnchorId = null;
     mailVisiblePage = 0;
-    document.querySelectorAll(".folder-item").forEach(f => f.classList.remove("active"));
+    document.querySelectorAll(".folder-item").forEach(f => {
+      f.classList.remove("active");
+      f.removeAttribute("aria-current");
+    });
     const target = catId
       ? document.querySelector(`.mail-category-option[data-cat-id="${catId}"]`)
       : document.querySelector(`.folder-item[data-builtin][data-folder="${folder}"]`);
     if (target) {
       target.classList.add("active");
       if (catId) target.setAttribute("aria-checked", "true");
+      else target.setAttribute("aria-current", "page");
     }
     document.querySelectorAll(".mail-category-option").forEach(option => {
       const active = !!catId && option.dataset.catId === catId;
@@ -2589,6 +2593,7 @@
     if (!panel) return;
 
     const section = parseMailSettingsRoute();
+    $("mailApp")?.classList.toggle("settings-open", Boolean(section));
     const isOpen = panel.style.display !== "none";
     let changed = false;
 

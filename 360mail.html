@@ -327,7 +327,7 @@ body.dark .mail-root{--mail-bg:var(--bgd);--mp-soft:color-mix(in srgb,var(--txtd
 .mail-gate{align-items:center;justify-content:center;flex-direction:column;gap:10px;min-height:55vh;padding:35px;background:var(--mail-bg);color:var(--txt);text-align:center}
 .mail-gate-title{font-size:25px;font-weight:700}.mail-gate-sub{color:var(--mut);font-size:13px}
 .mail-gate-btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;margin-top:10px;padding:0 18px;border-radius:999px;background:linear-gradient(120deg,var(--a),var(--a2));color:#fff;text-decoration:none}
-@media(max-width:1240px){
+@media(max-width:1024px){
  .mail-workspace-grid{grid-template-columns:76px minmax(310px,42%) minmax(340px,1fr)}
  .mail-left{align-items:center;padding:15px 7px 12px}.mail-compose-btn{width:44px;padding:0}
  .mail-compose-btn span:not([data-octicon]),.folder-label,.mail-left .fi-name,.mail-address-pill,.mail-security-strip,.domain-list,#addDomainBtn,#addCategoryBtnAlt{display:none!important}
@@ -359,7 +359,7 @@ body.dark .mail-root{--mail-bg:var(--bgd);--mp-soft:color-mix(in srgb,var(--txtd
  .mail-root.sidebar-open .mail-mobile-scrim{display:block}
  .mail-list-panel{width:100%;flex:1 1 auto;border-right:0}
  .mail-read-pane{display:none;width:100%;flex:1 1 auto;border:0}
- .mail-root.reader-open .mail-list-panel{display:none}.mail-root.reader-open .mail-read-pane{display:flex}
+ .mail-root.reader-open .mail-list-panel,.mail-root.settings-open .mail-list-panel{display:none}.mail-root.reader-open .mail-read-pane,.mail-root.settings-open .mail-read-pane{display:flex}
  .mail-root.reader-open[data-reader-layout="focus"] .mail-read-pane,.mail-root.reader-open[data-reader-layout="full"] .mail-read-pane{display:flex}
  .mra-back{display:inline-flex}.mail-reader-heading-top{gap:8px;padding-top:16px}
  .mail-list-heading{min-height:61px}.mail-list-heading h1,.mail-list-title{font-size:18px}
@@ -1288,25 +1288,25 @@ body.mail-page :is(.compose-modal,.modal-overlay,.mail-snooze-menu,.mail-keyboar
 </header>
 <div class="mail-workspace-grid">
  <aside class="mail-left" id="mailLeft" aria-label="Mail folders">
-  <button class="mail-compose-btn" id="composeBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg><span>Compose</span></button>
+  <button class="mail-compose-btn" id="composeBtn" type="button" aria-label="Compose" title="Compose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg><span>Compose</span></button>
   <div class="folder-label">Mailbox</div>
-  <button class="folder-item active" type="button" data-builtin="1" data-folder="inbox" aria-current="page"><span class="fi-icon"><span data-octicon="inbox"></span></span><span class="fi-name">Inbox</span><span class="folder-badge" id="inboxBadge" style="display:none;"></span></button>
-  <button class="folder-item" type="button" data-builtin="1" data-folder="sent"><span class="fi-icon"><span data-octicon="paper-airplane"></span></span><span class="fi-name">Sent</span></button>
-  <button class="folder-item" type="button" data-builtin="1" data-folder="starred"><span class="fi-icon"><span data-octicon="star"></span></span><span class="fi-name">Starred</span></button>
-  <button class="folder-item" type="button" data-builtin="1" data-folder="snoozed"><span class="fi-icon"><span data-octicon="clock"></span></span><span class="fi-name">Snoozed</span></button>
-  <button class="folder-item" type="button" data-builtin="1" data-folder="drafts"><span class="fi-icon"><span data-octicon="file"></span></span><span class="fi-name">Drafts</span><span class="folder-badge" id="draftsBadge" style="display:none;"></span></button>
-  <button class="folder-item" type="button" data-builtin="1" data-folder="scheduled"><span class="fi-icon"><span data-octicon="hourglass"></span></span><span class="fi-name">Scheduled</span><span class="folder-badge" id="scheduledBadge" style="display:none;"></span></button>
+  <button class="folder-item active" type="button" data-builtin="1" data-folder="inbox" aria-current="page" aria-label="Inbox" title="Inbox"><span class="fi-icon"><span data-octicon="inbox"></span></span><span class="fi-name">Inbox</span><span class="folder-badge" id="inboxBadge" style="display:none;"></span></button>
+  <button class="folder-item" type="button" data-builtin="1" data-folder="sent" aria-label="Sent" title="Sent"><span class="fi-icon"><span data-octicon="paper-airplane"></span></span><span class="fi-name">Sent</span></button>
+  <button class="folder-item" type="button" data-builtin="1" data-folder="starred" aria-label="Starred" title="Starred"><span class="fi-icon"><span data-octicon="star"></span></span><span class="fi-name">Starred</span></button>
+  <button class="folder-item" type="button" data-builtin="1" data-folder="snoozed" aria-label="Snoozed" title="Snoozed"><span class="fi-icon"><span data-octicon="clock"></span></span><span class="fi-name">Snoozed</span></button>
+  <button class="folder-item" type="button" data-builtin="1" data-folder="drafts" aria-label="Drafts" title="Drafts"><span class="fi-icon"><span data-octicon="file"></span></span><span class="fi-name">Drafts</span><span class="folder-badge" id="draftsBadge" style="display:none;"></span></button>
+  <button class="folder-item" type="button" data-builtin="1" data-folder="scheduled" aria-label="Scheduled" title="Scheduled"><span class="fi-icon"><span data-octicon="hourglass"></span></span><span class="fi-name">Scheduled</span><span class="folder-badge" id="scheduledBadge" style="display:none;"></span></button>
   <div class="folder-section-gap" aria-hidden="true"></div><div class="folder-label">More</div>
-  <button class="folder-item" type="button" data-builtin="1" data-folder="archive"><span class="fi-icon"><span data-octicon="archive"></span></span><span class="fi-name">Archive</span></button>
-  <button class="folder-item" type="button" data-builtin="1" data-folder="spam"><span class="fi-icon"><span data-octicon="alert"></span></span><span class="fi-name">Spam</span></button>
-  <button class="folder-item" type="button" data-builtin="1" data-folder="trash"><span class="fi-icon"><span data-octicon="trash"></span></span><span class="fi-name">Trash</span><span class="folder-badge" id="trashBadge" style="display:none;"></span></button>
+  <button class="folder-item" type="button" data-builtin="1" data-folder="archive" aria-label="Archive" title="Archive"><span class="fi-icon"><span data-octicon="archive"></span></span><span class="fi-name">Archive</span></button>
+  <button class="folder-item" type="button" data-builtin="1" data-folder="spam" aria-label="Spam" title="Spam"><span class="fi-icon"><span data-octicon="alert"></span></span><span class="fi-name">Spam</span></button>
+  <button class="folder-item" type="button" data-builtin="1" data-folder="trash" aria-label="Trash" title="Trash"><span class="fi-icon"><span data-octicon="trash"></span></span><span class="fi-name">Trash</span><span class="folder-badge" id="trashBadge" style="display:none;"></span></button>
   <div class="folder-label folder-label-row" id="customFolderLabel" style="display:none;">Categories <button class="folder-add-btn" id="catLabelAddBtn" type="button" title="Add category" aria-label="Add category">+</button></div>
   <div id="customFolderList"></div><div class="folder-label folder-label-row">Domains <button class="folder-add-btn" id="addDomainBtn" type="button" title="Add domain" aria-label="Add domain">+</button></div>
   <div id="domainList" class="domain-list"></div>
-  <button class="folder-item" id="addCategoryBtnAlt" type="button"><span class="fi-icon">+</span><span class="fi-name">New category</span></button>
+  <button class="folder-item" id="addCategoryBtnAlt" type="button" aria-label="New category" title="New category"><span class="fi-icon">+</span><span class="fi-name">New category</span></button>
   <div class="mail-folder-spacer"></div><div class="mail-address-pill" id="myAddressPill">Loading address…</div>
   <div class="mail-security-strip" id="mailSecurityStrip" style="display:none;"><span data-octicon="lock"></span><span id="securityLabel">Encryption depends on recipient keys</span></div>
-  <button class="folder-item mail-settings-link" id="mailSettingsBtn" type="button"><span class="fi-icon"><span data-octicon="gear"></span></span><span class="fi-name">Settings</span></button>
+  <button class="folder-item mail-settings-link" id="mailSettingsBtn" type="button" aria-label="Settings" title="Settings"><span class="fi-icon"><span data-octicon="gear"></span></span><span class="fi-name">Settings</span></button>
  </aside>
  <div class="mail-mobile-scrim" id="mailMobileScrim" aria-hidden="true"></div>
  <section class="mail-list-panel" id="mailListPanel" aria-label="Message list">
@@ -4045,13 +4045,17 @@ body.mail-page :is(.compose-modal,.modal-overlay,.mail-snooze-menu,.mail-keyboar
     $("mailListScroll")?.classList.remove("mail-selection-loading");
     selectedIds.clear(); _selectionAnchorId = null;
     mailVisiblePage = 0;
-    document.querySelectorAll(".folder-item").forEach(f => f.classList.remove("active"));
+    document.querySelectorAll(".folder-item").forEach(f => {
+      f.classList.remove("active");
+      f.removeAttribute("aria-current");
+    });
     const target = catId
       ? document.querySelector(`.mail-category-option[data-cat-id="${catId}"]`)
       : document.querySelector(`.folder-item[data-builtin][data-folder="${folder}"]`);
     if (target) {
       target.classList.add("active");
       if (catId) target.setAttribute("aria-checked", "true");
+      else target.setAttribute("aria-current", "page");
     }
     document.querySelectorAll(".mail-category-option").forEach(option => {
       const active = !!catId && option.dataset.catId === catId;
@@ -4324,6 +4328,7 @@ body.mail-page :is(.compose-modal,.modal-overlay,.mail-snooze-menu,.mail-keyboar
     if (!panel) return;
 
     const section = parseMailSettingsRoute();
+    $("mailApp")?.classList.toggle("settings-open", Boolean(section));
     const isOpen = panel.style.display !== "none";
     let changed = false;
 

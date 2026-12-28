@@ -55,6 +55,28 @@ test('Mail settings use hash routes and reopen the requested section after reloa
     assert.match(mailScript, /writeMailSettingsRoute\("general"\)/);
 });
 
+test('settings deep links open the reader surface on phones instead of remaining hidden', () => {
+    assert.match(mailScript, /classList\.toggle\("settings-open", Boolean\(section\)\)/);
+    assert.match(css, /\.mail-root\.settings-open \.mail-list-panel\s*\{\s*display:\s*none/);
+    assert.match(css, /\.mail-root\.settings-open \.mail-read-pane\s*\{\s*display:\s*flex/);
+});
+
+test('icon-only folder navigation keeps visible tooltips and selected-page semantics', () => {
+    for (const [folder, label] of Object.entries({
+        inbox: 'Inbox', sent: 'Sent', starred: 'Starred', snoozed: 'Snoozed',
+        drafts: 'Drafts', scheduled: 'Scheduled', archive: 'Archive', spam: 'Spam', trash: 'Trash'
+    })) {
+        const button = html.match(new RegExp('<button[^>]*data-folder="' + folder + '"[^>]*>'));
+        assert.ok(button, 'missing folder button: ' + folder);
+        assert.ok(button[0].includes('aria-label="' + label + '"'), 'missing accessible name: ' + folder);
+        assert.ok(button[0].includes('title="' + label + '"'), 'missing compact-rail tooltip: ' + folder);
+    }
+    assert.match(mailScript, /f\.removeAttribute\("aria-current"\)/);
+    assert.match(mailScript, /target\.setAttribute\("aria-current", "page"\)/);
+    assert.match(html, /id="composeBtn"[^>]*aria-label="Compose"[^>]*title="Compose"/);
+    assert.match(html, /id="mailSettingsBtn"[^>]*aria-label="Settings"[^>]*title="Settings"/);
+});
+
 test('signature and undo-send preferences are stored locally and do not add service requests', () => {
     for (const id of ['msSignatureEnabled', 'msSignature', 'msUndoSendDelay']) {
         assert.match(html, new RegExp('id="' + id + '"'));
