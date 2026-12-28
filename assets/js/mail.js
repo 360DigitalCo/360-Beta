@@ -2236,6 +2236,15 @@
   // ── Delete ─────────────────────────────────────────────────
   function triggerDelete(id) { deleteTarget = id; $("confirmOverlay").classList.add("open"); }
   $("confirmCancel").addEventListener("click", () => { $("confirmOverlay").classList.remove("open"); deleteTarget = null; });
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    const dialogs = { confirmOverlay: "confirmCancel", catModal: "catModalCancel", catEditModal: "catEditCancel", domainModal: "domainModalCancel" };
+    Object.entries(dialogs).forEach(([dialogId, cancelId]) => {
+      if (!$(dialogId)?.classList.contains("open")) return;
+      event.preventDefault();
+      $(cancelId)?.click();
+    });
+  });
   $("confirmDelete").addEventListener("click", async () => {
     if (!deleteTarget) return;
     const button = $("confirmDelete");
@@ -3600,7 +3609,7 @@
     _pendingDomain = "";
     $("domainInput").value = "";
     $("domainVerifySteps").style.display = "none";
-    $("domainModalNext").textContent = "Next — Get DNS records";
+    $("domainModalNext").textContent = "Get DNS records";
     $("domainModalNext").disabled = false;
     $("domainStatus").textContent = "";
     $("domainModal").classList.add("open");
@@ -3646,7 +3655,7 @@
           <div class="domain-dns-cell"><code>${DOMAIN_DKIM_VAL}</code></div>
         </div>`;
       $("domainVerifySteps").style.display = "block";
-      btn.textContent = "I've added these — Verify";
+      btn.textContent = "Verify DNS records";
       status.textContent = "";
       return;
     }
@@ -3669,7 +3678,7 @@
         status.textContent = "✓ Verified! You can now receive mail at @" + _pendingDomain;
         setTimeout(closeDomainModal, 2400);
       } else {
-        status.textContent = "DNS not detected yet — changes can take up to 48 h to propagate.";
+        status.textContent = "DNS not detected yet. Changes can take up to 48 hours.";
         btn.textContent = "Check again"; btn.disabled = false;
       }
     } catch {
