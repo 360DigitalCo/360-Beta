@@ -145,8 +145,12 @@
 
     /* MAIN CONTENT */
     .st-main {
-      flex: 1; padding: 32px 36px;
-      max-width: 860px; overflow-y: auto;
+      flex: 1;
+      min-width: 0;
+      width: 100%;
+      max-width: none;
+      padding: 20px 28px;
+      overflow: visible;
     }
     @media (max-width: 680px) {
       .st-sidebar { width: 58px; padding: 16px 6px; }
@@ -744,7 +748,6 @@
 </div>
 </div>
 </div>
-</main></div>
 <!-- ══════════════════════════════
            SYSTEM INFO
       ══════════════════════════════ -->
@@ -798,6 +801,7 @@
 <div class="st-card-title">Display</div>
 <div id="sysScreenRows"></div>
 </div>
+</div>
 <div class="st-panel" id="panel-credits">
 <div class="st-panel-header">
 <div class="st-panel-title">Credits</div>
@@ -811,6 +815,8 @@
 <div class="credit-person"><img alt="UntitledAngel" class="credit-pfp" src="https://github.com/UntitledAngel.png?size=72"/><div class="credit-info"><div class="credit-role">Lead Games Developer</div><a class="credit-name" href="https://github.com/UntitledAngel" id="credit-UntitledAngel" rel="noopener noreferrer" target="_blank">UntitledAngel</a><span class="credit-commits loading" id="commits-UntitledAngel">Loading commits...</span> <span class="credit-alias">(also known as <a href="https://github.com/TheAngelV1" rel="noopener noreferrer" target="_blank">TheAngelV1</a>)</span></div></div>
 </div>
 </div>
+</div>
+</main>
 </div>
 
 <!-- /page-wrap -->
@@ -922,6 +928,12 @@
       el.classList.toggle('active', el.id === `panel-${tab}`));
 
     document.getElementById('topbarSection').textContent = TAB_NAMES[tab];
+
+    // Each tab owns its own content height. Do not preserve a previous tab's
+    // scroll position when switching to a shorter panel such as System Info.
+    const main = document.querySelector('.st-main');
+    if (main) main.scrollTop = 0;
+    window.scrollTo(0, 0);
 
     if (tab === 'sys') loadSystemInfo();
   }
