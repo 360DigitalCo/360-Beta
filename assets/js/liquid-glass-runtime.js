@@ -50,7 +50,14 @@ const GLASS_PROPS = Object.freeze({
     blur: 1.5,
     swell: false,
     pull: false,
-    optics: Object.freeze({ cursorLight: false })
+    optics: Object.freeze({
+        cursorLight: false,
+        dark: Object.freeze({
+            tint: 0.78,
+            borderColor: "rgba(226, 232, 255, 0.36)",
+            borderAlpha: 0.34
+        })
+    })
 });
 
 let active = false;
