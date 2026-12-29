@@ -2377,8 +2377,44 @@ body.dark {
   color: var(--dc-muted);
 }
 
+.pp-tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
 .pp-tag {
-  margin-bottom: 4px;
+  margin-bottom: 0;
+}
+
+.pp-tag:empty {
+  display: none;
+}
+
+.pp-special-chat-badge,
+.dc-member-special-badge {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #16a34a;
+  border-radius: 999px;
+  background: #15803d;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+  padding: 2px 8px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.pp-special-chat-badge[hidden] {
+  display: none !important;
+}
+
+.dc-member-special-badge {
+  margin-left: 2px;
 }
 
 .pp-game {
