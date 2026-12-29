@@ -1830,53 +1830,96 @@ async function prepareBackgroundUrl(value) {
   }
 })();
 
-const bgUpload = $("#bgUpload");
-if (bgUpload) {
-  bgUpload.addEventListener("change", async event => {
-    const file = event.target.files && event.target.files[0];
-    if (!file) return;
+function initBackgroundSettings() {
+  const panel = document.getElementById("settingsPanel");
+  if (!panel) return;
 
-    bgUpload.disabled = true;
-    try {
-      const prepared = await resizeBackgroundBlob(file);
-      applyBackground(prepared || await readBlobAsDataUrl(file));
-    } catch (error) {
-      console.warn("360 could not process the selected background:", error);
+  if (!panel.querySelector("#bgUpload")) {
+    const section = document.createElement("section");
+    section.id = "backgroundSettings";
+    section.innerHTML = `
+      <h3>Background</h3>
+      <div class="settings-box">
+        <div class="settings-label">Background image</div>
+        <input accept="image/*" class="settings-input" id="bgUpload" type="file" aria-label="Choose a background image"/>
+        <input class="settings-input" id="bgUrlInput" placeholder="Paste image URL…" type="url" aria-label="Background image URL"/>
+        <button class="settings-btn" id="bgUrlBtn" type="button">Apply URL</button>
+        <button class="settings-btn" id="bgResetBtn" type="button">Reset background</button>
+      </div>
+    `;
+
+    const cursorAnchor = panel.querySelector(".cursor-color-row, .cursor-options");
+    const legalHeading = Array.from(panel.querySelectorAll("h3")).find(heading =>
+      /^(legal|about)$/i.test(heading.textContent.trim())
+    );
+    const lowerSection = panel.querySelector("#zerogSettings, #pinnedAppsSettings, #settingsLegalLinks, .about-dropdown");
+
+    if (cursorAnchor) {
+      cursorAnchor.after(section);
+    } else if (legalHeading) {
+      panel.insertBefore(section, legalHeading);
+    } else if (lowerSection) {
+      panel.insertBefore(section, lowerSection);
+    } else {
+      panel.appendChild(section);
+    }
+  }
+
+  const bgUpload = panel.querySelector("#bgUpload");
+  if (bgUpload && bgUpload.dataset.backgroundWired !== "true") {
+    bgUpload.addEventListener("change", async event => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      bgUpload.disabled = true;
       try {
-        applyBackground(await readBlobAsDataUrl(file));
-      } catch (readError) {
-        console.error("360 could not read the selected background:", readError);
+        const prepared = await resizeBackgroundBlob(file);
+        applyBackground(prepared || await readBlobAsDataUrl(file));
+      } catch (error) {
+        console.warn("360 could not process the selected background:", error);
+        try {
+          applyBackground(await readBlobAsDataUrl(file));
+        } catch (readError) {
+          console.error("360 could not read the selected background:", readError);
+        }
+      } finally {
+        bgUpload.disabled = false;
       }
-    } finally {
-      bgUpload.disabled = false;
-    }
-  });
-}
+    });
+    bgUpload.dataset.backgroundWired = "true";
+  }
 
-const bgUrlBtn = $("#bgUrlBtn");
-if (bgUrlBtn) {
-  bgUrlBtn.onclick = async () => {
-    const url = $("#bgUrlInput")?.value.trim();
-    if (!url) return;
+  const bgUrlBtn = panel.querySelector("#bgUrlBtn");
+  if (bgUrlBtn && bgUrlBtn.dataset.backgroundWired !== "true") {
+    bgUrlBtn.addEventListener("click", async () => {
+      const url = panel.querySelector("#bgUrlInput")?.value.trim();
+      if (!url) return;
 
-    bgUrlBtn.disabled = true;
-    try {
-      applyBackground(await prepareBackgroundUrl(url));
-    } finally {
-      bgUrlBtn.disabled = false;
-    }
-  };
-}
+      bgUrlBtn.disabled = true;
+      try {
+        applyBackground(await prepareBackgroundUrl(url));
+      } finally {
+        bgUrlBtn.disabled = false;
+      }
+    });
+    bgUrlBtn.dataset.backgroundWired = "true";
+  }
 
-const bgResetBtn = $("#bgResetBtn");
-if (bgResetBtn) {
-  bgResetBtn.onclick = () => {
-    try {
-      localStorage.removeItem("customBG");
-      localStorage.removeItem("bg");
-    } catch (error) {}
-    paintBackground("");
-  };
+  const bgResetBtn = panel.querySelector("#bgResetBtn");
+  if (bgResetBtn && bgResetBtn.dataset.backgroundWired !== "true") {
+    bgResetBtn.addEventListener("click", () => {
+      try {
+        localStorage.removeItem("customBG");
+        localStorage.removeItem("bg");
+      } catch (error) {}
+      paintBackground("");
+      const urlInput = panel.querySelector("#bgUrlInput");
+      if (urlInput) urlInput.value = "";
+      const fileInput = panel.querySelector("#bgUpload");
+      if (fileInput) fileInput.value = "";
+    });
+    bgResetBtn.dataset.backgroundWired = "true";
+  }
 }
 
 /* ============================================================
@@ -2328,60 +2371,94 @@ function initPinnedAppsSettings() {
    ============================================================ */
 function initZeroGSettings() {
   const panel = document.getElementById("settingsPanel");
-  if (!panel || panel.querySelector("#zerogSettings")) return;
+  if (!panel) return;
 
-  if (!document.getElementById("zerogSwitchStyle")) {
-    const st = document.createElement("style");
-    st.id = "zerogSwitchStyle";
-    st.textContent = `
-      #zerogSettings .zg-sw{position:relative;flex:0 0 auto;width:44px;height:24px;border-radius:999px;background:rgba(128,128,150,.45);transition:background .2s;cursor:pointer}
-      #zerogSettings .zg-sw::before{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4);transition:transform .2s}
-      #zerogSettings .zg-sw.on{background:linear-gradient(135deg,#7b6cff,#38c6ff)}
-      #zerogSettings .zg-sw.on::before{transform:translateX(20px)}
-      #zerogSettings .zg-sunrow{display:none;gap:8px;margin-top:10px;align-items:center;font-size:12px}
-      #zerogSettings.on .zg-sunrow{display:flex}
-      #zerogSettings .zg-sunbtn{padding:4px 12px;border-radius:999px;border:1px solid rgba(128,128,150,.5);background:transparent;color:inherit;cursor:pointer;font-size:12px}
-      #zerogSettings .zg-sunbtn.act{background:linear-gradient(135deg,#7b6cff,#38c6ff);color:#fff;border-color:transparent}`;
-    document.head.appendChild(st);
+  let section = panel.querySelector("#zerogSettings");
+  if (!section) {
+    section = document.createElement("div");
+    section.id = "zerogSettings";
+    section.innerHTML = `
+      <h3 style="margin-top:25px;">360 Zero-G</h3>
+      <button type="button" class="appearance-mode-toggle zg-mode-toggle" id="zerogRow" aria-pressed="false">
+        <span class="appearance-mode-copy">
+          <strong>Enable 360 Zero-G</strong>
+          <small>Liquid glass floating over a space background</small>
+        </span>
+        <span class="appearance-mode-switch zg-sw" id="zerogTrack" aria-hidden="true"></span>
+      </button>
+      <div class="zg-sunrow">
+        <span>Sun side (light mode)</span>
+        <button type="button" class="zg-sunbtn" data-side="left">Left</button>
+        <button type="button" class="zg-sunbtn" data-side="right">Right</button>
+      </div>`;
+
+    const pinned = panel.querySelector("#pinnedAppsSettings");
+    if (pinned) panel.insertBefore(section, pinned);
+    else panel.appendChild(section);
   }
 
-  const section = document.createElement("div");
-  section.id = "zerogSettings";
-  section.innerHTML = `
-    <h3 style="margin-top:25px;">360 Zero-G</h3>
-    <div id="zerogRow" style="display:flex;align-items:center;justify-content:space-between;gap:14px;cursor:pointer;margin-top:10px;">
-      <div>
-        <div style="font-size:13px;font-weight:600;color:var(--txt);">Enable 360 Zero-G</div>
-        <div style="font-size:11px;color:var(--mut);margin-top:2px;">Liquid glass floating over a space background</div>
-      </div>
-      <div class="zg-sw" id="zerogTrack" role="switch" aria-checked="false" tabindex="0"></div>
-    </div>
-    <div class="zg-sunrow"><span>☀️ Sun side (light mode):</span>
-      <button type="button" class="zg-sunbtn" data-side="left">Left</button>
-      <button type="button" class="zg-sunbtn" data-side="right">Right</button>
-    </div>`;
-  /* sit above the Pinned Apps block when it exists, otherwise at the end */
-  const pinned = panel.querySelector("#pinnedAppsSettings");
-  if (pinned) panel.insertBefore(section, pinned); else panel.appendChild(section);
+  let modeControls = panel.querySelector("#appearanceModeControls");
+  if (!modeControls) {
+    modeControls = document.createElement("div");
+    modeControls.id = "appearanceModeControls";
+    modeControls.className = "appearance-mode-controls";
+    modeControls.setAttribute("role", "group");
+    modeControls.setAttribute("aria-label", "Appearance modes");
+    section.after(modeControls);
+  } else if (modeControls.previousElementSibling !== section) {
+    section.after(modeControls);
+  }
 
+  const row = section.querySelector("#zerogRow");
   const track = section.querySelector("#zerogTrack");
+  if (!row || !track) return;
+
   const sync = () => {
-    const zg = window.ZeroG, on = !!(zg && zg.isOn);
-    track.classList.toggle("on", on);
-    track.setAttribute("aria-checked", on ? "true" : "false");
-    section.classList.toggle("on", on);
-    section.querySelectorAll(".zg-sunbtn").forEach(b => b.classList.toggle("act", !!zg && zg.sun === b.dataset.side));
+    const zeroG = window.ZeroG;
+    const enabled = !!(zeroG && zeroG.isOn);
+
+    track.classList.toggle("on", enabled);
+    row.setAttribute("aria-pressed", String(enabled));
+    section.classList.toggle("on", enabled);
+
+    section.querySelectorAll(".zg-sunbtn").forEach(button => {
+      const selected = !!zeroG && zeroG.sun === button.dataset.side;
+      button.classList.toggle("act", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
   };
-  const flip = () => { if (window.ZeroG) { window.ZeroG.toggle(); sync(); } };
-  section.querySelector("#zerogRow").addEventListener("click", flip);
-  track.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); } });
-  section.querySelectorAll(".zg-sunbtn").forEach(b => b.addEventListener("click", e => {
-    e.stopPropagation();
-    if (window.ZeroG) { window.ZeroG.setSun(b.dataset.side); sync(); }
-  }));
-  document.addEventListener("zerog-change", sync);
-  /* 360ZeroG.js loads asynchronously — wait for it, then reflect its state */
-  (function wait(n) { if (window.ZeroG) sync(); else if (n < 80) setTimeout(() => wait(n + 1), 100); })(0);
+
+  if (row.dataset.wired !== "true") {
+    row.addEventListener("click", () => {
+      if (window.ZeroG) {
+        window.ZeroG.toggle();
+        sync();
+      }
+    });
+    row.dataset.wired = "true";
+  }
+
+  section.querySelectorAll(".zg-sunbtn").forEach(button => {
+    if (button.dataset.wired === "true") return;
+    button.addEventListener("click", event => {
+      event.stopPropagation();
+      if (window.ZeroG) {
+        window.ZeroG.setSun(button.dataset.side);
+        sync();
+      }
+    });
+    button.dataset.wired = "true";
+  });
+
+  if (!section.dataset.syncWired) {
+    document.addEventListener("zerog-change", sync);
+    section.dataset.syncWired = "true";
+  }
+
+  (function wait(attempt) {
+    if (window.ZeroG) sync();
+    else if (attempt < 80) setTimeout(() => wait(attempt + 1), 100);
+  })(0);
 }
 
 
@@ -2390,32 +2467,63 @@ function polishSettingsPanel() {
   if (!panel) return;
 
   panel.querySelectorAll("label").forEach(label => {
-    if (label.textContent.trim().startsWith("Dark mode")) label.classList.add("settings-mode-row");
+    if (label.textContent.trim().startsWith("Dark mode")) {
+      label.classList.add("settings-mode-row");
+    }
   });
 
   if (!panel.querySelector("#settingsLegalLinks")) {
+    const hasStaticLegalLinks = !!panel.querySelector(".legal-link");
     const legal = document.createElement("details");
     legal.id = "settingsLegalLinks";
     legal.className = "settings-legal";
+
+    const legalSection = hasStaticLegalLinks ? "" : `
+      <section class="settings-legal-group" aria-label="Legal">
+        <h4>Legal</h4>
+        <div class="settings-link-list">
+          <a href="/tos"><span data-octicon="law"></span> Terms of Service</a>
+          <a href="/privacypolicy"><span data-octicon="lock"></span> Privacy Policy</a>
+        </div>
+      </section>`;
+
     legal.innerHTML = `
       <summary>Legal & More Settings</summary>
       <div class="settings-legal-body">
-        <section class="settings-legal-group" aria-label="Legal">
-          <h4>Legal</h4>
-          <div class="settings-link-list">
-            <a href="/tos"><span data-octicon="law"></span> Terms of Service</a>
-            <a href="/privacypolicy"><span data-octicon="lock"></span> Privacy Policy</a>
-          </div>
-        </section>
+        ${legalSection}
         <section class="settings-legal-group" aria-label="More settings">
           <h4>More Settings</h4>
           <div class="settings-link-list">
             <a href="/settings"><span data-octicon="gear"></span> Advanced Settings</a>
           </div>
         </section>
-      </div>
-    `;
+      </div>`;
     panel.appendChild(legal);
+  }
+
+  let about = panel.querySelector(".about-dropdown");
+  let aboutHeading = Array.from(panel.querySelectorAll("h3")).find(heading =>
+    heading.textContent.trim().toLowerCase() === "about"
+  );
+
+  if (!about) {
+    about = document.createElement("details");
+    about.className = "about-dropdown";
+    about.innerHTML = `
+      <summary>ℹ️ What is 360?</summary>
+      <p>360 is a digital workspace with search, communication, productivity, and web tools in one place.</p>`;
+  }
+
+  if (!aboutHeading) {
+    aboutHeading = document.createElement("h3");
+    aboutHeading.textContent = "About";
+    panel.append(aboutHeading);
+  }
+
+  if (!about.isConnected) {
+    aboutHeading.after(about);
+  } else if (about.previousElementSibling !== aboutHeading) {
+    aboutHeading.after(about);
   }
 
   if (window.Octicons?.hydrate) window.Octicons.hydrate(panel);
@@ -2451,6 +2559,7 @@ function initAppsPagePinButtons() {
 initPinnedAppsSettings();
 initZeroGSettings();
 polishSettingsPanel();
+initBackgroundSettings();
 initAppsPagePinButtons();
 
 console.log("%c360 V.4.0 (!! YAY) - main.js loaded.", "color:#4ade80;font-weight:bold;font-size:14px;");

@@ -676,3 +676,64 @@ body.dark #notificationsState:not(:empty) {
 body.dark .notifications-list > .notification-state {
     color: var(--mutd);
 }
+
+
+/* Dark-mode notification surfaces stay readable over custom wallpapers. */
+body.dark.has-custom-bg .notifications-panel {
+    background: rgba(15, 23, 42, .96) !important;
+    border-color: rgba(203, 213, 225, .16);
+}
+
+body.dark.has-custom-bg .notifications-tabs {
+    background: rgba(30, 41, 59, .90);
+    border-color: rgba(203, 213, 225, .14);
+}
+
+body.dark.has-custom-bg .notifications-btn:not(.primary) {
+    background: rgba(30, 41, 59, .92);
+    border-color: rgba(203, 213, 225, .16);
+    color: var(--txtd);
+}
+
+body.dark.has-custom-bg .notifications-count,
+body.dark.has-custom-bg .notification-threshold {
+    background: rgba(30, 41, 59, .88);
+    border-color: rgba(203, 213, 225, .16);
+    color: var(--txtd);
+}
+
+body.dark.has-custom-bg .notification-setting {
+    border-color: rgba(203, 213, 225, .15);
+}
+
+body.dark.has-custom-bg .notification-item:hover {
+    background: rgba(148, 163, 184, .10);
+}
+
+body.dark.has-custom-bg .notification-item.unread {
+    background: rgba(59, 130, 246, .15);
+}
+
+body.dark.has-custom-bg .notification-empty {
+    background: rgba(15, 23, 42, .35);
+    color: var(--mutd);
+}
+
+body.dark.has-custom-bg .notification-empty strong {
+    color: var(--txtd);
+}
+
+body.dark.has-custom-bg .notifications-heading h1 {
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .82), 0 0 8px rgba(0, 0, 0, .56);
+}
+
+body.dark.has-custom-bg .notifications-heading p {
+    color: var(--txtd);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .86);
+}
+
+body.dark.has-custom-bg #notificationsState:not(:empty) {
+    background: rgba(30, 41, 59, .92);
+    border-color: rgba(203, 213, 225, .16);
+    color: var(--txtd);
+}

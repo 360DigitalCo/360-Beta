@@ -3219,3 +3219,192 @@ body.dark .settings-panel #settingsLegalLinks .settings-link-list a {
     background: color-mix(in srgb, var(--a) 8%, var(--bg));
     color: var(--a);
 }
+
+
+/* Shared appearance-mode switches live below the 360 ZERO-G section. */
+.settings-panel #appearanceModeControls {
+    display: grid;
+    gap: 8px;
+    margin: 12px 0 4px;
+}
+
+.settings-panel #appearanceModeControls .appearance-mode-item {
+    min-width: 0;
+}
+
+.settings-panel #appearanceModeControls .appearance-mode-toggle,
+.settings-panel #zerogSettings .appearance-mode-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    width: 100%;
+    min-height: 62px;
+    margin: 0;
+    padding: 11px 12px;
+    border: 1px solid var(--br);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    color: var(--txt);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .16s ease, background-color .16s ease;
+}
+
+body.dark .settings-panel #appearanceModeControls .appearance-mode-toggle,
+body.dark .settings-panel #zerogSettings .appearance-mode-toggle {
+    background: rgba(255, 255, 255, .055);
+    color: var(--txtd);
+    border-color: rgba(203, 213, 225, .18);
+}
+
+.settings-panel #appearanceModeControls .appearance-mode-toggle:hover,
+.settings-panel #zerogSettings .appearance-mode-toggle:hover {
+    border-color: color-mix(in srgb, var(--a) 55%, var(--br));
+    background: color-mix(in srgb, var(--a) 7%, var(--bg));
+}
+
+body.dark .settings-panel #appearanceModeControls .appearance-mode-toggle:hover,
+body.dark .settings-panel #zerogSettings .appearance-mode-toggle:hover {
+    background: rgba(255, 255, 255, .09);
+}
+
+.settings-panel .appearance-mode-copy {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+.settings-panel .appearance-mode-copy strong {
+    color: var(--txt);
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.settings-panel .appearance-mode-copy small {
+    color: var(--mut);
+    font-size: 10.5px;
+    font-weight: 400;
+    line-height: 1.4;
+}
+
+body.dark .settings-panel .appearance-mode-copy strong {
+    color: var(--txtd);
+}
+
+body.dark .settings-panel .appearance-mode-copy small {
+    color: var(--mutd);
+}
+
+.settings-panel #appearanceModeControls .appearance-mode-switch,
+.settings-panel #zerogSettings .appearance-mode-switch {
+    position: relative;
+    display: inline-block;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 25px;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--mut) 32%, var(--br));
+    border-radius: 999px;
+    background: rgba(148, 163, 184, .28);
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, .12);
+    transition: background-color .16s ease, border-color .16s ease;
+}
+
+.settings-panel #appearanceModeControls .appearance-mode-switch::before,
+.settings-panel #zerogSettings .appearance-mode-switch::before {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .28);
+    content: "";
+    transition: transform .16s ease;
+}
+
+.settings-panel #appearanceModeControls .appearance-mode-toggle[aria-pressed="true"] .appearance-mode-switch,
+.settings-panel #zerogSettings .appearance-mode-toggle[aria-pressed="true"] .appearance-mode-switch,
+.settings-panel #appearanceModeControls .appearance-mode-switch.on,
+.settings-panel #zerogSettings .appearance-mode-switch.on {
+    border-color: color-mix(in srgb, var(--a) 75%, transparent);
+    background: linear-gradient(120deg, var(--a), var(--a2));
+}
+
+.settings-panel #appearanceModeControls .appearance-mode-toggle[aria-pressed="true"] .appearance-mode-switch::before,
+.settings-panel #zerogSettings .appearance-mode-toggle[aria-pressed="true"] .appearance-mode-switch::before,
+.settings-panel #appearanceModeControls .appearance-mode-switch.on::before,
+.settings-panel #zerogSettings .appearance-mode-switch.on::before {
+    transform: translateX(19px);
+}
+
+.settings-panel #zerogSettings h3 {
+    margin: 25px 0 12px;
+}
+
+.settings-panel #zerogSettings .zg-sunrow {
+    display: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    margin: 9px 0 2px;
+    padding: 0 2px;
+    color: var(--mut);
+    font-size: 10.5px;
+}
+
+.settings-panel #zerogSettings.on .zg-sunrow {
+    display: flex;
+}
+
+body.dark .settings-panel #zerogSettings .zg-sunrow {
+    color: var(--mutd);
+}
+
+.settings-panel #zerogSettings .zg-sunbtn {
+    min-width: 54px;
+    padding: 5px 10px;
+    border: 1px solid var(--br);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--txt);
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+body.dark .settings-panel #zerogSettings .zg-sunbtn {
+    color: var(--txtd);
+}
+
+.settings-panel #zerogSettings .zg-sunbtn.act {
+    border-color: var(--a);
+    background: color-mix(in srgb, var(--a) 14%, transparent);
+    color: var(--a);
+}
+
+.settings-panel #backgroundSettings {
+    margin-top: 10px;
+}
+
+.settings-panel #backgroundSettings .settings-box {
+    display: grid;
+    gap: 8px;
+}
+
+.settings-panel #backgroundSettings .settings-input {
+    margin-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .settings-panel #appearanceModeControls .appearance-mode-toggle,
+    .settings-panel #zerogSettings .appearance-mode-toggle,
+    .settings-panel .appearance-mode-switch,
+    .settings-panel .appearance-mode-switch::before {
+        transition: none;
+    }
+}

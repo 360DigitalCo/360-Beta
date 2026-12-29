@@ -28,47 +28,59 @@
 
   applyState(wideOn);
 
-  /* ── Build the settings toggle row ── */
+  function getModeControls(panel) {
+    let controls = panel.querySelector("#appearanceModeControls");
+    if (controls) return controls;
+
+    controls = document.createElement("div");
+    controls.id = "appearanceModeControls";
+    controls.className = "appearance-mode-controls";
+    controls.setAttribute("role", "group");
+    controls.setAttribute("aria-label", "Appearance modes");
+
+    const zeroG = panel.querySelector("#zerogSettings");
+    const pinned = panel.querySelector("#pinnedAppsSettings");
+    if (zeroG) zeroG.after(controls);
+    else if (pinned) panel.insertBefore(controls, pinned);
+    else panel.appendChild(controls);
+
+    return controls;
+  }
+
+  function syncToggle() {
+    const button = document.getElementById("wideToggleClickTarget");
+    const track = document.getElementById("wideTrack");
+    if (button) button.setAttribute("aria-pressed", String(wideOn));
+    if (track) track.classList.toggle("on", wideOn);
+  }
+
   function injectToggle() {
-    /* Don't double-inject */
     if (document.getElementById("wideToggleRow")) return;
 
     const panel = document.getElementById("settingsPanel");
     if (!panel) return;
 
-    /* ── Section heading ── */
-    const heading = document.createElement("h3");
-    heading.style.marginTop = "25px";
-    heading.textContent = "360 Wide";
+    const controls = getModeControls(panel);
+    const wrapper = document.createElement("div");
+    wrapper.id = "wideToggleRow";
+    wrapper.className = "appearance-mode-item";
 
-    /* ── Row ── */
-    const row = document.createElement("div");
-    row.id = "wideToggleRow";
-    row.style.cssText = "margin-top:10px;";
-    row.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;cursor:pointer;" id="wideToggleClickTarget">
-        <div>
-          <div style="font-size:13px;font-weight:600;color:var(--txt);">Enable 360 Wide</div>
-          <div style="font-size:11px;color:var(--mut);margin-top:2px;">
-            Deep glassmorphism overlay across the whole UI
-          </div>
-        </div>
-        <div class="wide-toggle-track${wideOn ? " on" : ""}" id="wideTrack"></div>
-      </div>`;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.id = "wideToggleClickTarget";
+    button.className = "appearance-mode-toggle";
+    button.setAttribute("aria-label", "Enable 360 Wide");
+    button.setAttribute("aria-pressed", String(wideOn));
+    button.innerHTML = `
+      <span class="appearance-mode-copy">
+        <strong>360 Wide</strong>
+        <small>Glass styling across the interface</small>
+      </span>
+      <span class="appearance-mode-switch wide-toggle-track${wideOn ? " on" : ""}" id="wideTrack" aria-hidden="true"></span>`;
 
-    /* ── Insert after the last <h3> in the panel (or append) ── */
-    const headings = panel.querySelectorAll("h3");
-    const lastH3   = headings.length ? headings[headings.length - 1] : null;
-    if (lastH3) {
-      lastH3.after(heading);
-      heading.after(row);
-    } else {
-      panel.appendChild(heading);
-      panel.appendChild(row);
-    }
-
-    /* ── Wire click ── */
-    row.querySelector("#wideToggleClickTarget").addEventListener("click", toggle);
+    button.addEventListener("click", toggle);
+    wrapper.appendChild(button);
+    controls.appendChild(wrapper);
   }
 
   /* ── Toggle handler ── */
@@ -83,10 +95,7 @@
       window.GalliumMode.disable();
     }
 
-    /* Sync track pill */
-    const track = document.getElementById("wideTrack");
-    if (track) track.classList.toggle("on", wideOn);
-
+    syncToggle();
   }
 
   /* ── Expose public API so other scripts can toggle wide mode ── */

@@ -108,52 +108,50 @@
     window.LiquidGlassMode = api;
     window.GalliumMode = api;
 
+    function getModeControls(panel) {
+        let controls = panel.querySelector("#appearanceModeControls");
+        if (controls) return controls;
+
+        controls = document.createElement("div");
+        controls.id = "appearanceModeControls";
+        controls.className = "appearance-mode-controls";
+        controls.setAttribute("role", "group");
+        controls.setAttribute("aria-label", "Appearance modes");
+
+        const zeroG = panel.querySelector("#zerogSettings");
+        const pinned = panel.querySelector("#pinnedAppsSettings");
+        if (zeroG) zeroG.after(controls);
+        else if (pinned) panel.insertBefore(controls, pinned);
+        else panel.appendChild(controls);
+
+        return controls;
+    }
+
     function createInlineToggle() {
         const panel = document.getElementById("settingsPanel");
         if (!panel || document.getElementById("galliumToggleRow")) return;
 
-        const heading = document.createElement("h3");
-        heading.style.marginTop = "25px";
-        heading.textContent = "360 Liquid Glass";
-
-        const row = document.createElement("div");
-        row.id = "galliumToggleRow";
-        row.style.marginTop = "10px";
+        const controls = getModeControls(panel);
+        const wrapper = document.createElement("div");
+        wrapper.id = "galliumToggleRow";
+        wrapper.className = "appearance-mode-item";
 
         const button = document.createElement("button");
         button.type = "button";
         button.id = "galliumToggleClickTarget";
+        button.className = "appearance-mode-toggle";
+        button.setAttribute("aria-label", "Enable 360 Liquid Glass");
         button.setAttribute("aria-pressed", String(enabled));
-        button.setAttribute("aria-label", "Toggle 360 Liquid Glass");
-        button.style.cssText = "display:flex;width:100%;align-items:center;justify-content:space-between;gap:14px;cursor:pointer;background:none;border:0;padding:0;text-align:left;color:inherit;";
+        button.innerHTML = `
+            <span class="appearance-mode-copy">
+                <strong>360 Liquid Glass</strong>
+                <small>Refractive glass surfaces across the interface</small>
+            </span>
+            <span id="galliumTrack" class="appearance-mode-switch gallium-toggle-track liquid-glass-toggle-track${enabled ? " on" : ""}" aria-hidden="true"></span>`;
 
-        const copy = document.createElement("span");
-        const title = document.createElement("span");
-        title.textContent = "360 Liquid Glass";
-        title.style.cssText = "display:block;font-size:13px;font-weight:600;color:var(--txt);";
-
-        const description = document.createElement("span");
-        description.textContent = "Powered by Bilal Gursen’s Liquid Glass UI.";
-        description.style.cssText = "display:block;font-size:11px;color:var(--mut);margin-top:2px;";
-        copy.append(title, description);
-
-        const track = document.createElement("span");
-        track.id = "galliumTrack";
-        track.className = "gallium-toggle-track liquid-glass-toggle-track";
-        track.setAttribute("aria-hidden", "true");
-
-        button.append(copy, track);
         button.addEventListener("click", toggle);
-        row.appendChild(button);
-
-        const headings = panel.querySelectorAll("h3");
-        const lastHeading = headings.length ? headings[headings.length - 1] : null;
-        if (lastHeading) {
-            lastHeading.after(heading);
-            heading.after(row);
-        } else {
-            panel.append(heading, row);
-        }
+        wrapper.appendChild(button);
+        controls.appendChild(wrapper);
         syncControls();
     }
 
