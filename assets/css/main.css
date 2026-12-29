@@ -2869,7 +2869,7 @@ html body.dark:not(.liquid-glass-mode) :is(
   .knowledge-panel,
   .paa-section,
   .translator-box,
-  .chat-window,
+  .ai-bubble.assistant,
   .app-card,
   .template-card,
   .team-profile-card,
