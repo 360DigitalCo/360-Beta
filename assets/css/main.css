@@ -2825,9 +2825,9 @@ body.dark .c-list__meta {
    ============================================================ */
 /*
    Keep dark-mode surfaces readable over custom backgrounds.
-   The Liquid Glass renderer has its own theme-aware surface treatment, so it
-   is intentionally excluded here. Other modes retain their blur and refraction;
-   this supplies the opaque colour beneath those effects.
+   Liquid Glass has its own theme-aware surface treatment, so it is excluded.
+   Other modes retain their blur and refraction effects; this supplies the
+   opaque colour beneath them.
 */
 body.dark:not(.liquid-glass-mode) {
   --dark-panel-surface: rgba(15, 23, 42, .96);
@@ -2844,8 +2844,6 @@ html body.dark:not(.liquid-glass-mode) :is(
   .chat-header,
   .auth-box,
   .modal-box,
-  #profile-popup,
-  #suggestions-dropdown,
   .emoji-picker,
   .ai-topbar,
   .ai-history-drawer,
@@ -2871,11 +2869,7 @@ html body.dark:not(.liquid-glass-mode) :is(
   .knowledge-panel,
   .paa-section,
   .translator-box,
-  #quoteCard,
-  #weatherContent,
-  #shortResult,
-  #chat-window,
-  #translateResult,
+  .chat-window,
   .app-card,
   .template-card,
   .team-profile-card,
@@ -2890,8 +2884,19 @@ html body.dark:not(.liquid-glass-mode) :is(
   .settings-section,
   .glass-panel,
   .welcome-card,
-  .ai-bubble.assistant .bubble-inner pre,
   .zg-auto
+) {
+  background-color: var(--dark-card-surface) !important;
+}
+
+html body.dark:not(.liquid-glass-mode) :is(
+  #profile-popup,
+  #suggestions-dropdown,
+  #quoteCard,
+  #weatherContent,
+  #shortResult,
+  #chat-window,
+  #translateResult
 ) {
   background-color: var(--dark-card-surface) !important;
 }
@@ -2907,5 +2912,9 @@ html body.dark:not(.liquid-glass-mode) :is(
   .settings-legal,
   .zg-flatA
 ) {
+  background-color: var(--dark-inner-surface) !important;
+}
+
+html body.dark:not(.liquid-glass-mode) .ai-bubble.assistant .bubble-inner pre {
   background-color: var(--dark-inner-surface) !important;
 }
