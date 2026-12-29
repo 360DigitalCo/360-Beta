@@ -2920,22 +2920,101 @@ html body.dark:not(.liquid-glass-mode) .ai-bubble.assistant .bubble-inner pre {
 }
 
 /* ============================================================
-   CUSTOM BACKGROUND TEXT CONTRAST
+   CUSTOM BACKGROUND HEADING CONTRAST
    ============================================================ */
 /*
-   Keep text readable over user-selected wallpapers and Zero-G's
-   background without changing the interface's chosen text colours.
-   A fine opposing stroke separates glyphs from bright and dark areas;
-   the shadow provides a fallback in browsers without text-stroke.
+   Limit wallpaper contrast treatment to page-level text that sits
+   directly over the background. Text inside surfaces and controls
+   keeps the site's normal font rendering and original colours.
 */
-body.has-custom-bg,
-body.zerog-mode:not(.liquid-glass-mode) {
-  -webkit-text-stroke: 0.36px rgba(255, 255, 255, 0.92);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
+body.has-custom-bg :is(
+  main > header :is(h1, h2, h3, p, a),
+  main > :is(h1, h2, h3, .page-title, .page-heading, .page-subtitle, .page-description),
+  main > .page-header :is(h1, h2, h3, p, a),
+  .page-hero :is(h1, h2, h3, p, a),
+  .download-page__top :is(.download-page__back, .download-page__title, .download-page__subtitle)
+):not(:where(
+  .sidebar *,
+  .settings-panel *,
+  .download-page__workspace *,
+  .modal *,
+  .modal-box *,
+  .dialog *,
+  .card *,
+  .panel *,
+  .glass-panel *,
+  .st-card *,
+  .app-card *,
+  .result-card *
+)) {
+  -webkit-text-stroke: 0.16px rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.38);
 }
 
-body.dark.has-custom-bg,
-body.dark.zerog-mode:not(.liquid-glass-mode) {
-  -webkit-text-stroke: 0.36px rgba(0, 0, 0, 0.94);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.68);
+body.dark.has-custom-bg :is(
+  main > header :is(h1, h2, h3, p, a),
+  main > :is(h1, h2, h3, .page-title, .page-heading, .page-subtitle, .page-description),
+  main > .page-header :is(h1, h2, h3, p, a),
+  .page-hero :is(h1, h2, h3, p, a),
+  .download-page__top :is(.download-page__back, .download-page__title, .download-page__subtitle)
+):not(:where(
+  .sidebar *,
+  .settings-panel *,
+  .download-page__workspace *,
+  .modal *,
+  .modal-box *,
+  .dialog *,
+  .card *,
+  .panel *,
+  .glass-panel *,
+  .st-card *,
+  .app-card *,
+  .result-card *
+)) {
+  -webkit-text-stroke: 0.16px rgba(0, 0, 0, 0.9);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72);
+}
+
+body.zerog-mode:not(.liquid-glass-mode) :is(
+  main > header :is(h1, h2, h3, p, a),
+  main > :is(h1, h2, h3, .page-title, .page-heading, .page-subtitle, .page-description),
+  main > .page-header :is(h1, h2, h3, p, a),
+  .page-hero :is(h1, h2, h3, p, a)
+):not(:where(
+  .sidebar *,
+  .settings-panel *,
+  .modal *,
+  .modal-box *,
+  .dialog *,
+  .card *,
+  .panel *,
+  .glass-panel *,
+  .st-card *,
+  .app-card *,
+  .result-card *
+)) {
+  -webkit-text-stroke: 0.16px rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.38);
+}
+
+body.dark.zerog-mode:not(.liquid-glass-mode) :is(
+  main > header :is(h1, h2, h3, p, a),
+  main > :is(h1, h2, h3, .page-title, .page-heading, .page-subtitle, .page-description),
+  main > .page-header :is(h1, h2, h3, p, a),
+  .page-hero :is(h1, h2, h3, p, a)
+):not(:where(
+  .sidebar *,
+  .settings-panel *,
+  .modal *,
+  .modal-box *,
+  .dialog *,
+  .card *,
+  .panel *,
+  .glass-panel *,
+  .st-card *,
+  .app-card *,
+  .result-card *
+)) {
+  -webkit-text-stroke: 0.16px rgba(0, 0, 0, 0.9);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72);
 }
