@@ -2818,3 +2818,94 @@ body.dark .c-list__meta {
     flex-wrap: nowrap;
   }
 }
+
+
+/* ============================================================
+   DARK MODE PANEL READABILITY
+   ============================================================ */
+/*
+   Keep dark-mode surfaces readable over custom backgrounds.
+   The Liquid Glass renderer has its own theme-aware surface treatment, so it
+   is intentionally excluded here. Other modes retain their blur and refraction;
+   this supplies the opaque colour beneath those effects.
+*/
+body.dark:not(.liquid-glass-mode) {
+  --dark-panel-surface: rgba(15, 23, 42, .96);
+  --dark-card-surface: rgba(15, 23, 42, .93);
+  --dark-inner-surface: rgba(30, 41, 59, .86);
+}
+
+html body.dark:not(.liquid-glass-mode) :is(
+  .sidebar,
+  .settings-panel,
+  .st-topbar,
+  .st-sidebar,
+  .chat-left,
+  .chat-header,
+  .auth-box,
+  .modal-box,
+  #profile-popup,
+  #suggestions-dropdown,
+  .emoji-picker,
+  .ai-topbar,
+  .ai-history-drawer,
+  .ai-composer-card,
+  .desk-rail
+) {
+  background-color: var(--dark-panel-surface) !important;
+}
+
+html body.dark:not(.liquid-glass-mode) :is(
+  .st-card,
+  .page-template__card,
+  .result-card,
+  .game-card,
+  .stat-card,
+  .news-card,
+  .notes-card,
+  .docs-card,
+  .vids-card,
+  .rp-card,
+  .extra-card,
+  .infobox,
+  .knowledge-panel,
+  .paa-section,
+  .translator-box,
+  #quoteCard,
+  #weatherContent,
+  #shortResult,
+  #chat-window,
+  #translateResult,
+  .app-card,
+  .template-card,
+  .team-profile-card,
+  .team-section,
+  .meet-card,
+  .rewards-hero-card,
+  .earn-card,
+  .tier-card,
+  .policy-card,
+  .vyntr-result,
+  .glass,
+  .settings-section,
+  .glass-panel,
+  .welcome-card,
+  .ai-bubble.assistant .bubble-inner pre,
+  .zg-auto
+) {
+  background-color: var(--dark-card-surface) !important;
+}
+
+html body.dark:not(.liquid-glass-mode):not(.ai-page) #ai-output {
+  background-color: var(--dark-card-surface) !important;
+}
+
+html body.dark:not(.liquid-glass-mode) :is(
+  .theme-swatches,
+  .cursor-options,
+  .pinned-apps-settings,
+  .settings-legal,
+  .zg-flatA
+) {
+  background-color: var(--dark-inner-surface) !important;
+}
