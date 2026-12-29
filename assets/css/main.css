@@ -275,6 +275,7 @@ body.dark .sidebar { background: rgba(9,9,11,.97); }
 .logo-mark {
   width: 32px; height: 32px;
   border-radius: 10px;
+  overflow: hidden;
   background: linear-gradient(135deg, var(--a), var(--a2));
 }
 
@@ -2996,5 +2997,16 @@ body.dark.zerog-mode :is(
   .desk-topbar-heading > h2,
   .rp-page-header > .rp-page-title
 ) {
+  text-shadow: var(--wallpaper-heading-shadow-dark);
+}
+
+/* Settings section titles also sit directly over the wallpaper. */
+body.has-custom-bg:not(.dark) .st-panel-title,
+body.zerog-mode:not(.dark) .st-panel-title {
+  text-shadow: var(--wallpaper-heading-shadow-light);
+}
+
+body.dark.has-custom-bg .st-panel-title,
+body.dark.zerog-mode .st-panel-title {
   text-shadow: var(--wallpaper-heading-shadow-dark);
 }
