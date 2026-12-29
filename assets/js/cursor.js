@@ -13,6 +13,7 @@
 
     let rafId = null;
     let trailActive = true;
+    let lastFrameTime = 0;
 
     function inject() {
       ['cursor-dot', 'cursor-trail', 'cursor-crosshair', 'cursor-blob'].forEach(cls => {
@@ -33,7 +34,6 @@
 
       let mx = 0, my = 0;
       let tx = 0, ty = 0;
-      let lastFrameTime = 0;
 
       function positionCursor(element, x, y) {
         if (!element) return;
