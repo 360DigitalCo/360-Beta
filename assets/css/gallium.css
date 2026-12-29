@@ -155,3 +155,18 @@ body.liquid-glass-mode #img-lightbox {
         transition-duration: 1ms !important;
     }
 }
+
+
+/* Keep the navigation glass lighter; the refraction layer remains in place. */
+html body.liquid-glass-mode .sidebar,
+html body.liquid-glass-mode .settings-panel,
+html body.liquid-glass-mode .sidebar:not([data-glass-ready]),
+html body.liquid-glass-mode .settings-panel:not([data-glass-ready]) {
+    -webkit-backdrop-filter: blur(3px) saturate(125%) !important;
+    backdrop-filter: blur(3px) saturate(125%) !important;
+}
+
+body.liquid-glass-mode .overlay.active {
+    -webkit-backdrop-filter: blur(2px) !important;
+    backdrop-filter: blur(2px) !important;
+}

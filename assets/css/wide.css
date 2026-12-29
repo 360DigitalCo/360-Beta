@@ -363,3 +363,16 @@ body.wide-mode .settings-panel {
   z-index: 100 !important; /* Must be higher than .overlay.active */
   position: fixed; /* Ensures z-index takes effect */
 }
+
+
+/* Keep navigation panels responsive while retaining the Wide glass treatment. */
+body.wide-mode .sidebar,
+body.wide-mode .settings-panel {
+  backdrop-filter: blur(3px) saturate(120%) !important;
+  -webkit-backdrop-filter: blur(3px) saturate(120%) !important;
+}
+
+body.wide-mode .overlay.active {
+  backdrop-filter: blur(2px) !important;
+  -webkit-backdrop-filter: blur(2px) !important;
+}
