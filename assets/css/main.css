@@ -2920,101 +2920,81 @@ html body.dark:not(.liquid-glass-mode) .ai-bubble.assistant .bubble-inner pre {
 }
 
 /* ============================================================
-   CUSTOM BACKGROUND HEADING CONTRAST
+   WALLPAPER HEADING LEGIBILITY
    ============================================================ */
 /*
-   Limit wallpaper contrast treatment to page-level text that sits
-   directly over the background. Text inside surfaces and controls
-   keeps the site's normal font rendering and original colours.
+   Give only page-level headings a soft two-tone text shadow over
+   custom wallpapers and Zero-G backgrounds. This keeps the actual
+   font edges and theme text colours unchanged.
 */
-body.has-custom-bg :is(
-  main > header :is(h1, h2, h3, p, a),
-  main > :is(h1, h2, h3, .page-title, .page-heading, .page-subtitle, .page-description),
-  main > .page-header :is(h1, h2, h3, p, a),
-  .page-hero :is(h1, h2, h3, p, a),
-  .download-page__top :is(.download-page__back, .download-page__title, .download-page__subtitle)
-):not(:where(
-  .sidebar *,
-  .settings-panel *,
-  .download-page__workspace *,
-  .modal *,
-  .modal-box *,
-  .dialog *,
-  .card *,
-  .panel *,
-  .glass-panel *,
-  .st-card *,
-  .app-card *,
-  .result-card *
-)) {
-  -webkit-text-stroke: 0.16px rgba(255, 255, 255, 0.9);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.38);
+body.has-custom-bg,
+body.zerog-mode {
+  --wallpaper-heading-shadow-light:
+    0 1px 3px rgba(0, 0, 0, 0.42),
+    0 0 7px rgba(255, 255, 255, 0.35);
+  --wallpaper-heading-shadow-dark:
+    0 1px 3px rgba(255, 255, 255, 0.22),
+    0 0 7px rgba(0, 0, 0, 0.56);
+}
+
+body.has-custom-bg:not(.dark) :is(
+  main > header h1,
+  main > header h2,
+  main > h1,
+  main > h2,
+  .page-header > .page-title,
+  .page-template__header > .page-template__title,
+  .app-template__identity > .app-template__title,
+  .fullscreen-template__identity > .fullscreen-template__title,
+  .download-page__identity > .download-page__title,
+  .desk-topbar-heading > h1,
+  .desk-topbar-heading > h2,
+  .rp-page-header > .rp-page-title
+),
+body.zerog-mode:not(.dark) :is(
+  main > header h1,
+  main > header h2,
+  main > h1,
+  main > h2,
+  .page-header > .page-title,
+  .page-template__header > .page-template__title,
+  .app-template__identity > .app-template__title,
+  .fullscreen-template__identity > .fullscreen-template__title,
+  .download-page__identity > .download-page__title,
+  .desk-topbar-heading > h1,
+  .desk-topbar-heading > h2,
+  .rp-page-header > .rp-page-title
+) {
+  text-shadow: var(--wallpaper-heading-shadow-light);
 }
 
 body.dark.has-custom-bg :is(
-  main > header :is(h1, h2, h3, p, a),
-  main > :is(h1, h2, h3, .page-title, .page-heading, .page-subtitle, .page-description),
-  main > .page-header :is(h1, h2, h3, p, a),
-  .page-hero :is(h1, h2, h3, p, a),
-  .download-page__top :is(.download-page__back, .download-page__title, .download-page__subtitle)
-):not(:where(
-  .sidebar *,
-  .settings-panel *,
-  .download-page__workspace *,
-  .modal *,
-  .modal-box *,
-  .dialog *,
-  .card *,
-  .panel *,
-  .glass-panel *,
-  .st-card *,
-  .app-card *,
-  .result-card *
-)) {
-  -webkit-text-stroke: 0.16px rgba(0, 0, 0, 0.9);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72);
-}
-
-body.zerog-mode:not(.liquid-glass-mode) :is(
-  main > header :is(h1, h2, h3, p, a),
-  main > :is(h1, h2, h3, .page-title, .page-heading, .page-subtitle, .page-description),
-  main > .page-header :is(h1, h2, h3, p, a),
-  .page-hero :is(h1, h2, h3, p, a)
-):not(:where(
-  .sidebar *,
-  .settings-panel *,
-  .modal *,
-  .modal-box *,
-  .dialog *,
-  .card *,
-  .panel *,
-  .glass-panel *,
-  .st-card *,
-  .app-card *,
-  .result-card *
-)) {
-  -webkit-text-stroke: 0.16px rgba(255, 255, 255, 0.9);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.38);
-}
-
-body.dark.zerog-mode:not(.liquid-glass-mode) :is(
-  main > header :is(h1, h2, h3, p, a),
-  main > :is(h1, h2, h3, .page-title, .page-heading, .page-subtitle, .page-description),
-  main > .page-header :is(h1, h2, h3, p, a),
-  .page-hero :is(h1, h2, h3, p, a)
-):not(:where(
-  .sidebar *,
-  .settings-panel *,
-  .modal *,
-  .modal-box *,
-  .dialog *,
-  .card *,
-  .panel *,
-  .glass-panel *,
-  .st-card *,
-  .app-card *,
-  .result-card *
-)) {
-  -webkit-text-stroke: 0.16px rgba(0, 0, 0, 0.9);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72);
+  main > header h1,
+  main > header h2,
+  main > h1,
+  main > h2,
+  .page-header > .page-title,
+  .page-template__header > .page-template__title,
+  .app-template__identity > .app-template__title,
+  .fullscreen-template__identity > .fullscreen-template__title,
+  .download-page__identity > .download-page__title,
+  .desk-topbar-heading > h1,
+  .desk-topbar-heading > h2,
+  .rp-page-header > .rp-page-title
+),
+body.dark.zerog-mode :is(
+  main > header h1,
+  main > header h2,
+  main > h1,
+  main > h2,
+  .page-header > .page-title,
+  .page-template__header > .page-template__title,
+  .app-template__identity > .app-template__title,
+  .fullscreen-template__identity > .fullscreen-template__title,
+  .download-page__identity > .download-page__title,
+  .desk-topbar-heading > h1,
+  .desk-topbar-heading > h2,
+  .rp-page-header > .rp-page-title
+) {
+  text-shadow: var(--wallpaper-heading-shadow-dark);
 }
