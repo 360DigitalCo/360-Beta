@@ -9,10 +9,11 @@ body.liquid-glass-mode {
 }
 
 body.dark.liquid-glass-mode {
-    --liquid-glass-surface: color-mix(in srgb, var(--bgd) 66%, transparent);
-    --liquid-glass-border: color-mix(in srgb, var(--mutd) 25%, transparent);
-    --liquid-glass-highlight: rgb(255 255 255 / 0.13);
-    --liquid-glass-shadow: 0 16px 38px rgb(0 0 0 / 0.27), inset 0 1px var(--liquid-glass-highlight);
+    --glass-tint: var(--bgd);
+    --liquid-glass-surface: color-mix(in srgb, var(--bgd) 88%, transparent);
+    --liquid-glass-border: color-mix(in srgb, var(--mutd) 36%, transparent);
+    --liquid-glass-highlight: rgb(255 255 255 / 0.18);
+    --liquid-glass-shadow: 0 16px 38px rgb(0 0 0 / 0.34), inset 0 1px var(--liquid-glass-highlight);
 }
 
 body.liquid-glass-mode .sidebar:not([data-glass-ready]),
