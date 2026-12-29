@@ -2379,14 +2379,21 @@ body.dark {
 
 .pp-tags-row {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: row;
+  flex-wrap: nowrap;
   align-items: center;
+  justify-content: flex-start;
   gap: 6px;
   margin-bottom: 6px;
 }
 
-.pp-tag {
-  margin-bottom: 0;
+.pp-tags-row > .pp-tag,
+.pp-tags-row > .pp-special-chat-badge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
 }
 
 .pp-tag:empty {
