@@ -248,6 +248,7 @@ function initMinecraftFormattingObserver() {
       mutation.addedNodes && mutation.addedNodes.forEach(node => {
         if (node.nodeType !== 1) return;
         applyMinecraftFormattingToDom(node);
+        collectObfuscatedElements(node);
       });
 
       if (mutation.type === "characterData") {
@@ -377,7 +378,9 @@ function setupMcInputs(root = document) {
    ============================================================ */
 const MC_OBFUSCATE_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?@#$%&";
 const MC_OBFUSCATE_INTERVAL_MS = 50;
-// maybe add an unobfuscation function as well?
+const MC_OBFUSCATED_ELEMENTS = new Set();
+let mcObfuscateIntervalId = 0;
+
 function injectObfuscatedStyles() {
   if (document.getElementById("mc-obfuscated-style")) return;
   const style = document.createElement("style");
@@ -392,26 +395,87 @@ function injectObfuscatedStyles() {
   document.head.appendChild(style);
 }
 
+function stopObfuscatedGlitch() {
+  if (!mcObfuscateIntervalId) return;
+  window.clearInterval(mcObfuscateIntervalId);
+  mcObfuscateIntervalId = 0;
+  window.__mcObfuscateInterval = 0;
+}
+
+function startObfuscatedGlitch() {
+  if (
+    mcObfuscateIntervalId ||
+    document.hidden ||
+    MC_OBFUSCATED_ELEMENTS.size === 0
+  ) return;
+
+  mcObfuscateIntervalId = window.setInterval(
+    glitchObfuscatedElements,
+    MC_OBFUSCATE_INTERVAL_MS
+  );
+  window.__mcObfuscateInterval = mcObfuscateIntervalId;
+}
+
+function collectObfuscatedElements(root) {
+  if (!root) return;
+
+  if (root.nodeType === 1 && root.matches(".mc-obfuscated")) {
+    MC_OBFUSCATED_ELEMENTS.add(root);
+  }
+
+  if (root.querySelectorAll) {
+    root.querySelectorAll(".mc-obfuscated").forEach(element => {
+      MC_OBFUSCATED_ELEMENTS.add(element);
+    });
+  }
+
+  startObfuscatedGlitch();
+}
+
 function glitchObfuscatedElements() {
-  document.querySelectorAll(".mc-obfuscated").forEach(el => {
-    // Capture the "real" rendered text once — never re-derive length from
-    // an already-glitched frame, or it would drift over time.
-    if (!el.dataset.mcObfSource) {
-      el.dataset.mcObfSource = el.textContent;
+  if (document.hidden) {
+    stopObfuscatedGlitch();
+    return;
+  }
+
+  for (const element of MC_OBFUSCATED_ELEMENTS) {
+    if (!element.isConnected) {
+      MC_OBFUSCATED_ELEMENTS.delete(element);
+      continue;
     }
-    const length = el.dataset.mcObfSource.length;
+
+    // Keep the original character count while changing only actual obfuscated spans.
+    if (!element.dataset.mcObfSource) {
+      element.dataset.mcObfSource = element.textContent;
+    }
+
+    const length = element.dataset.mcObfSource.length;
     let result = "";
+
     for (let i = 0; i < length; i++) {
-      result += MC_OBFUSCATE_CHARS.charAt(Math.floor(Math.random() * MC_OBFUSCATE_CHARS.length));
+      result += MC_OBFUSCATE_CHARS.charAt(
+        Math.floor(Math.random() * MC_OBFUSCATE_CHARS.length)
+      );
     }
-    el.textContent = result;
-  });
+
+    element.textContent = result;
+  }
+
+  if (MC_OBFUSCATED_ELEMENTS.size === 0) {
+    stopObfuscatedGlitch();
+  }
 }
 
 function initObfuscatedGlitch() {
-  if (window.__mcObfuscateInterval) return;
+  if (window.__mcObfuscateInitialized) return;
+  window.__mcObfuscateInitialized = true;
   injectObfuscatedStyles();
-  window.__mcObfuscateInterval = setInterval(glitchObfuscatedElements, MC_OBFUSCATE_INTERVAL_MS);
+  collectObfuscatedElements(document.body);
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopObfuscatedGlitch();
+    else startObfuscatedGlitch();
+  });
 }
 
 /* ============================================================
