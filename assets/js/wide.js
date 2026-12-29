@@ -87,37 +87,6 @@
     const track = document.getElementById("wideTrack");
     if (track) track.classList.toggle("on", wideOn);
 
-    /* Optional: brief shimmer on activate to signal the change */
-    if (wideOn) shimmer();
-  }
-
-  /* ── Subtle full-page shimmer when activating ── */
-  function shimmer() {
-    const el = document.createElement("div");
-    el.style.cssText = `
-      position: fixed; inset: 0; z-index: 99998;
-      pointer-events: none;
-      background: linear-gradient(135deg,
-        rgba(59,130,246,0.08) 0%,
-        rgba(6,182,212,0.06) 50%,
-        rgba(139,92,246,0.08) 100%);
-      opacity: 1;
-      animation: wideModeShimmer 0.55s ease forwards;
-    `;
-    const style = document.createElement("style");
-    style.id    = "_wide_shimmer_style";
-    style.textContent = `
-      @keyframes wideModeShimmer {
-        0%   { opacity: 0; }
-        30%  { opacity: 1; }
-        100% { opacity: 0; }
-      }
-    `;
-    if (!document.getElementById("_wide_shimmer_style")) {
-      document.head.appendChild(style);
-    }
-    document.body.appendChild(el);
-    el.addEventListener("animationend", () => el.remove(), { once: true });
   }
 
   /* ── Expose public API so other scripts can toggle wide mode ── */
