@@ -275,6 +275,7 @@ body.dark .sidebar { background: rgba(9,9,11,.97); }
 .logo-mark {
   width: 32px; height: 32px;
   border-radius: 10px;
+  overflow: hidden;
   background: linear-gradient(135deg, var(--a), var(--a2));
 }
 
