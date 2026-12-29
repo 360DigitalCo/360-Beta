@@ -2918,3 +2918,24 @@ html body.dark:not(.liquid-glass-mode) :is(
 html body.dark:not(.liquid-glass-mode) .ai-bubble.assistant .bubble-inner pre {
   background-color: var(--dark-inner-surface) !important;
 }
+
+/* ============================================================
+   CUSTOM BACKGROUND TEXT CONTRAST
+   ============================================================ */
+/*
+   Keep text readable over user-selected wallpapers and Zero-G's
+   background without changing the interface's chosen text colours.
+   A fine opposing stroke separates glyphs from bright and dark areas;
+   the shadow provides a fallback in browsers without text-stroke.
+*/
+body.has-custom-bg,
+body.zerog-mode:not(.liquid-glass-mode) {
+  -webkit-text-stroke: 0.36px rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
+}
+
+body.dark.has-custom-bg,
+body.dark.zerog-mode:not(.liquid-glass-mode) {
+  -webkit-text-stroke: 0.36px rgba(0, 0, 0, 0.94);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.68);
+}
