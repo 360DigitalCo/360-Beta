@@ -831,9 +831,14 @@
 </div>
 <div class="st-card">
 <div class="credits-list">
-<div class="credit-person"><img alt="Zakii360" class="credit-pfp" src="https://github.com/Zakii360.png?size=72"/><div class="credit-info"><div class="credit-role">Lead Developer &amp; Founder</div><a class="credit-name" href="https://github.com/Zakii360" id="credit-Zakii360" rel="noopener noreferrer" target="_blank">Zakii360</a><span class="credit-commits loading" id="commits-Zakii360">Loading commits...</span></div></div><div class="credits-divider"></div>
-<div class="credit-person"><img alt="mingzew2" class="credit-pfp" src="https://github.com/mingzew2.png?size=72"/><div class="credit-info"><div class="credit-role">Lead Developer &amp; Founder</div><a class="credit-name" href="https://github.com/mingzew2" id="credit-mingzew2" rel="noopener noreferrer" target="_blank">mingzew2</a><span class="credit-commits loading" id="commits-mingzew2">Loading commits...</span> <span class="credit-alias">(also known as <a href="https://github.com/MingzeMC" rel="noopener noreferrer" target="_blank">MingzeMC</a>)</span></div></div><div class="credits-divider"></div>
-<div class="credit-person"><img alt="GreatesSoup" class="credit-pfp" src="https://github.com/GreatesSoup.png?size=72"/><div class="credit-info"><div class="credit-role">Analytics Advisor &amp; Feature Designer</div><a class="credit-name" href="https://github.com/GreatesSoup" id="credit-GreatesSoup" rel="noopener noreferrer" target="_blank">GreatesSoup</a><span class="credit-commits loading" id="commits-GreatesSoup">Loading commits...</span></div></div><div class="credits-divider"></div>
+<div class="credit-person"><img alt="Zakii360" class="credit-pfp" src="https://github.com/Zakii360.png?size=72"/><div class="credit-info"><div class="credit-role">Lead Developer &amp; Founder</div><a class="credit-name" href="/team/Zaki" id="credit-Zakii360">Zaki</a> <span class="credit-alias"><a href="https://github.com/Zakii360" rel="noopener noreferrer" target="_blank">GitHub</a></span><span class="credit-commits loading" id="commits-Zakii360">Loading commits...</span></div></div><div class="credits-divider"></div>
+<div class="credit-person"><img alt="mingzew2" class="credit-pfp" src="https://github.com/mingzew2.png?size=72"/><div class="credit-info"><div class="credit-role">Lead Developer &amp; Founder</div><a class="credit-name" href="/team/Mingze" id="credit-mingzew2">Mingze</a> <span class="credit-alias"><a href="https://github.com/mingzew2" rel="noopener noreferrer" target="_blank">GitHub</a></span><span class="credit-commits loading" id="commits-mingzew2">Loading commits...</span> <span class="credit-alias">(also known as <a href="https://github.com/MingzeMC" rel="noopener noreferrer" target="_blank">MingzeMC</a>)</span></div></div><div class="credits-divider"></div>
+<div class="credit-person"><img alt="GreatesSoup" class="credit-pfp" src="https://github.com/GreatesSoup.png?size=72"/><div class="credit-info"><div class="credit-role">Chief Operations Officer</div><a class="credit-name" href="https://github.com/GreatesSoup" id="credit-GreatesSoup" rel="noopener noreferrer" target="_blank">GreatesSoup</a><div class="credit-alias">Analytics Advisor &amp; Feature Designer</div><span class="credit-commits loading" id="commits-GreatesSoup">Loading commits...</span></div></div><div class="credits-divider"></div>
+<div class="credits-divider"></div>
+<div class="credit-person"><img alt="Jayden" class="credit-pfp" src="https://github.com/jaydenx360.png?size=72"/><div class="credit-info"><div class="credit-role">Chief Operations Officer</div><a class="credit-name" href="/team/Jayden" id="credit-jaydenx360">Jayden</a><span class="credit-alias"><a href="https://github.com/jaydenx360" rel="noopener noreferrer" target="_blank">@jaydenx360</a></span><span class="credit-commits loading" id="commits-jaydenx360">Loading commits...</span></div></div>
+<div class="credits-divider"></div>
+<div class="credit-person"><img alt="Daniel Yang" class="credit-pfp" src="https://i.ytimg.com/vi/ZDjcn08Kfgg/maxresdefault.jpg"/><div class="credit-info"><div class="credit-role">Games Director</div><a class="credit-name" href="/team/Dan">Daniel Yang</a></div></div>
+<div class="credits-divider"></div>
 <div class="credit-person"><img alt="UntitledAngel" class="credit-pfp" src="https://github.com/UntitledAngel.png?size=72"/><div class="credit-info"><div class="credit-role">Lead Games Developer</div><a class="credit-name" href="https://github.com/UntitledAngel" id="credit-UntitledAngel" rel="noopener noreferrer" target="_blank">UntitledAngel</a><span class="credit-commits loading" id="commits-UntitledAngel">Loading commits...</span> <span class="credit-alias">(also known as <a href="https://github.com/TheAngelV1" rel="noopener noreferrer" target="_blank">TheAngelV1</a>)</span></div></div>
 </div>
 </div>
@@ -900,7 +905,13 @@
   setInterval(updateRepositoryStats,60000);
 
   async function updateContributorCommits(){
-    const ids={Zakii360:'commits-Zakii360',mingzew2:'commits-mingzew2',GreatesSoup:'commits-GreatesSoup',UntitledAngel:'commits-UntitledAngel'};
+    const ids = {
+      Zakii360: 'commits-Zakii360',
+      mingzew2: 'commits-mingzew2',
+      GreatesSoup: 'commits-GreatesSoup',
+      jaydenx360: 'commits-jaydenx360',
+      UntitledAngel: 'commits-UntitledAngel'
+    };
     try{
       const r=await fetch('https://api.github.com/repos/360DigitalCo/360/contributors?per_page=100');
       if(!r.ok)throw new Error(`GitHub API returned ${r.status}`);
