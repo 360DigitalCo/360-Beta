@@ -26,9 +26,9 @@ body.zerog-mode {
 body.zerog-mode:not(.has-custom-bg) { background-image: var(--zg-space-bg) !important; background-attachment: fixed !important; }
 body.zerog-mode.has-custom-bg #zg-space { display: none; }
 body.zerog-mode.dark {
-  --zg-glass: linear-gradient(118deg, rgba(200,212,255,.28) 0%, rgba(255,255,255,0) 18%, rgba(255,255,255,0) 78%, rgba(160,150,255,.14) 100%), linear-gradient(145deg, rgba(150,165,255,.06), rgba(15,20,70,.09) 55%, rgba(90,60,170,.08));
-  --zg-glass-hi: linear-gradient(118deg, rgba(200,212,255,.34) 0%, rgba(255,255,255,0) 18%, rgba(255,255,255,0) 78%, rgba(160,150,255,.18) 100%), linear-gradient(145deg, rgba(160,175,255,.09), rgba(15,20,70,.15) 55%, rgba(100,70,190,.11));
-  --zg-flat: rgba(10,14,50,.14);
+  --zg-glass: linear-gradient(118deg, rgba(200,212,255,.16) 0%, rgba(255,255,255,0) 18%, rgba(255,255,255,0) 78%, rgba(160,150,255,.10) 100%), linear-gradient(145deg, rgba(20,28,50,.94), rgba(12,18,36,.96) 55%, rgba(23,20,48,.94));
+  --zg-glass-hi: linear-gradient(118deg, rgba(200,212,255,.20) 0%, rgba(255,255,255,0) 18%, rgba(255,255,255,0) 78%, rgba(160,150,255,.13) 100%), linear-gradient(145deg, rgba(23,31,55,.97), rgba(15,21,42,.98) 55%, rgba(27,23,55,.97));
+  --zg-flat: rgba(10,14,50,.86);
   --zg-border: rgba(200,212,255,.6);
   --zg-shadow: 0 44px 90px -16px rgba(0,0,12,.9), 0 16px 34px rgba(0,0,0,.6), 0 0 60px rgba(110,120,255,.2);
   --zg-inset: inset 0 2px 1px rgba(255,255,255,.65), inset 0 -3px 8px rgba(120,100,255,.45), inset 3px 0 6px rgba(190,200,255,.25), inset -3px 0 6px rgba(150,120,255,.22), inset 0 0 36px rgba(150,160,255,.14);

@@ -203,7 +203,7 @@ body.ai-page .ai-shell, body.dark.ai-page .ai-shell { background: transparent; }
 body.desk-body:not(.dark) .desk-rail, body.desk-body:not(.dark) .sidebar, body.ai-page:not(.dark) .ai-topbar, body.ai-page:not(.dark) .ai-history-drawer, body.ai-page:not(.dark) .ai-composer-card, body.ai-page:not(.dark) .welcome-card, body.ai-page:not(.dark) .ai-bubble.assistant .bubble-inner pre {
   background: rgba(255,255,255,.28); -webkit-backdrop-filter: blur(26px) saturate(190%); backdrop-filter: blur(26px) saturate(190%); border-color: rgba(255,255,255,.65); box-shadow: 0 8px 32px rgba(31,45,90,.12), inset 0 1px 0 rgba(255,255,255,.75); }
 body.dark.desk-body .desk-rail, body.dark.desk-body .sidebar, body.dark.ai-page .ai-topbar, body.dark.ai-page .ai-history-drawer, body.dark.ai-page .ai-composer-card, body.dark.ai-page .welcome-card {
-  background: rgba(20,28,44,.38); -webkit-backdrop-filter: blur(26px) saturate(170%); backdrop-filter: blur(26px) saturate(170%); border-color: rgba(255,255,255,.14); box-shadow: 0 8px 32px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.10); }
+  background: rgba(20,28,44,.93); -webkit-backdrop-filter: blur(26px) saturate(170%); backdrop-filter: blur(26px) saturate(170%); border-color: rgba(255,255,255,.14); box-shadow: 0 8px 32px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.10); }
 body.ai-page:not(.dark) .ai-bubble.assistant .bubble-inner pre { box-shadow: none; }
 body.ai-page:not(.dark) .ai-topbar { border-bottom: 1px solid rgba(255,255,255,.65); }
 body.ai-page:not(.dark) .composer-icon-btn, body.ai-page:not(.dark) .model-picker-chip { background: rgba(255,255,255,.45); }
