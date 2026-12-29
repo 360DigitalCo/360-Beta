@@ -1752,7 +1752,7 @@ async function resizeBackgroundBlob(blob) {
     );
     let scale = Math.min(coverScale, maxScale);
 
-    if (Math.abs(scale - 1) < 0.015) return null;
+    if (Math.abs(scale - 1) < 0.015 && blob.size <= BACKGROUND_MAX_BLOB_BYTES) return null;
 
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d");

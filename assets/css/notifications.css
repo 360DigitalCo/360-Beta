@@ -622,3 +622,57 @@ body.dark #notificationsState:not(:empty) {
         transition: none;
     }
 }
+
+
+/* Keep the shared account-chip notification link positioned on this page. */
+.user-chip {
+    position: relative;
+}
+
+.user-chip-notif-link {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 13px;
+    height: 13px;
+    text-decoration: none;
+}
+
+.user-chip-notif-dot {
+    display: block;
+    width: 8px;
+    height: 8px;
+    border: 1.5px solid var(--bg, #fff);
+    border-radius: 50%;
+    background: var(--a);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--a) 24%, transparent);
+}
+
+.user-chip-notif-dot[hidden] {
+    display: none;
+}
+
+.user-chip-notif-link:focus-visible {
+    outline: 2px solid var(--a);
+    outline-offset: 3px;
+    border-radius: 50%;
+}
+
+/* The first paint uses this state before the notification API has loaded. */
+.notifications-list > .notification-state {
+    display: grid;
+    place-items: center;
+    min-height: 250px;
+    padding: 32px 20px;
+    color: var(--mut);
+    font-size: 12px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+body.dark .notifications-list > .notification-state {
+    color: var(--mutd);
+}
