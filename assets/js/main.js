@@ -1409,40 +1409,129 @@ function updateOverlay() {
   overlay?.classList.toggle("active", !!anyOpen);
 }
 
-/* Sidebar toggle */
-sidebarToggle?.addEventListener("click", e => {
-  e.stopPropagation();
-  sidebar?.classList.toggle("open");
+/* Keep expensive glass filters off the moving menu surfaces. The panels
+   still slide with transform; their backdrop filters return after motion. */
+const MENU_GLASS_FILTERS = ["backdrop-filter", "-webkit-backdrop-filter"];
+const menuGlassOriginals = new Map();
+const menuPanelsInTransition = new Set();
+let menuGlassRestoreTimer = 0;
+
+function setMenuGlassSuspended(suspended) {
+  const elements = [sidebar, settingsPanel, overlay].filter(Boolean);
+
+  if (suspended) {
+    for (const element of elements) {
+      if (!menuGlassOriginals.has(element)) {
+        menuGlassOriginals.set(element, MENU_GLASS_FILTERS.map(property => ({
+          property,
+          value: element.style.getPropertyValue(property),
+          priority: element.style.getPropertyPriority(property)
+        })));
+      }
+
+      for (const property of MENU_GLASS_FILTERS) {
+        element.style.setProperty(property, "none", "important");
+      }
+    }
+
+    body.classList.add("menu-glass-suspended");
+    return;
+  }
+
+  for (const [element, properties] of menuGlassOriginals) {
+    for (const { property, value, priority } of properties) {
+      if (value) element.style.setProperty(property, value, priority);
+      else element.style.removeProperty(property);
+    }
+  }
+
+  menuGlassOriginals.clear();
+  body.classList.remove("menu-glass-suspended");
+}
+
+function beginMenuTransition(panel) {
+  if (!panel) return;
+
+  menuPanelsInTransition.add(panel);
+  window.clearTimeout(menuGlassRestoreTimer);
+  setMenuGlassSuspended(true);
+
+  // Fallback for canceled transitions, reduced motion, or browsers that
+  // do not dispatch transitionend for a panel that is no longer rendered.
+  menuGlassRestoreTimer = window.setTimeout(() => {
+    menuPanelsInTransition.clear();
+    setMenuGlassSuspended(false);
+    menuGlassRestoreTimer = 0;
+  }, 450);
+}
+
+function finishMenuTransition(panel) {
+  menuPanelsInTransition.delete(panel);
+  if (menuPanelsInTransition.size) return;
+
+  window.clearTimeout(menuGlassRestoreTimer);
+  menuGlassRestoreTimer = window.setTimeout(() => {
+    if (menuPanelsInTransition.size === 0) {
+      setMenuGlassSuspended(false);
+    }
+    menuGlassRestoreTimer = 0;
+  }, 40);
+}
+
+[sidebar, settingsPanel].forEach(panel => {
+  panel?.addEventListener("transitionend", event => {
+    if (event.target !== panel || event.propertyName !== "transform") return;
+    finishMenuTransition(panel);
+  });
+});
+
+function toggle360Sidebar() {
+  if (!sidebar) return;
+  beginMenuTransition(sidebar);
+  sidebar.classList.toggle("open");
   updateOverlay();
+}
+
+window.toggle360Sidebar = toggle360Sidebar;
+
+/* Sidebar toggle */
+sidebarToggle?.addEventListener("click", event => {
+  event.stopPropagation();
+  toggle360Sidebar();
 });
 
 /* Settings toggle */
-document.addEventListener("click", e => {
-  const btn = e.target.closest("#settingsBtn");
+document.addEventListener("click", event => {
+  const btn = event.target.closest("#settingsBtn");
   if (!btn) return;
-  e.stopPropagation();
+  event.stopPropagation();
+  beginMenuTransition(settingsPanel);
   settingsPanel?.classList.toggle("open");
   updateOverlay();
 });
 
-/* Click overlay closes everything */
-overlay?.addEventListener("click", () => {
+function closeMenuPanels() {
+  if (sidebar?.classList.contains("open")) beginMenuTransition(sidebar);
+  if (settingsPanel?.classList.contains("open")) beginMenuTransition(settingsPanel);
+
   sidebar?.classList.remove("open");
   settingsPanel?.classList.remove("open");
   updateOverlay();
-});
+}
+
+/* Click overlay closes everything */
+overlay?.addEventListener("click", closeMenuPanels);
 
 /* Click outside closes everything */
-document.addEventListener("click", e => {
+document.addEventListener("click", event => {
   if (
-    !e.target.closest(".sidebar") &&
-    !e.target.closest(".settings-panel") &&
-    !e.target.closest(".sidebar-toggle") &&
-    !e.target.closest("#settingsBtn")
+    !event.target.closest(".sidebar") &&
+    !event.target.closest(".settings-panel") &&
+    !event.target.closest(".sidebar-toggle") &&
+    !event.target.closest("#settingsBtn") &&
+    !event.target.closest("#mobile-nav")
   ) {
-    sidebar?.classList.remove("open");
-    settingsPanel?.classList.remove("open");
-    updateOverlay();
+    closeMenuPanels();
   }
 });
 
@@ -1490,6 +1579,7 @@ sidebar?.addEventListener("click", e => {
     setTimeout(() => { window.location.href = href; }, 140);
   }
 
+  if (sidebar?.classList.contains("open")) beginMenuTransition(sidebar);
   sidebar?.classList.remove("open");
   updateOverlay();
 });

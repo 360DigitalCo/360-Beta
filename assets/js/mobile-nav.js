@@ -119,12 +119,19 @@
       }
 
       if (!item.href) {
-        // "More" — open the sidebar
+        // "More" uses the shared handler so its overlay and glass timing
+        // stay in sync with the desktop menu.
         el.addEventListener('click', () => {
+          if (typeof window.toggle360Sidebar === 'function') {
+            window.toggle360Sidebar();
+            return;
+          }
+
           const sb = document.getElementById('sidebar');
-          if (sb) sb.classList.toggle('open');
+          if (!sb) return;
+          const isOpen = sb.classList.toggle('open');
           const ov = document.getElementById('overlay');
-          if (ov) ov.classList.toggle('open');
+          if (ov) ov.classList.toggle('active', isOpen);
         });
       }
 
