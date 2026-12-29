@@ -955,6 +955,18 @@ function buildMsgHeader(msg){
     const b=document.createElement('span');b.className='dc-msg-role-badge';b.style.background=roleColors[msg.role];b.textContent=msg.role;hdr.appendChild(b);
   }
   if(msg.tag){const b=document.createElement('span');b.className='dc-msg-role-badge';b.style.background='#6366f1';b.textContent=msg.tag;hdr.appendChild(b);}
+  if(msg.user_id){
+    getProfile(msg.user_id).then(profile=>{
+      if(!profile?.special_chat_badge||!hdr.isConnected) return;
+      const badge=document.createElement('span');
+      badge.className='dc-msg-special-badge';
+      badge.textContent=profile.special_chat_badge;
+      badge.title='Special 360 anniversary chat badge';
+      badge.style.cssText='display:inline-flex;align-items:center;border:1px solid #5bb450;border-radius:999px;background:#5bb450;color:#fff;font-size:10px;font-weight:700;line-height:1.4;padding:2px 8px;white-space:nowrap;vertical-align:middle;';
+      const time=hdr.querySelector('.dc-msg-time');
+      hdr.insertBefore(badge,time||null);
+    }).catch(()=>{});
+  }
   const time=document.createElement('span'); time.className='dc-msg-time'; time.textContent=formatTime(msg.created_at);
   hdr.appendChild(time);
   return hdr;
