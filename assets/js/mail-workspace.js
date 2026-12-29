@@ -794,7 +794,8 @@
         const sender = item?.direction === 'in' ? extractAddress(item.from_addr) : '';
         const blocked = !!sender && has(store.blockedSenders, sender);
         if (blockButton) {
-            blockButton.textContent = blocked ? 'Unblock sender' : 'Block sender';
+            blockButton.innerHTML = '<span data-octicon="shield-x"></span> ' + (blocked ? 'Unblock sender' : 'Block sender');
+            window.Octicons?.hydrate(blockButton);
             blockButton.title = blocked ? 'Unblock sender' : 'Block sender';
             blockButton.setAttribute('aria-label', blockButton.title);
             blockButton.disabled = !sender;

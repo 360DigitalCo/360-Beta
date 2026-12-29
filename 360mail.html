@@ -1259,6 +1259,26 @@ body.mail-page #mailApp.reader-open[data-reader-layout="full"] .mail-workspace-g
 @media(max-width:720px){
 body.mail-page #mailApp.sidebar-open .mail-left .mail-compose-btn span{display:inline!important;font-size:14px}
 }
+body.mail-page #mailApp [id^="ms"][id$="Heading"],body.mail-page #mailApp #msComposeSettingsStatus,body.mail-page #mailApp #rdAddr,body.mail-page #mailApp #rdTime,body.mail-page #mailApp .folder-label,body.mail-page #mailApp #listCount,body.mail-page #mailApp #mailCategoryLabel,body.mail-page #mailApp .mail-category-menu-heading,body.mail-page #mailApp .mail-search-shortcut,body.mail-page #mailApp .att-list-title,body.mail-page #mailApp .att-size,body.mail-page #mailApp .mrh-badge,body.mail-page #mailApp .mail-settings-eyebrow,body.mail-page #mailApp .mail-signature-help,body.mail-page #mailApp .msettings-badge,body.mail-page #mailApp .msettings-section h2,body.mail-page #mailApp .mail-rule-entry small,body.mail-page #mailApp .mail-rule-toggle,body.mail-page #composeModal .compose-opt-sub,body.mail-page #composeModal #cAttachBtn,body.mail-page #composeModal #cScheduleBtn,body.mail-page #composeModal #cE2eeIndicator,body.mail-page #mailRuleModal label,body.mail-page #mailRuleModal .modal-box button{font-size:11px}
+body.mail-page #composeModal .compose-opt-label{font-size:12px}
+@media(min-width:601px) and (max-width:720px){
+body.mail-page #mailApp .mail-app-header>.mail-header-actions{margin-right:104px}
+body.mail-page #mailApp .mail-app-brand{margin-left:96px}
+}
+@media(max-width:720px){
+body.mail-page #composeModal{padding:0}
+body.mail-page #composeModal .compose-box{width:100%;height:100%;height:100dvh;max-width:none;max-height:100dvh;border:0;border-radius:0}
+body.mail-page #composeModal .compose-editor{flex:1 1 auto}
+}
+@media(max-width:600px){
+body.mail-page #mailApp .mrd-topbar{flex-wrap:nowrap;overflow-x:auto;gap:0;padding:4px 6px;scrollbar-width:none}
+body.mail-page #mailApp .mrd-topbar .reader-toolbar-spacer{display:none}
+body.mail-page #mailApp .mrd-topbar .mra-btn:not(#rdCancelSchedule){flex:1 0 29px;min-width:29px;height:40px;justify-content:center;gap:0;padding:0;border-color:transparent;background:transparent;font-size:0}
+body.mail-page #mailApp .mrd-topbar .mra-btn [data-octicon],body.mail-page #mailApp .mrd-topbar .mra-btn svg{width:17px;height:17px}
+body.mail-page #mailApp .mail-quick-filters,body.mail-page #composeModal .compose-toolbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+body.mail-page #mailApp .mail-quick-filters>*,body.mail-page #composeModal .compose-toolbar>*{flex:0 0 auto}
+body.mail-page #mailApp .mail-filter-chip{min-height:30px}
+}
 </style>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1382,7 +1402,7 @@ body.mail-page #mailApp.sidebar-open .mail-left .mail-compose-btn span{display:i
  <section class="mail-read-pane" id="mailReadPane" aria-label="Message reader">
   <div class="mail-no-select" id="noMailSelected"><div class="mail-no-select-icon"><span data-octicon="mail"></span></div><div class="mail-no-select-text">Your inbox, in context</div><div class="mail-no-select-sub">Choose a conversation to read it here. Your message list stays within reach.</div></div>
   <div id="mailReadContent" class="mail-read-content" style="display:none;">
-   <div class="mrd-topbar" role="toolbar" aria-label="Conversation actions"><button class="mra-btn" id="rdReply" type="button"><span data-octicon="reply"></span> Reply</button><button class="mra-btn" id="rdForward" type="button"><span data-octicon="forward"></span> Forward</button><button class="mra-btn" id="rdPrint" type="button"><span data-octicon="file-pdf"></span> Print</button><span class="reader-toolbar-spacer"></span><button class="mra-btn" id="rdUnread" type="button" aria-label="Mark unread" title="Mark unread"><span data-octicon="mail"></span></button><button class="mra-btn" id="rdArchive" type="button" aria-label="Archive conversation" title="Archive"><span data-octicon="archive"></span></button><button class="mra-btn" id="rdSpam" type="button" aria-label="Move conversation to Spam" title="Spam"><span data-octicon="alert"></span></button><button class="mra-btn" id="rdBlockSender" type="button" aria-label="Block sender" title="Block sender"><span data-octicon="shield-x"></span></button><button class="mra-btn" id="rdSnooze" type="button" aria-label="Snooze conversation" title="Snooze"><span data-octicon="clock"></span></button><button class="mra-btn" id="rdStar" type="button" aria-label="Star conversation" title="Star"><span data-octicon="star"></span></button><button class="mra-btn danger" id="rdCancelSchedule" type="button" style="display:none;"><span data-octicon="hourglass"></span> Cancel send</button><button class="mra-btn danger" id="rdDelete" type="button" aria-label="Move conversation to Trash" title="Move to Trash"><span data-octicon="trash"></span></button></div>
+   <div class="mrd-topbar" role="toolbar" aria-label="Conversation actions"><button class="mra-btn" id="rdReply" type="button" aria-label="Reply" title="Reply"><span data-octicon="reply"></span> Reply</button><button class="mra-btn" id="rdForward" type="button" aria-label="Forward" title="Forward"><span data-octicon="forward"></span> Forward</button><button class="mra-btn" id="rdPrint" type="button" aria-label="Print" title="Print"><span data-octicon="file-pdf"></span> Print</button><span class="reader-toolbar-spacer"></span><button class="mra-btn" id="rdUnread" type="button" aria-label="Mark unread" title="Mark unread"><span data-octicon="mail"></span></button><button class="mra-btn" id="rdArchive" type="button" aria-label="Archive conversation" title="Archive"><span data-octicon="archive"></span></button><button class="mra-btn" id="rdSpam" type="button" aria-label="Move conversation to Spam" title="Spam"><span data-octicon="alert"></span></button><button class="mra-btn" id="rdBlockSender" type="button" aria-label="Block sender" title="Block sender"><span data-octicon="shield-x"></span></button><button class="mra-btn" id="rdSnooze" type="button" aria-label="Snooze conversation" title="Snooze"><span data-octicon="clock"></span></button><button class="mra-btn" id="rdStar" type="button" aria-label="Star conversation" title="Star"><span data-octicon="star"></span></button><button class="mra-btn danger" id="rdCancelSchedule" type="button" style="display:none;"><span data-octicon="hourglass"></span> Cancel send</button><button class="mra-btn danger" id="rdDelete" type="button" aria-label="Move conversation to Trash" title="Move to Trash"><span data-octicon="trash"></span></button></div>
    <div class="mail-reader-heading"><div class="mail-reader-heading-top"><button class="mra-btn mra-back" id="rdBack" type="button" aria-label="Back to messages" title="Back to messages"><span data-octicon="arrow-left"></span></button><div class="mrd-subject-row"><h1 class="mrh-subject" id="rdSubject"></h1><div class="mrh-badges" id="rdBadges"></div></div></div><div class="mrd-sender-row"><div class="mrd-avatar" id="rdAvatar" aria-label="Sender profile photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></div><div class="mrd-sender-info"><div class="mrd-sender-name" id="rdFrom"></div><div class="mrd-sender-addr" id="rdAddr"></div></div><time class="mrd-time" id="rdTime"></time></div></div>
    <div class="mail-read-body" id="rdBody"></div>
   </div>
@@ -6725,7 +6745,8 @@ body.mail-page #mailApp.sidebar-open .mail-left .mail-compose-btn span{display:i
         const sender = item?.direction === 'in' ? extractAddress(item.from_addr) : '';
         const blocked = !!sender && has(store.blockedSenders, sender);
         if (blockButton) {
-            blockButton.textContent = blocked ? 'Unblock sender' : 'Block sender';
+            blockButton.innerHTML = '<span data-octicon="shield-x"></span> ' + (blocked ? 'Unblock sender' : 'Block sender');
+            window.Octicons?.hydrate(blockButton);
             blockButton.title = blocked ? 'Unblock sender' : 'Block sender';
             blockButton.setAttribute('aria-label', blockButton.title);
             blockButton.disabled = !sender;
