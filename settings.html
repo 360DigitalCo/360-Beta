@@ -145,8 +145,12 @@
 
     /* MAIN CONTENT */
     .st-main {
-      flex: 1; padding: 32px 36px;
-      max-width: 860px; overflow-y: auto;
+      flex: 1;
+      min-width: 0;
+      width: 100%;
+      max-width: none;
+      padding: 20px 28px;
+      overflow: visible;
     }
     @media (max-width: 680px) {
       .st-sidebar { width: 58px; padding: 16px 6px; }
@@ -398,6 +402,28 @@
     .st-legal-link:hover { text-decoration: underline; }
   
     .project-built-with{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}.built-with-item{display:inline-flex;align-items:center;gap:6px;color:var(--mut);font-size:12px}.built-with-item img{width:18px;height:18px;object-fit:contain;flex:0 0 18px}.project-meta{display:grid;gap:0;margin-top:14px}.project-meta-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:9px 0;border-bottom:1px solid var(--br);font-size:13px}.project-meta-row:last-child{border-bottom:none}.project-meta-key{color:var(--mut)}.project-meta-val{color:var(--txt);text-align:right}.project-meta-val a{color:var(--a,#3b82f6);text-decoration:none}.project-meta-val a:hover{text-decoration:underline}.credit-person{display:flex;align-items:center;gap:11px}.credit-pfp{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:0 0 36px;border:1px solid var(--br)}.credit-info{min-width:0}.ac-avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+
+    /* Match the install prompt's rounded 360 app icon. */
+    .st-topbar-logo .logo-mark {
+      overflow: hidden;
+      border-radius: 10px;
+      flex: 0 0 32px;
+    }
+    .st-topbar-logo .logo-mark > .image-only-button {
+      display: block;
+      width: 32px;
+      height: 32px;
+      overflow: hidden;
+      border-radius: 10px;
+    }
+    .st-topbar-logo .logo-mark img {
+      display: block;
+      width: 32px;
+      height: 32px;
+      object-fit: cover;
+      border-radius: 10px;
+    }
+
 </style>
 <meta content="360  Settings — part of the 360 web platform." name="description"/><meta content="noindex, nofollow" name="robots"/><meta content="website" property="og:type"/><meta content="360 — Settings" property="og:title"/><meta content="360  Settings — part of the 360 web platform." property="og:description"/><meta content="https://360-search.com/settings.html" property="og:url"/><meta content="360" property="og:site_name"/><meta content="summary" name="twitter:card"/><meta content="360 — Settings" name="twitter:title"/><meta content="360  Settings — part of the 360 web platform." name="twitter:description"/><link href="https://360-search.com/settings.html" rel="canonical"/><link rel="stylesheet" href="/assets/css/mobile-nav.css">
   <script src="/assets/js/360ZeroG.js" defer></script>
@@ -744,7 +770,6 @@
 </div>
 </div>
 </div>
-</main></div>
 <!-- ══════════════════════════════
            SYSTEM INFO
       ══════════════════════════════ -->
@@ -798,6 +823,7 @@
 <div class="st-card-title">Display</div>
 <div id="sysScreenRows"></div>
 </div>
+</div>
 <div class="st-panel" id="panel-credits">
 <div class="st-panel-header">
 <div class="st-panel-title">Credits</div>
@@ -811,6 +837,8 @@
 <div class="credit-person"><img alt="UntitledAngel" class="credit-pfp" src="https://github.com/UntitledAngel.png?size=72"/><div class="credit-info"><div class="credit-role">Lead Games Developer</div><a class="credit-name" href="https://github.com/UntitledAngel" id="credit-UntitledAngel" rel="noopener noreferrer" target="_blank">UntitledAngel</a><span class="credit-commits loading" id="commits-UntitledAngel">Loading commits...</span> <span class="credit-alias">(also known as <a href="https://github.com/TheAngelV1" rel="noopener noreferrer" target="_blank">TheAngelV1</a>)</span></div></div>
 </div>
 </div>
+</div>
+</main>
 </div>
 
 <!-- /page-wrap -->
@@ -922,6 +950,12 @@
       el.classList.toggle('active', el.id === `panel-${tab}`));
 
     document.getElementById('topbarSection').textContent = TAB_NAMES[tab];
+
+    // Each tab owns its own content height. Do not preserve a previous tab's
+    // scroll position when switching to a shorter panel such as System Info.
+    const main = document.querySelector('.st-main');
+    if (main) main.scrollTop = 0;
+    window.scrollTo(0, 0);
 
     if (tab === 'sys') loadSystemInfo();
   }
