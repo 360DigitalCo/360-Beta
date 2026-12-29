@@ -2999,3 +2999,14 @@ body.dark.zerog-mode :is(
 ) {
   text-shadow: var(--wallpaper-heading-shadow-dark);
 }
+
+/* Settings section titles also sit directly over the wallpaper. */
+body.has-custom-bg:not(.dark) .st-panel-title,
+body.zerog-mode:not(.dark) .st-panel-title {
+  text-shadow: var(--wallpaper-heading-shadow-light);
+}
+
+body.dark.has-custom-bg .st-panel-title,
+body.dark.zerog-mode .st-panel-title {
+  text-shadow: var(--wallpaper-heading-shadow-dark);
+}
