@@ -1658,7 +1658,7 @@ if (darkToggle) {
 function bgToCss(v) {
   v = String(v == null ? "" : v).trim();
   if (!v || v === "null" || v === "undefined") return "";
-  if (/^url\(/i.test(v)) return v;            /* already a css url() (legacy "bg" key) */
+  if (/^url\(/i.test(v)) return v;
   return `url("${v.replace(/["\\\n\r]/g, c => encodeURIComponent(c))}")`;
 }
 
@@ -1673,10 +1673,11 @@ function paintBackground(v) {
     body.classList.remove("has-custom-bg");
     return false;
   }
-  body.style.backgroundImage      = css;
-  body.style.backgroundSize       = "cover";
-  body.style.backgroundPosition   = "center";
-  body.style.backgroundRepeat     = "no-repeat";
+
+  body.style.backgroundImage = css;
+  body.style.backgroundSize = "cover";
+  body.style.backgroundPosition = "center";
+  body.style.backgroundRepeat = "no-repeat";
   body.style.backgroundAttachment = "fixed";
   body.classList.add("has-custom-bg");
   return true;
@@ -1684,39 +1685,196 @@ function paintBackground(v) {
 
 function applyBackground(url) {
   if (!paintBackground(url)) return;
-  try { localStorage.setItem("customBG", url); }
-  catch (e) { console.warn("Background applied but too large to save:", e); }
+  try {
+    localStorage.setItem("customBG", url);
+  } catch (error) {
+    console.warn("Background applied but too large to save:", error);
+  }
+}
+
+const BACKGROUND_MAX_EDGE = 2560;
+const BACKGROUND_MAX_PIXELS = 4194304;
+const BACKGROUND_MAX_BLOB_BYTES = 2200000;
+
+function readBlobAsDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(reader.error || new Error("Unable to read the selected image."));
+    reader.readAsDataURL(blob);
+  });
+}
+
+function loadBackgroundImage(blob) {
+  if (typeof createImageBitmap === "function") {
+    return createImageBitmap(blob);
+  }
+
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(blob);
+    const image = new Image();
+
+    image.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(image);
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("The selected file could not be decoded as an image."));
+    };
+    image.src = objectUrl;
+  });
+}
+
+/* Resize only when the source is too small for the current screen or exceeds
+   sensible texture limits. High-quality browser interpolation smooths the
+   enlargement; it does not invent missing image detail. */
+async function resizeBackgroundBlob(blob) {
+  if (!blob || !String(blob.type || "").startsWith("image/")) return null;
+
+  /* Preserve animated image formats rather than flattening them to one frame. */
+  if (blob.type === "image/gif" || blob.type === "image/webp") return null;
+
+  let image;
+  try {
+    image = await loadBackgroundImage(blob);
+    const sourceWidth = image.width || image.naturalWidth;
+    const sourceHeight = image.height || image.naturalHeight;
+    if (!sourceWidth || !sourceHeight) return null;
+
+    const pixelRatio = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2);
+    const targetWidth = Math.max(1, Math.round(window.innerWidth * pixelRatio));
+    const targetHeight = Math.max(1, Math.round(window.innerHeight * pixelRatio));
+    const coverScale = Math.max(1, targetWidth / sourceWidth, targetHeight / sourceHeight);
+    const maxScale = Math.min(
+      BACKGROUND_MAX_EDGE / Math.max(sourceWidth, sourceHeight),
+      Math.sqrt(BACKGROUND_MAX_PIXELS / (sourceWidth * sourceHeight))
+    );
+    let scale = Math.min(coverScale, maxScale);
+
+    if (Math.abs(scale - 1) < 0.015) return null;
+
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+
+    let quality = 0.88;
+
+    for (let attempt = 0; attempt < 7; attempt++) {
+      canvas.width = Math.max(1, Math.round(sourceWidth * scale));
+      canvas.height = Math.max(1, Math.round(sourceHeight * scale));
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = "high";
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+      const output = await new Promise(resolve => {
+        canvas.toBlob(resolve, "image/webp", quality);
+      });
+
+      if (!output) break;
+      if (output.size <= BACKGROUND_MAX_BLOB_BYTES) {
+        return await readBlobAsDataUrl(output);
+      }
+
+      if (quality > 0.72) quality -= 0.05;
+      else scale *= 0.88;
+    }
+
+    return null;
+  } finally {
+    if (image && typeof image.close === "function") image.close();
+  }
+}
+
+async function prepareBackgroundUrl(value) {
+  try {
+    const parsed = new URL(value, window.location.href);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return value;
+
+    const response = await fetch(parsed.href, {
+      mode: "cors",
+      credentials: "omit"
+    });
+    if (!response.ok) return value;
+
+    const blob = await response.blob();
+    if (!String(blob.type || "").startsWith("image/") || blob.size > 24000000) return value;
+
+    return await resizeBackgroundBlob(blob) || value;
+  } catch (error) {
+    /* Cross-origin hosts without CORS stay usable as normal CSS backgrounds. */
+    return value;
+  }
 }
 
 (function loadBackground() {
   let saved = null;
-  try { saved = localStorage.getItem("customBG"); } catch (e) {}
-  if (saved) paintBackground(saved);
+  try {
+    saved = localStorage.getItem("customBG");
+  } catch (error) {}
+
+  if (!saved) return;
+  paintBackground(saved);
+
+  /* Older uploaded wallpapers are upgraded once when their stored resolution
+     is below the current display target. Remote URLs remain untouched here. */
+  if (/^data:image\//i.test(saved)) {
+    fetch(saved)
+      .then(response => response.blob())
+      .then(resizeBackgroundBlob)
+      .then(prepared => {
+        if (prepared) applyBackground(prepared);
+      })
+      .catch(() => {});
+  }
 })();
 
 const bgUpload = $("#bgUpload");
 if (bgUpload) {
-  bgUpload.addEventListener("change", e => {
-    const file = e.target.files && e.target.files[0];
+  bgUpload.addEventListener("change", async event => {
+    const file = event.target.files && event.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => applyBackground(reader.result);
-    reader.readAsDataURL(file);
+
+    bgUpload.disabled = true;
+    try {
+      const prepared = await resizeBackgroundBlob(file);
+      applyBackground(prepared || await readBlobAsDataUrl(file));
+    } catch (error) {
+      console.warn("360 could not process the selected background:", error);
+      try {
+        applyBackground(await readBlobAsDataUrl(file));
+      } catch (readError) {
+        console.error("360 could not read the selected background:", readError);
+      }
+    } finally {
+      bgUpload.disabled = false;
+    }
   });
 }
 
 const bgUrlBtn = $("#bgUrlBtn");
 if (bgUrlBtn) {
-  bgUrlBtn.onclick = () => {
+  bgUrlBtn.onclick = async () => {
     const url = $("#bgUrlInput")?.value.trim();
-    if (url) applyBackground(url);
+    if (!url) return;
+
+    bgUrlBtn.disabled = true;
+    try {
+      applyBackground(await prepareBackgroundUrl(url));
+    } finally {
+      bgUrlBtn.disabled = false;
+    }
   };
 }
 
 const bgResetBtn = $("#bgResetBtn");
 if (bgResetBtn) {
   bgResetBtn.onclick = () => {
-    try { localStorage.removeItem("customBG"); localStorage.removeItem("bg"); } catch (e) {}
+    try {
+      localStorage.removeItem("customBG");
+      localStorage.removeItem("bg");
+    } catch (error) {}
     paintBackground("");
   };
 }
@@ -2132,14 +2290,14 @@ function initPinnedAppsSettings() {
   section.id = "pinnedAppsSettings";
   section.className = "pinned-apps-settings";
   section.innerHTML = `
-    <h3 style="margin-top:25px;">Pinned Apps</h3>
+    <h3>Pinned Apps</h3>
     <div class="settings-label">Menu bar location</div>
     <select id="pinnedAppsPosition" class="settings-select">
       <option value="after-apps">Under Apps</option>
       <option value="top">Top section</option>
       <option value="bottom">Bottom section</option>
     </select>
-    <div class="settings-label" style="margin-top:14px;">Pinned shortcuts</div>
+    <div class="settings-label">Pinned shortcuts</div>
     <div id="pinnedAppsList" class="pinned-apps-list"></div>
   `;
   panel.appendChild(section);
@@ -2241,13 +2399,20 @@ function polishSettingsPanel() {
     legal.className = "settings-legal";
     legal.innerHTML = `
       <summary>Legal & More Settings</summary>
-      <div class="settings-link-list">
-        <a href="/tos"><span data-octicon="law"></span> Terms of Service</a>
-        <a href="/privacypolicy"><span data-octicon="lock"></span> Privacy Policy</a>
-      </div>
-      <summary>More Settings</summary>
-      <div class="more-settings-link-list">
-      <a href="/settings"><span data-octicon="gear"></span> Advanced Settings</a>
+      <div class="settings-legal-body">
+        <section class="settings-legal-group" aria-label="Legal">
+          <h4>Legal</h4>
+          <div class="settings-link-list">
+            <a href="/tos"><span data-octicon="law"></span> Terms of Service</a>
+            <a href="/privacypolicy"><span data-octicon="lock"></span> Privacy Policy</a>
+          </div>
+        </section>
+        <section class="settings-legal-group" aria-label="More settings">
+          <h4>More Settings</h4>
+          <div class="settings-link-list">
+            <a href="/settings"><span data-octicon="gear"></span> Advanced Settings</a>
+          </div>
+        </section>
       </div>
     `;
     panel.appendChild(legal);
