@@ -2305,7 +2305,7 @@ async function showProfilePopup(userId,anchorEl){
   if(p.avatar_url){const img=document.createElement('img');img.src=p.avatar_url;img.style.cssText='width:100%;height:100%;border-radius:50%;object-fit:cover;';av.appendChild(img);}
   else av.textContent=getInitials(p.username);
   document.getElementById('pp-name').textContent=p.username||'Unknown';
-  document.getElementById('pp-tag').textContent=p.tag?[${p.tag}]:'';
+  document.getElementById('pp-tag').textContent=p.tag?`[${p.tag}]`:'';
   const specialBadge=document.getElementById('pp-special-chat-badge');
   specialBadge.textContent=p.special_chat_badge||'';
   specialBadge.hidden=!p.special_chat_badge;
