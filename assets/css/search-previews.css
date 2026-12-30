@@ -386,6 +386,9 @@ body.dark .ia-translate-output {
     content: "Translation appears here.";
     color: var(--mut);
 }
+.ia-translate-actions[hidden] {
+    display: none !important;
+}
 .ia-translate-actions {
     display: flex;
     flex-wrap: wrap;

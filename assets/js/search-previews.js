@@ -20,8 +20,8 @@
 
     const languages = [
         "English", "Spanish", "French", "German", "Mandarin Chinese",
-        "Japanese", "Korean", "Arabic", "Hindi", "Urdu", "Portuguese",
-        "Italian", "Dutch", "Turkish", "Russian", "Bengali", "Punjabi",
+        "Japanese", "Korean", "Arabic", "Hindi", "Urdu", "Persian", "Portuguese",
+        "Italian", "Dutch", "Turkish", "Russian", "Bengali", "Punjabi", "Filipino",
         "Indonesian", "Vietnamese", "Thai", "Greek", "Polish"
     ];
 
@@ -30,7 +30,6 @@
         mandarin: "Mandarin Chinese",
         farsi: "Persian",
         persian: "Persian",
-        filipino: "Filipino",
         tagalog: "Filipino"
     };
 
@@ -45,6 +44,7 @@
         Arabic: "ar",
         Hindi: "hi-IN",
         Urdu: "ur-PK",
+        Persian: "fa-IR",
         Portuguese: "pt-PT",
         Italian: "it-IT",
         Dutch: "nl-NL",
@@ -52,6 +52,7 @@
         Russian: "ru-RU",
         Bengali: "bn-BD",
         Punjabi: "pa-IN",
+        Filipino: "fil-PH",
         Indonesian: "id-ID",
         Vietnamese: "vi-VN",
         Thai: "th-TH",
@@ -97,7 +98,12 @@
 
     const timeZoneAliases = {
         "new york": "America/New_York",
+        "new york city": "America/New_York",
         "nyc": "America/New_York",
+        "ny": "America/New_York",
+        "miami": "America/New_York",
+        "boston": "America/New_York",
+        "washington dc": "America/New_York",
         "los angeles": "America/Los_Angeles",
         "san francisco": "America/Los_Angeles",
         "seattle": "America/Los_Angeles",
@@ -217,7 +223,7 @@
             /^current time in\s+(.+?)\s*\??$/i.exec(q);
         if (timeMatch) return { type: "time", place: timeMatch[1].trim() };
 
-        const todayMatch = /^(?:what(?:'s| is)\s+)?(?:the\s+)?date(?:\s+today)?\??$/i.test(q);
+        const todayMatch = /^(?:(?:what(?:'s| is)\s+)?(?:the\s+)?date(?:\s+today)?|today(?:'s)?\s+date)\??$/i.test(q);
         if (todayMatch) return { type: "date" };
 
         const daysMatch = /^(?:how many days until|days until|countdown to)\s+(.+?)\s*\??$/i.exec(q);
@@ -229,7 +235,8 @@
             /^(?:will it rain|is it raining|weather forecast)\s+(?:in|at|for)\s+(.+?)\s*\??$/i.exec(q) ||
             /^(.+?)\s+(?:weather|forecast)\s*\??$/i.exec(q);
         if (weatherMatch) {
-            const place = (weatherMatch[1] || "").trim().replace(/\s+(?:today|tomorrow|right now|now)$/i, "").trim();
+            let place = (weatherMatch[1] || "").trim().replace(/\s+(?:today|tomorrow|right now|now)$/i, "").trim();
+            if (/^(?:me|here|my location|near me|around me)$/i.test(place)) place = "";
             return { type: "weather", place };
         }
 
@@ -275,7 +282,7 @@
     function resolveLanguage(value) {
         const normalized = String(value || "").trim().toLowerCase();
         if (languageAliases[normalized]) return languageAliases[normalized];
-        return languages.find(language => language.toLowerCase() === normalized) || "Spanish";
+        return languages.find(language => language.toLowerCase() === normalized) || "";
     }
 
     async function fetchJson(url, signal) {
@@ -345,7 +352,7 @@
             if (!data.symbol || !Number.isFinite(Number(data.lastClose))) throw new Error("A market quote is not available for this symbol.");
 
             const change = Number(data.changePct);
-            const changeAvailable = Number.isFinite(change);
+            const changeAvailable = data.changePct !== null && data.changePct !== undefined && data.changePct !== "" && Number.isFinite(change);
             const positive = change >= 0;
             const series = data.series || {};
             const chart = sparkline(series.closes);
@@ -360,7 +367,7 @@
             ];
             const content = '<div class="ia-stock-main">' +
                 '<div>' +
-                    '<div class="ia-stock-identity"><h3 class="ia-card-title">' + escapeHtml(data.companyName || data.symbol) + '</h3><span class="ia-stock-symbol">' + escapeHtml(data.symbol) + '</span></div>' +
+                    '<div class="ia-stock-identity"><span class="ia-stock-symbol">' + escapeHtml(data.symbol) + '</span></div>' +
                     '<div class="ia-stock-price">' + escapeHtml(formatCurrency(data.lastClose, data.currency)) + '</div>' +
                     '<div class="ia-stock-change ' + (changeAvailable ? (positive ? "positive" : "negative") : "") + '">' +
                         (changeAvailable ? (positive ? "+" : "") + formatNumber(change, 2) + "% vs. previous close" : "Daily change not available") +
@@ -591,7 +598,14 @@
     }
 
     function renderDateTargetPreview(dateText, countdown, requestId) {
-        const target = new Date(dateText);
+        let target;
+        const isoDate = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(dateText);
+        if (isoDate) {
+            target = new Date(Number(isoDate[1]), Number(isoDate[2]) - 1, Number(isoDate[3]), 12);
+            if (target.getFullYear() !== Number(isoDate[1]) || target.getMonth() !== Number(isoDate[2]) - 1 || target.getDate() !== Number(isoDate[3])) target = new Date(NaN);
+        } else {
+            target = new Date(dateText);
+        }
         if (!Number.isFinite(target.getTime())) {
             const content = '<p class="ia-error">I could not interpret that date. Try a format such as January 5, 2027.</p>';
             if (requestId === state.requestId) setPanel(cardShell("Date", "Date calculator", content, ""), "date");
@@ -616,6 +630,7 @@
 
     function renderTranslatorCard(text, target, requestId, autoTranslate) {
         if (requestId !== state.requestId) return;
+        const supportedTarget = languages.includes(target);
         const sourceOptions = ['<option value="Auto-Detect">Detect language</option>'].concat(
             languages.map(language => '<option value="' + escapeHtml(language) + '">' + escapeHtml(language) + '</option>')
         ).join("");
@@ -641,8 +656,14 @@
             '</div>';
         setPanel(cardShell("Translate", "Translate text", content, "Powered by 360 Translator"), "translate");
         panel.querySelector("#ia-translate-input").value = text || "";
-        panel.querySelector("#ia-translate-target").value = languages.includes(target) ? target : "Spanish";
-        if (autoTranslate && text) translateText(requestId);
+        panel.querySelector("#ia-translate-target").value = supportedTarget ? target : "Spanish";
+        if (text && !supportedTarget) {
+            const message = document.createElement("p");
+            message.className = "ia-error";
+            message.textContent = "The requested language is not in this preview. Choose a supported language above.";
+            panel.querySelector(".ia-translate-grid").before(message);
+        }
+        if (autoTranslate && text && supportedTarget) translateText(requestId);
     }
 
     async function translateText(requestId) {
@@ -865,6 +886,6 @@
     const initialQuery = initialParams.get("q") || "";
     const initialTab = initialParams.get("tab") || "web";
     if (initialQuery && initialTab === "web") {
-        handleQuery(initialQuery, initialTab, {});
+        handleQuery(initialQuery, initialTab, window.__360SearchPreviewHeaders || {});
     }
 })();
