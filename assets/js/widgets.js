@@ -1,883 +1,1140 @@
-/* ══════════════════════════════════════════════════════════════
-   360 — WIDGETS.JS  v3.6.0
-   Homepage draggable widget board + Settings form controller.
-   Widget types: clock · weather · note · stocks · countdown ·
-                 quote · news · todo · calendar · pomodoro ·
-                 currency · rss
-══════════════════════════════════════════════════════════════ */
+/* ============================================================
+   360 — PINNED HOMEPAGE WIDGETS
+   Uses the existing 360_widgets_v3 local layout.
+   ============================================================ */
 (function () {
-  'use strict';
+  "use strict";
 
-  /* ── Storage ───────────────────────────────────────────────── */
-  const STORAGE_KEY = '360_widgets_v3';
+  const STORAGE_KEY = "360_widgets_v3";
+  const STOCK_ENDPOINT = "https://wiswfpfsjiowtrdyqpxy.supabase.co/functions/v1/stock-data";
+  const NOTES_PATH = "/apps/360Notes.html";
+  let topZIndex = 40;
+
+  const WIDGET_TYPES = {
+    clock: { label: "Clock", description: "Time, date and greeting.", icon: "clock", width: 240, height: 175 },
+    weather: { label: "Weather", description: "Current conditions near you.", icon: "weather", width: 270, height: 200 },
+    note: { label: "Note", description: "A private scratchpad on this device.", icon: "note", width: 260, height: 220 },
+    notes: { label: "My Notes", description: "Your latest saved 360Notes.", icon: "notes", width: 300, height: 250 },
+    stocks: { label: "Stocks", description: "Live market quotes from 360 Stocks.", icon: "stocks", width: 310, height: 270 },
+    countdown: { label: "Countdown", description: "Count down to a date that matters.", icon: "countdown", width: 290, height: 200 },
+    quote: { label: "Quote", description: "A thought for the day.", icon: "quote", width: 270, height: 185 },
+    news: { label: "News", description: "Latest headlines from a news feed.", icon: "news", width: 300, height: 290 },
+    todo: { label: "To-Do", description: "A checklist saved on this device.", icon: "todo", width: 270, height: 270 },
+    calendar: { label: "Calendar", description: "A compact monthly calendar.", icon: "calendar", width: 270, height: 270 },
+    pomodoro: { label: "Pomodoro", description: "A focus timer with breaks.", icon: "timer", width: 250, height: 220 },
+    currency: { label: "Currency", description: "Convert with live exchange rates.", icon: "currency", width: 270, height: 220 },
+    rss: { label: "RSS Feed", description: "Pin a feed you follow.", icon: "rss", width: 310, height: 280 },
+    time: { label: "Clock", description: "Time, date and greeting.", icon: "clock", width: 240, height: 175 }
+  };
+
+  const ICON_PATHS = {
+    clock: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
+    weather: "M20 16a5 5 0 0 0-4-8.8A6 6 0 1 0 6 17h12",
+    note: "M5 3h10l4 4v14H5zM15 3v5h4M8 12h8M8 16h8",
+    notes: "M4 4h16v16H4zM8 8h8M8 12h8M8 16h5",
+    stocks: "M4 19V5m0 14h16M7 15l4-4 3 2 5-7",
+    countdown: "M6 3h12M6 21h12M7 3c0 4 5 5 5 9s-5 5-5 9m10-18c0 4-5 5-5 9s5 5 5 9",
+    quote: "M5 5h14v11H9l-4 3zM8 9h8M8 12h5",
+    news: "M4 4h16v16H4zM8 8h8M8 12h8M8 16h5",
+    todo: "M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2",
+    calendar: "M4 5h16v15H4zM8 3v4M16 3v4M4 9h16",
+    timer: "M12 8v4l3 2M9 2h6M12 2v3M20 8l-2 2M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z",
+    currency: "M4 8h14l-3-3m5 11H6l3 3",
+    rss: "M5 19h.01M5 12a7 7 0 0 1 7 7M5 5a14 14 0 0 1 14 14",
+    close: "M6 6l12 12M18 6 6 18"
+  };
+
+  const WEATHER = {
+    0: ["Clear sky", "sun"], 1: ["Mainly clear", "sun"], 2: ["Partly cloudy", "weather"],
+    3: ["Overcast", "weather"], 45: ["Fog", "weather"], 48: ["Icy fog", "weather"],
+    51: ["Light drizzle", "weather"], 53: ["Drizzle", "weather"], 55: ["Heavy drizzle", "weather"],
+    61: ["Light rain", "weather"], 63: ["Rain", "weather"], 65: ["Heavy rain", "weather"],
+    71: ["Light snow", "weather"], 73: ["Snow", "weather"], 75: ["Heavy snow", "weather"],
+    77: ["Snow grains", "weather"], 80: ["Rain showers", "weather"], 81: ["Heavy showers", "weather"],
+    82: ["Violent showers", "weather"], 85: ["Snow showers", "weather"], 86: ["Heavy snow showers", "weather"],
+    95: ["Thunderstorm", "weather"], 96: ["Thunderstorm with hail", "weather"], 99: ["Thunderstorm with heavy hail", "weather"]
+  };
+
+  const QUOTES = [
+    ["The secret of getting ahead is getting started.", "Mark Twain"],
+    ["It does not matter how slowly you go, as long as you do not stop.", "Confucius"],
+    ["Build. Break. Learn. Repeat.", "360"],
+    ["Simplicity is the soul of efficiency.", "Austin Freeman"],
+    ["Make it work, make it right, make it fast.", "Kent Beck"],
+    ["Every expert was once a beginner.", "Helen Hayes"],
+    ["Progress, not perfection.", "Unknown"],
+    ["The best way to predict the future is to create it.", "Peter Drucker"],
+    ["Focus is the art of knowing what to ignore.", "Unknown"],
+    ["Small steps every day lead to big results.", "Unknown"],
+    ["Discipline is the bridge between goals and accomplishment.", "Jim Rohn"],
+    ["Great things are done by a series of small things brought together.", "Vincent van Gogh"]
+  ];
+
+  function icon(name) {
+    const path = ICON_PATHS[name] || ICON_PATHS.note;
+    return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"></path></svg>';
+  }
+
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+  }
 
   function loadWidgets() {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
-    catch { return []; }
-  }
-  function saveWidgets(w) { localStorage.setItem(STORAGE_KEY, JSON.stringify(w)); }
-  function uid() { return `w_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`; }
-
-  function octicon(name) {
-    return window.Octicons?.icon ? window.Octicons.icon(name) : '';
+    try {
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      return Array.isArray(stored) ? stored : [];
+    } catch (error) {
+      return [];
+    }
   }
 
-  /* ── Widget type registry ──────────────────────────────────── */
-  const WIDGET_TYPES = {
-    clock:     { label: 'Clock',     icon: 'clock',              color: '#8b5cf6', defaultW: 240, defaultH: 175 },
-    weather:   { label: 'Weather',   icon: 'cloud',              color: '#06b6d4', defaultW: 270, defaultH: 200 },
-    note:      { label: 'Note',      icon: 'pencil',             color: '#f59e0b', defaultW: 240, defaultH: 210 },
-    stocks:    { label: 'Stocks',    icon: 'graph',              color: '#10b981', defaultW: 270, defaultH: 240 },
-    countdown: { label: 'Countdown', icon: 'hourglass',          color: '#f43f5e', defaultW: 290, defaultH: 175 },
-    quote:     { label: 'Quote',     icon: 'comment-discussion', color: '#3b82f6', defaultW: 270, defaultH: 185 },
-    news:      { label: 'News',      icon: 'newspaper',          color: '#f97316', defaultW: 290, defaultH: 290 },
-    todo:      { label: 'To-Do',     icon: 'checklist',          color: '#22c55e', defaultW: 260, defaultH: 260 },
-    calendar:  { label: 'Calendar',  icon: 'calendar',           color: '#ec4899', defaultW: 270, defaultH: 260 },
-    pomodoro:  { label: 'Pomodoro',  icon: 'stopwatch',          color: '#ef4444', defaultW: 240, defaultH: 210 },
-    currency:  { label: 'Currency',  icon: 'arrow-switch',       color: '#a855f7', defaultW: 260, defaultH: 200 },
-    rss:       { label: 'RSS Feed',  icon: 'rss',                color: '#fb923c', defaultW: 290, defaultH: 280 },
-    // Legacy alias
-    time:      { label: 'Clock',     icon: 'clock',              color: '#8b5cf6', defaultW: 240, defaultH: 175 },
-  };
+  function saveWidgets(widgets) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(widgets));
+      return true;
+    } catch (error) {
+      console.warn("360 widgets could not be saved in this browser.", error);
+      return false;
+    }
+  }
 
-  /* ── Weather helpers ───────────────────────────────────────── */
-  const WMO_ICONS = {
-    0:'sun',1:'sun',2:'cloud',3:'cloud',45:'cloud',48:'cloud',
-    51:'cloud',53:'cloud',55:'cloud',61:'cloud',63:'cloud',65:'cloud',
-    71:'cloud',73:'cloud',75:'cloud',80:'cloud',81:'cloud',82:'alert',
-    95:'alert',96:'alert',99:'alert'
-  };
-  const WMO_DESC = {
-    0:'Clear sky',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',
-    45:'Foggy',48:'Icy fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',
-    61:'Light rain',63:'Rain',65:'Heavy rain',71:'Light snow',73:'Snow',
-    75:'Heavy snow',80:'Rain showers',81:'Heavy showers',82:'Violent showers',
-    95:'Thunderstorm',96:'Thunderstorm + hail',99:'Thunderstorm + heavy hail'
-  };
+  function uid() {
+    return "w_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+  }
+
+  function isMobile() {
+    return window.matchMedia("(max-width: 640px)").matches;
+  }
+
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+  }
+
+  function setDefaultPosition(widget, index) {
+    const type = WIDGET_TYPES[widget.type] || WIDGET_TYPES.note;
+    const width = Math.min(type.width, Math.max(190, window.innerWidth - 32));
+    const height = type.height;
+    const corner = index % 4;
+    const right = corner % 2 === 1;
+    const top = corner >= 2;
+    widget.x = right ? Math.max(16, window.innerWidth - width - 20) : 20;
+    widget.y = top ? 92 + Math.floor(index / 4) * 18 : Math.max(82, window.innerHeight - height - 84 - Math.floor(index / 4) * 18);
+  }
 
   async function fetchWeather(lat, lon, unit) {
-    const tu = unit === 'F' ? 'fahrenheit' : 'celsius';
-    const [wRes, gRes] = await Promise.all([
-      fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weathercode,windspeed_10m,relative_humidity_2m,apparent_temperature&temperature_unit=${tu}&wind_speed_unit=mph`),
-      fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`)
-    ]);
-    const w = await wRes.json(), g = await gRes.json();
-    const cur = w.current, code = cur.weathercode;
+    const temperatureUnit = unit === "F" ? "fahrenheit" : "celsius";
+    const url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon +
+      "&current=temperature_2m,weather_code,wind_speed_10m,relative_humidity_2m,apparent_temperature" +
+      "&temperature_unit=" + temperatureUnit + "&wind_speed_unit=mph&timezone=auto";
+    const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    if (!response.ok) throw new Error("Weather service unavailable.");
+    const data = await response.json();
+
+    let place = {};
+    try {
+      const reverseUrl = "https://nominatim.openstreetmap.org/reverse?lat=" + lat + "&lon=" + lon + "&format=json&accept-language=en";
+      const reverseResponse = await fetch(reverseUrl, { signal: AbortSignal.timeout(8000) });
+      if (reverseResponse.ok) place = await reverseResponse.json();
+    } catch (error) {}
+
+    const current = data.current || {};
+    const weather = WEATHER[current.weather_code] || ["Current conditions", "weather"];
+    const address = place.address || {};
     return {
-      temp:     Math.round(cur.temperature_2m),
-      feels:    Math.round(cur.apparent_temperature),
+      temperature: Math.round(current.temperature_2m),
+      feels: Math.round(current.apparent_temperature),
+      humidity: current.relative_humidity_2m,
+      wind: Math.round(current.wind_speed_10m),
       unit,
-      icon:     WMO_ICONS[code] || 'meter',
-      desc:     WMO_DESC[code]  || 'Unknown',
-      city:     g.address?.city || g.address?.town || g.address?.village || 'Your location',
-      wind:     Math.round(cur.windspeed_10m),
-      humidity: cur.relative_humidity_2m
+      description: weather[0],
+      icon: weather[1],
+      city: address.city || address.town || address.village || address.municipality || "Your location"
     };
   }
 
-  /* ── Mock stocks ───────────────────────────────────────────── */
-  const BASE_STOCKS = [
-    { symbol: 'AAPL',  name: 'Apple',     price: 213.49, change: +1.23 },
-    { symbol: 'GOOGL', name: 'Google',    price: 178.22, change: -0.87 },
-    { symbol: 'MSFT',  name: 'Microsoft', price: 425.52, change: +2.15 },
-    { symbol: 'TSLA',  name: 'Tesla',     price: 248.91, change: -3.41 },
-    { symbol: 'AMZN',  name: 'Amazon',    price: 202.60, change: +1.05 },
-  ];
-
-  /* ── Quotes ────────────────────────────────────────────────── */
-  const QUOTES = [
-    { text: 'The secret of getting ahead is getting started.',            author: 'Mark Twain' },
-    { text: "It does not matter how slowly you go — just don't stop.",    author: 'Confucius' },
-    { text: 'Build. Break. Learn. Repeat.',                               author: 'Unknown' },
-    { text: "Code is like humor. When you have to explain it, it's bad.", author: 'Cory House' },
-    { text: 'Simplicity is the soul of efficiency.',                      author: 'Austin Freeman' },
-    { text: 'Make it work, make it right, make it fast.',                 author: 'Kent Beck' },
-    { text: 'Stay focused and never stop.',                               author: '360 Digital' },
-    { text: 'Every expert was once a beginner.',                          author: 'Helen Hayes' },
-    { text: 'Dream big. Start small. Act now.',                           author: 'Robin Sharma' },
-    { text: 'Progress, not perfection.',                                  author: 'Unknown' },
-    { text: 'Act as if what you do makes a difference. It does.',         author: 'William James' },
-    { text: 'The best way to predict the future is to create it.',        author: 'Peter Drucker' },
-    { text: 'Focus is the art of knowing what to ignore.',                author: 'Unknown' },
-    { text: 'Small steps every day lead to big results.',                 author: 'Unknown' },
-    { text: 'Discipline is the bridge between goals and accomplishment.',  author: 'Jim Rohn' },
-  ];
-
-  /* ── News fetch ────────────────────────────────────────────── */
-  const FALLBACK_NEWS = [
-    'Global markets react to latest economic data',
-    'Tech giants report strong quarterly earnings',
-    'New climate policy proposals announced at summit',
-    'Scientists make breakthrough in renewable energy',
-    'Sports: Record-breaking performances this season',
-  ];
+  async function fetchStock(symbol) {
+    const url = STOCK_ENDPOINT + "?symbol=" + encodeURIComponent(symbol) + "&range=1d";
+    const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(10000) });
+    const data = await response.json();
+    if (!response.ok || data.error || !Number.isFinite(Number(data.lastClose))) {
+      throw new Error(data.error || "Quote unavailable.");
+    }
+    return data;
+  }
 
   async function fetchNews(feedUrl) {
-    const url = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feedUrl || 'https://feeds.bbci.co.uk/news/rss.xml')}&count=6`;
-    const res  = await fetch(url);
-    const data = await res.json();
-    if (!data.items?.length) throw new Error('empty');
+    const url = "https://api.rss2json.com/v1/api.json?count=6&rss_url=" + encodeURIComponent(feedUrl);
+    const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    if (!response.ok) throw new Error("Feed unavailable.");
+    const data = await response.json();
+    if (!Array.isArray(data.items)) throw new Error("Feed unavailable.");
     return data.items;
   }
 
-  /* ── Currency rates (ECB via open free endpoint) ───────────── */
-  const CURRENCY_CACHE_KEY = '360_currency_cache';
-
   async function fetchRates(base) {
-    const cached = JSON.parse(localStorage.getItem(CURRENCY_CACHE_KEY) || '{}');
-    const stale  = !cached.ts || (Date.now() - cached.ts > 3600000);
-    if (!stale && cached.base === base && cached.rates) return cached.rates;
-    const res  = await fetch(`https://open.er-api.com/v6/latest/${base}`);
-    const data = await res.json();
-    if (!data.rates) throw new Error('no rates');
-    const payload = { base, rates: data.rates, ts: Date.now() };
-    localStorage.setItem(CURRENCY_CACHE_KEY, JSON.stringify(payload));
+    const cacheKey = "360_currency_cache";
+    let cached = {};
+    try { cached = JSON.parse(localStorage.getItem(cacheKey) || "{}"); } catch (error) {}
+    if (cached.base === base && cached.rates && Date.now() - cached.ts < 3600000) return cached.rates;
+
+    const response = await fetch("https://open.er-api.com/v6/latest/" + encodeURIComponent(base), {
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) throw new Error("Exchange rate service unavailable.");
+    const data = await response.json();
+    if (!data.rates) throw new Error("Exchange rates unavailable.");
+    try {
+      localStorage.setItem(cacheKey, JSON.stringify({ base, rates: data.rates, ts: Date.now() }));
+    } catch (error) {}
     return data.rates;
   }
 
-  /* ═══════════════════════════════════════════════════════════
-     INDEX MODE — renders widgets on the homepage
-  ═══════════════════════════════════════════════════════════ */
-  function startIndexMode() {
-    const host = document.getElementById('widgetBoard');
-    if (!host) return;
-    let widgets = loadWidgets();
-
-    function renderAll() {
-      host.innerHTML = '';
-      widgets.forEach(w => renderWidget(w));
-    }
-
-    function renderWidget(w) {
-      const def = WIDGET_TYPES[w.type] || WIDGET_TYPES.note;
-
-      const card = document.createElement('section');
-      card.className  = 'home-widget';
-      card.dataset.id = w.id;
-      card.dataset.type = w.type;
-      card.style.cssText = [
-        `left:${w.x ?? 20}px`,
-        `top:${w.y ?? 80}px`,
-        `width:${w.width  || def.defaultW}px`,
-        `height:${w.height || def.defaultH}px`,
-        `--widget-accent:${def.color}`,
-      ].join(';');
-
-      /* Header */
-      const header = document.createElement('div');
-      header.className = 'home-widget-header';
-      header.innerHTML = `
-        <span class="home-widget-icon">${octicon(def.icon)}</span>
-        <span class="home-widget-title">${w.title || def.label}</span>
-        <button class="home-widget-close" title="Remove widget">${octicon('x-circle')}</button>
-      `;
-
-      /* Body */
-      const body = document.createElement('div');
-      body.className = 'home-widget-body';
-
-      /* Resize handle */
-      const resizer = document.createElement('div');
-      resizer.className = 'home-widget-resizer';
-
-      card.append(header, body, resizer);
-      host.appendChild(card);
-
-      /* Close */
-      header.querySelector('.home-widget-close').addEventListener('click', e => {
-        e.stopPropagation();
-        card.style.animation = 'widgetVanish 0.22s ease forwards';
-        card.addEventListener('animationend', () => {
-          widgets = widgets.filter(ww => ww.id !== w.id);
-          saveWidgets(widgets);
-          card.remove();
-        }, { once: true });
-      });
-
-      populateWidget(w, body);
-      makeDraggable(card, header, w, widgets);
-      makeResizable(card, resizer, w, def, widgets);
-    }
-
-    renderAll();
+  function openWidgetLink(path, label) {
+    const link = element("a", "wg-inline-link", label);
+    link.href = path;
+    return link;
   }
 
-  /* ── Widget content dispatchers ────────────────────────────── */
-  function populateWidget(w, body) {
-    switch (w.type) {
-      case 'clock':
-      case 'time':      initClock(body, w);     break;
-      case 'weather':   initWeather(body, w);   break;
-      case 'note':      initNote(body, w);       break;
-      case 'stocks':    initStocks(body, w);     break;
-      case 'countdown': initCountdown(body, w); break;
-      case 'quote':     initQuote(body, w);      break;
-      case 'news':      initNews(body, w);       break;
-      case 'todo':      initTodo(body, w);       break;
-      case 'calendar':  initCalendar(body, w);   break;
-      case 'pomodoro':  initPomodoro(body, w);   break;
-      case 'currency':  initCurrency(body, w);   break;
-      case 'rss':       initRss(body, w);        break;
-      default: body.textContent = 'Unknown widget type';
-    }
+  function renderWidget(widget, host, persist, removeWidget) {
+    const definition = WIDGET_TYPES[widget.type] || WIDGET_TYPES.note;
+    const card = element("section", "home-widget");
+    card.dataset.id = widget.id;
+    card.dataset.type = widget.type;
+    const width = Math.min(Math.max(180, Number(widget.width) || definition.width), Math.max(180, window.innerWidth - 24));
+    const height = Math.min(Math.max(120, Number(widget.height) || definition.height), Math.max(120, window.innerHeight - 88));
+    widget.width = width;
+    widget.height = height;
+    widget.x = clamp(Number(widget.x) || 0, 8, Math.max(8, window.innerWidth - width - 8));
+    widget.y = clamp(Number(widget.y) || 0, 72, Math.max(72, window.innerHeight - height - 8));
+    card.style.left = widget.x + "px";
+    card.style.top = widget.y + "px";
+    card.style.width = width + "px";
+    card.style.height = height + "px";
+
+    const header = element("div", "home-widget-header");
+    header.title = "Drag to move";
+    const widgetIcon = element("span", "home-widget-icon");
+    widgetIcon.innerHTML = icon(definition.icon);
+    const title = element("span", "home-widget-title", widget.title || definition.label);
+    const close = element("button", "home-widget-close");
+    close.type = "button";
+    close.title = "Remove widget";
+    close.setAttribute("aria-label", "Remove " + (widget.title || definition.label));
+    close.innerHTML = icon("close");
+    header.append(widgetIcon, title, close);
+
+    const body = element("div", "home-widget-body");
+    const resize = element("button", "home-widget-resizer");
+    resize.type = "button";
+    resize.title = "Drag to resize";
+    resize.setAttribute("aria-label", "Resize widget");
+    card.append(header, body, resize);
+    host.appendChild(card);
+
+    close.addEventListener("click", event => {
+      event.stopPropagation();
+      card.classList.add("is-removing");
+      const remove = () => {
+        if (typeof removeWidget === "function") removeWidget(widget.id);
+        card.remove();
+      };
+      card.addEventListener("animationend", remove, { once: true });
+      window.setTimeout(remove, 220);
+    });
+
+    renderContent(widget, body, persist);
+    makeDraggable(card, header, widget, persist);
+    makeResizable(card, resize, widget, persist);
+    return card;
   }
 
-  /* ── Clock ─────────────────────────────────────────────────── */
-  function initClock(body, w) {
-    const fmt24 = w.format24 ?? false;
-    body.innerHTML = `
-      <div class="wg-clock-time">--:--:--</div>
-      <div class="wg-clock-date"></div>
-      <div class="wg-clock-greeting"></div>
-    `;
-    const timeEl  = body.querySelector('.wg-clock-time');
-    const dateEl  = body.querySelector('.wg-clock-date');
-    const greetEl = body.querySelector('.wg-clock-greeting');
-    const DAYS   = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-    const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-    const locale = w.locale   || undefined;
-    const tz     = w.timezone || undefined;
+  function makeDraggable(card, header, widget, persist) {
+    let dragging = false;
+    let startX = 0;
+    let startY = 0;
+    let originX = 0;
+    let originY = 0;
 
-    function tick() {
-      const now = new Date();
-      timeEl.textContent = now.toLocaleTimeString(locale, {
-        timeZone: tz,
-        hour: '2-digit', minute: '2-digit', second: '2-digit',
-        hour12: !fmt24
-      });
-      const d = tz ? new Date(now.toLocaleString('en-US', { timeZone: tz })) : now;
-      dateEl.textContent  = `${DAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}`;
-      const h = d.getHours();
-      greetEl.textContent = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 21 ? 'Good evening' : 'Good night';
+    header.addEventListener("pointerdown", event => {
+      if (isMobile() || event.target.closest("button,a,input,textarea,select")) return;
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      dragging = true;
+      startX = event.clientX;
+      startY = event.clientY;
+      originX = widget.x;
+      originY = widget.y;
+      card.style.zIndex = String(++topZIndex);
+      card.classList.add("is-dragging");
+      header.setPointerCapture(event.pointerId);
+    });
+
+    header.addEventListener("pointermove", event => {
+      if (!dragging) return;
+      widget.x = clamp(originX + event.clientX - startX, 8, Math.max(8, window.innerWidth - card.offsetWidth - 8));
+      widget.y = clamp(originY + event.clientY - startY, 72, Math.max(72, window.innerHeight - card.offsetHeight - 8));
+      card.style.left = widget.x + "px";
+      card.style.top = widget.y + "px";
+    });
+
+    function finish() {
+      if (!dragging) return;
+      dragging = false;
+      card.classList.remove("is-dragging");
+      persist();
     }
-    tick();
-    const iv = setInterval(tick, 1000);
-    new MutationObserver((_, obs) => {
-      if (!document.body.contains(body)) { clearInterval(iv); obs.disconnect(); }
-    }).observe(document.body, { childList: true, subtree: true });
+    header.addEventListener("pointerup", finish);
+    header.addEventListener("pointercancel", finish);
   }
 
-  /* ── Weather ───────────────────────────────────────────────── */
-  function initWeather(body, w) {
-    body.innerHTML = `<div class="wg-weather-loading">${octicon('location')} Fetching weather…</div>`;
-    const unit = w.unit || localStorage.getItem('tempUnit') || 'C';
+  function makeResizable(card, handle, widget, persist) {
+    let resizing = false;
+    let startX = 0;
+    let startY = 0;
+    let startWidth = 0;
+    let startHeight = 0;
 
-    function load(lat, lon) {
-      fetchWeather(lat, lon, unit).then(d => {
-        body.innerHTML = `
-          <div class="wg-weather-main">
-            <span class="wg-weather-icon">${octicon(d.icon)}</span>
-            <div>
-              <div class="wg-weather-temp">${d.temp}°${d.unit}</div>
-              <div class="wg-weather-desc">${d.desc}</div>
-            </div>
-          </div>
-          <div class="wg-weather-loc">${octicon('location')} ${d.city}</div>
-          <div class="wg-weather-extra">
-            <span>Feels ${d.feels}°${d.unit}</span>
-            <span>Humidity ${d.humidity}%</span>
-            <span>Wind ${d.wind} mph</span>
-          </div>
-        `;
-      }).catch(() => { body.innerHTML = `<div class="wg-weather-err">Weather unavailable</div>`; });
+    handle.addEventListener("pointerdown", event => {
+      if (isMobile()) return;
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      resizing = true;
+      startX = event.clientX;
+      startY = event.clientY;
+      startWidth = card.offsetWidth;
+      startHeight = card.offsetHeight;
+      card.style.zIndex = String(++topZIndex);
+      card.classList.add("is-resizing");
+      handle.setPointerCapture(event.pointerId);
+    });
+
+    handle.addEventListener("pointermove", event => {
+      if (!resizing) return;
+      widget.width = clamp(startWidth + event.clientX - startX, 190, Math.max(190, window.innerWidth - widget.x - 8));
+      widget.height = clamp(startHeight + event.clientY - startY, 140, Math.max(140, window.innerHeight - widget.y - 8));
+      card.style.width = widget.width + "px";
+      card.style.height = widget.height + "px";
+    });
+
+    function finish() {
+      if (!resizing) return;
+      resizing = false;
+      card.classList.remove("is-resizing");
+      persist();
     }
-
-    if (!navigator.geolocation) {
-      body.innerHTML = `<div class="wg-weather-err">Geolocation unavailable</div>`;
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      pos => load(pos.coords.latitude, pos.coords.longitude),
-      ()  => { body.innerHTML = `<div class="wg-weather-err">Location denied</div>`; }
-    );
-  }
-
-  /* ── Note ──────────────────────────────────────────────────── */
-  function initNote(body, w) {
-    const key   = `360_widget_note_${w.id}`;
-    const saved = localStorage.getItem(key) ?? w.text ?? '';
-    body.style.padding = '0';
-    body.innerHTML = `<textarea class="wg-note-area" placeholder="Type a note…" maxlength="1200">${saved}</textarea>`;
-    const ta = body.querySelector('.wg-note-area');
-    let debounce;
-    ta.addEventListener('input', () => {
-      clearTimeout(debounce);
-      debounce = setTimeout(() => localStorage.setItem(key, ta.value), 400);
+    handle.addEventListener("pointerup", finish);
+    handle.addEventListener("pointercancel", finish);
+    handle.addEventListener("keydown", event => {
+      if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) return;
+      event.preventDefault();
+      const step = event.shiftKey ? 48 : 16;
+      if (event.key === "ArrowLeft") widget.width = Math.max(190, widget.width - step);
+      if (event.key === "ArrowRight") widget.width = Math.min(window.innerWidth - widget.x - 8, widget.width + step);
+      if (event.key === "ArrowUp") widget.height = Math.max(140, widget.height - step);
+      if (event.key === "ArrowDown") widget.height = Math.min(window.innerHeight - widget.y - 8, widget.height + step);
+      card.style.width = widget.width + "px";
+      card.style.height = widget.height + "px";
+      persist();
     });
   }
 
-  /* ── Stocks ────────────────────────────────────────────────── */
-  function initStocks(body, w) {
-    const tickers = w.tickers?.length ? w.tickers : BASE_STOCKS.map(s => s.symbol);
-    const data = BASE_STOCKS
-      .filter(s => tickers.includes(s.symbol))
-      .map(s => ({
-        ...s,
-        price:  +(s.price  + (Math.random() - 0.5) * 2.4).toFixed(2),
-        change: +(s.change + (Math.random() - 0.5) * 0.6).toFixed(2),
-      }));
-
-    body.innerHTML = `
-      <div class="wg-stocks-header">
-        <span>Symbol</span><span>Price</span><span>Chg</span>
-      </div>
-      ${data.map(s => {
-        const up = s.change >= 0;
-        return `<div class="wg-stock-row">
-          <span class="wg-stock-sym">${s.symbol}</span>
-          <span class="wg-stock-name">${s.name}</span>
-          <span class="wg-stock-price">$${s.price.toFixed(2)}</span>
-          <span class="wg-stock-change ${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${Math.abs(s.change).toFixed(2)}</span>
-        </div>`;
-      }).join('')}
-      <div class="wg-stocks-note">Simulated · updates every 30s</div>
-    `;
-
-    const iv = setInterval(() => {
-      if (!document.querySelector(`[data-id="${w.id}"]`)) { clearInterval(iv); return; }
-      initStocks(body, w);
-    }, 30000);
+  function renderContent(widget, body, persist) {
+    switch (widget.type) {
+      case "clock":
+      case "time": renderClock(body, widget); break;
+      case "weather": renderWeather(body, widget); break;
+      case "note": renderNote(body, widget); break;
+      case "notes": renderNotes(body); break;
+      case "stocks": renderStocks(body, widget, persist); break;
+      case "countdown": renderCountdown(body, widget, persist); break;
+      case "quote": renderQuote(body); break;
+      case "news": renderNews(body, widget); break;
+      case "todo": renderTodo(body, widget); break;
+      case "calendar": renderCalendar(body); break;
+      case "pomodoro": renderPomodoro(body, widget); break;
+      case "currency": renderCurrency(body, widget, persist); break;
+      case "rss": renderRss(body, widget, persist); break;
+      default: body.textContent = "Unknown widget type.";
+    }
   }
 
-  /* ── Countdown ─────────────────────────────────────────────── */
-  function initCountdown(body, w) {
-    if (!w.targetDate) {
-      body.innerHTML = `<div class="wg-cd-none">No date set.<br><small>Configure in Widget Settings.</small></div>`;
-      return;
-    }
-    const eventName = w.eventName || 'Event';
-    body.innerHTML = `
-      <div class="wg-cd-event">${eventName}</div>
-      <div class="wg-cd-display">
-        <div class="wg-cd-block"><span class="wg-cd-num" id="cd-d-${w.id}">-</span><span class="wg-cd-label">days</span></div>
-        <div class="wg-cd-sep">:</div>
-        <div class="wg-cd-block"><span class="wg-cd-num" id="cd-h-${w.id}">-</span><span class="wg-cd-label">hrs</span></div>
-        <div class="wg-cd-sep">:</div>
-        <div class="wg-cd-block"><span class="wg-cd-num" id="cd-m-${w.id}">-</span><span class="wg-cd-label">min</span></div>
-        <div class="wg-cd-sep">:</div>
-        <div class="wg-cd-block"><span class="wg-cd-num" id="cd-s-${w.id}">-</span><span class="wg-cd-label">sec</span></div>
-      </div>
-    `;
-
-    function tick() {
-      const diff = new Date(w.targetDate) - new Date();
-      if (diff <= 0) {
-        body.querySelector('.wg-cd-display').innerHTML = `<div class="wg-cd-done">${octicon('check-circle')} It's here!</div>`;
-        return;
-      }
-      const d = Math.floor(diff / 86400000);
-      const h = Math.floor((diff % 86400000) / 3600000);
-      const m = Math.floor((diff % 3600000)  / 60000);
-      const s = Math.floor((diff % 60000)    / 1000);
-      const nd = document.getElementById(`cd-d-${w.id}`);
-      const nh = document.getElementById(`cd-h-${w.id}`);
-      const nm = document.getElementById(`cd-m-${w.id}`);
-      const ns = document.getElementById(`cd-s-${w.id}`);
-      if (nd) nd.textContent = d;
-      if (nh) nh.textContent = String(h).padStart(2,'0');
-      if (nm) nm.textContent = String(m).padStart(2,'0');
-      if (ns) ns.textContent = String(s).padStart(2,'0');
-    }
+  function renderClock(body, widget) {
+    const time = element("div", "wg-clock-time", "--:--");
+    const date = element("div", "wg-clock-date");
+    const greeting = element("div", "wg-clock-greeting");
+    body.append(time, date, greeting);
+    const locale = widget.locale || undefined;
+    const timezone = widget.timezone || undefined;
+    const tick = () => {
+      const now = new Date();
+      time.textContent = now.toLocaleTimeString(locale, {
+        timeZone: timezone, hour: "2-digit", minute: "2-digit", second: "2-digit",
+        hour12: widget.format24 === true ? false : undefined
+      });
+      const local = timezone ? new Date(now.toLocaleString("en-US", { timeZone: timezone })) : now;
+      date.textContent = local.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" });
+      const hour = local.getHours();
+      greeting.textContent = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : hour < 21 ? "Good evening" : "Good night";
+    };
     tick();
-    const iv = setInterval(() => {
-      if (!document.querySelector(`[data-id="${w.id}"]`)) { clearInterval(iv); return; }
+    const timer = window.setInterval(() => {
+      if (!body.isConnected) return window.clearInterval(timer);
       tick();
     }, 1000);
   }
 
-  /* ── Quote ─────────────────────────────────────────────────── */
-  function initQuote(body) {
-    const idx = new Date().getDate() % QUOTES.length;
-    const q   = QUOTES[idx];
-    body.innerHTML = `
-      <div class="wg-quote-mark">"</div>
-      <div class="wg-quote-text">${q.text}</div>
-      <div class="wg-quote-author">— ${q.author}</div>
-    `;
+  function renderWeather(body, widget) {
+    body.textContent = "Finding your local forecast…";
+    const unit = widget.unit || localStorage.getItem("tempUnit") || localStorage.getItem("360_weather_unit") || "C";
+    if (!navigator.geolocation) {
+      body.textContent = "Location is not available in this browser.";
+      body.appendChild(openWidgetLink("/weather", "Open Weather"));
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(position => {
+      fetchWeather(position.coords.latitude, position.coords.longitude, unit).then(data => {
+        if (!body.isConnected) return;
+        body.replaceChildren();
+        const main = element("div", "wg-weather-main");
+        const weatherIcon = element("span", "wg-weather-icon");
+        weatherIcon.innerHTML = icon(data.icon);
+        const details = element("div");
+        details.append(
+          element("div", "wg-weather-temp", data.temperature + "°" + data.unit),
+          element("div", "wg-weather-desc", data.description)
+        );
+        main.append(weatherIcon, details);
+        const city = element("div", "wg-weather-loc", data.city);
+        const extra = element("div", "wg-weather-extra");
+        extra.append(
+          element("span", "", "Feels " + data.feels + "°" + data.unit),
+          element("span", "", "Humidity " + (data.humidity == null ? "—" : data.humidity + "%")),
+          element("span", "", "Wind " + (Number.isFinite(data.wind) ? data.wind + " mph" : "—"))
+        );
+        body.append(main, city, extra, openWidgetLink("/weather", "Open full forecast"));
+      }).catch(() => {
+        if (!body.isConnected) return;
+        body.textContent = "Weather is unavailable right now.";
+        body.appendChild(openWidgetLink("/weather", "Open Weather"));
+      });
+    }, () => {
+      body.textContent = "Allow location access to see local conditions.";
+      body.appendChild(openWidgetLink("/weather", "Open Weather"));
+    }, { enableHighAccuracy: false, timeout: 9000, maximumAge: 600000 });
   }
 
-  /* ── News ──────────────────────────────────────────────────── */
-  async function initNews(body, w) {
-    body.innerHTML = `<div class="wg-news-loading">${octicon('newspaper')} Loading headlines…</div>`;
+  function renderNote(body, widget) {
+    const key = "360_widget_note_" + widget.id;
+    const textarea = element("textarea", "wg-note-area");
+    textarea.placeholder = "Write something to remember…";
+    textarea.maxLength = 1200;
+    try { textarea.value = localStorage.getItem(key) ?? widget.text ?? ""; } catch (error) {}
+    body.style.padding = "0";
+    const status = element("div", "wg-note-status", "Saved on this device");
+    body.append(textarea, status);
+    let debounce = null;
+    textarea.addEventListener("input", () => {
+      status.textContent = "Saving…";
+      window.clearTimeout(debounce);
+      debounce = window.setTimeout(() => {
+        try {
+          localStorage.setItem(key, textarea.value);
+          status.textContent = "Saved on this device";
+        } catch (error) {
+          status.textContent = "Could not save in this browser";
+        }
+      }, 350);
+    });
+  }
+
+  async function renderNotes(body) {
+    body.textContent = "Loading your notes…";
+    const client = window.supabaseClient;
+    const open = openWidgetLink(NOTES_PATH, "Open 360Notes");
+    if (!client) {
+      body.textContent = "Your notes are unavailable right now.";
+      body.appendChild(open);
+      return;
+    }
     try {
-      const items = await fetchNews(w.feedUrl);
-      body.innerHTML = items.map(item => `
-        <a class="wg-news-item" href="${item.link}" target="_blank" rel="noopener noreferrer">
-          <div class="wg-news-headline">${item.title}</div>
-          <div class="wg-news-meta">${new Date(item.pubDate).toLocaleDateString()}</div>
-        </a>
-      `).join('');
-    } catch {
-      body.innerHTML = FALLBACK_NEWS.map(t => `
-        <div class="wg-news-item">
-          <div class="wg-news-headline">${t}</div>
-          <div class="wg-news-meta">Today</div>
-        </div>
-      `).join('');
+      const sessionResult = await client.auth.getSession();
+      const user = sessionResult.data && sessionResult.data.session && sessionResult.data.session.user;
+      if (!user) {
+        body.textContent = "Sign in to see your saved notes.";
+        const signin = openWidgetLink("/signin?from=" + encodeURIComponent(NOTES_PATH), "Sign in");
+        body.append(signin, open);
+        return;
+      }
+      const result = await client.from("notes")
+        .select("id,title,body,updated_at")
+        .eq("user_id", user.id)
+        .is("deleted_at", null)
+        .order("updated_at", { ascending: false })
+        .limit(4);
+      if (result.error) throw result.error;
+      if (!body.isConnected) return;
+
+      body.replaceChildren();
+      const notes = result.data || [];
+      if (!notes.length) {
+        body.appendChild(element("div", "wg-widget-message", "No saved notes yet."));
+      } else {
+        const list = element("div", "wg-notes-list");
+        notes.forEach(note => {
+          const row = element("a", "wg-notes-row");
+          row.href = NOTES_PATH;
+          const title = element("strong", "", note.title || "Untitled");
+          const snippet = String(note.body || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 100);
+          const excerpt = element("span", "", snippet || "Empty note");
+          const date = element("small", "", note.updated_at ? new Date(note.updated_at).toLocaleDateString() : "");
+          row.append(title, excerpt, date);
+          list.appendChild(row);
+        });
+        body.appendChild(list);
+      }
+      body.appendChild(open);
+    } catch (error) {
+      if (!body.isConnected) return;
+      body.textContent = "Could not load your notes.";
+      body.appendChild(open);
     }
   }
 
-  /* ── To-Do ─────────────────────────────────────────────────── */
-  function initTodo(body, w) {
-    const key    = `360_widget_todo_${w.id}`;
-    let   todos  = JSON.parse(localStorage.getItem(key) || '[]');
+  function renderStocks(body, widget, persist) {
+    const tickers = Array.isArray(widget.tickers) && widget.tickers.length
+      ? widget.tickers.slice(0, 4)
+      : ["AAPL", "GOOGL", "MSFT"];
+    widget.tickers = tickers;
 
-    function save() { localStorage.setItem(key, JSON.stringify(todos)); }
+    const controls = element("div", "wg-stocks-tools");
+    const form = element("form", "wg-stocks-add");
+    const input = element("input", "wg-stocks-symbol");
+    input.placeholder = "Add ticker";
+    input.maxLength = 12;
+    input.setAttribute("aria-label", "Stock symbol");
+    const add = element("button", "", "Add");
+    add.type = "submit";
+    const refresh = element("button", "wg-stocks-refresh", "Refresh");
+    refresh.type = "button";
+    form.append(input, add);
+    controls.append(form, refresh);
+    const status = element("div", "wg-stocks-status", "Loading quotes…");
+    status.setAttribute("role", "status");
+    const list = element("div", "wg-stocks-list");
+    body.append(controls, status, list, openWidgetLink("/stocks", "Open 360 Stocks"));
+
+    let loading = false;
+    async function load() {
+      if (loading || !body.isConnected) return;
+      loading = true;
+      refresh.disabled = true;
+      status.textContent = "Updating market data…";
+      const results = await Promise.all(tickers.map(async symbol => {
+        try { return { symbol, data: await fetchStock(symbol) }; }
+        catch (error) { return { symbol, error }; }
+      }));
+      if (body.isConnected) {
+        list.replaceChildren();
+        results.forEach(result => {
+          const row = element("div", "wg-stock-row");
+          if (result.error) {
+            row.append(element("strong", "", result.symbol), element("span", "wg-stock-error", "Unavailable"));
+          } else {
+            const data = result.data;
+            const identity = element("div", "wg-stock-identity");
+            identity.append(
+              element("strong", "", data.symbol || result.symbol),
+              element("small", "", data.companyName || data.exchangeName || "")
+            );
+            let priceText = "—";
+            try {
+              priceText = new Intl.NumberFormat(undefined, {
+                style: "currency", currency: data.currency || "USD", maximumFractionDigits: 2
+              }).format(Number(data.lastClose));
+            } catch (error) {
+              priceText = Number(data.lastClose).toFixed(2);
+            }
+            const price = element("strong", "wg-stock-price", priceText);
+            const changeValue = Number(data.changePct);
+            const change = element("span", "wg-stock-change " + (changeValue >= 0 ? "up" : "down"));
+            change.textContent = Number.isFinite(changeValue)
+              ? (changeValue >= 0 ? "+" : "") + changeValue.toFixed(2) + "%"
+              : "—";
+            row.append(identity, price, change);
+          }
+          list.appendChild(row);
+        });
+        const available = results.filter(result => !result.error).length;
+        status.textContent = available
+          ? "Live data · Updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+          : "Market data is unavailable. Try again later.";
+      }
+      loading = false;
+      refresh.disabled = false;
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const symbol = input.value.trim().toUpperCase();
+      if (!/^[A-Z0-9.^=-]{1,12}$/.test(symbol)) return;
+      if (tickers.includes(symbol) || tickers.length >= 4) return;
+      tickers.push(symbol);
+      widget.tickers = tickers;
+      input.value = "";
+      persist();
+      load();
+    });
+    refresh.addEventListener("click", load);
+    load();
+
+    const timer = window.setInterval(() => {
+      if (!body.isConnected) return window.clearInterval(timer);
+      load();
+    }, 300000);
+  }
+
+  function renderCountdown(body, widget, persist) {
+    const event = element("div", "wg-cd-event");
+    const display = element("div", "wg-cd-display");
+    ["days", "hours", "minutes", "seconds"].forEach((part, index) => {
+      const block = element("div", "wg-cd-block");
+      block.append(
+        element("strong", "", index === 0 ? "0" : "00"),
+        element("small", "", ["days", "hrs", "min", "sec"][index])
+      );
+      block.dataset.part = part;
+      display.appendChild(block);
+    });
+
+    const edit = element("button", "wg-cd-edit", "Set countdown");
+    edit.type = "button";
+    const form = element("form", "wg-cd-form");
+    form.hidden = true;
+    const eventLabel = element("label", "", "Event");
+    const eventInput = element("input");
+    eventInput.name = "event";
+    eventInput.maxLength = 60;
+    eventInput.placeholder = "What are you waiting for?";
+    eventLabel.appendChild(eventInput);
+    const dateLabel = element("label", "", "Date and time");
+    const dateInput = element("input");
+    dateInput.type = "datetime-local";
+    dateInput.name = "target";
+    dateInput.required = true;
+    dateLabel.appendChild(dateInput);
+    const save = element("button", "", "Save countdown");
+    save.type = "submit";
+    form.append(eventLabel, dateLabel, save);
+    body.append(event, display, edit, form);
+
+    eventInput.value = widget.eventName || "";
+    dateInput.value = widget.targetDate ? String(widget.targetDate).slice(0, 16) : "";
 
     function render() {
-      list.innerHTML = '';
-      if (!todos.length) {
-        list.innerHTML = `<div class="wg-todo-empty">No tasks yet.</div>`;
+      const target = new Date(widget.targetDate).getTime();
+      if (!Number.isFinite(target)) {
+        event.textContent = "Choose a date to start.";
+        display.hidden = true;
+        form.hidden = false;
+        edit.textContent = "Set countdown";
         return;
       }
-      todos.forEach((t, i) => {
-        const row = document.createElement('div');
-        row.className = `wg-todo-item${t.done ? ' done' : ''}`;
-        row.innerHTML = `
-          <input type="checkbox" data-i="${i}" ${t.done ? 'checked' : ''}/>
-          <span class="wg-todo-text">${t.text}</span>
-          <button class="wg-todo-del" data-i="${i}" title="Remove">✕</button>
-        `;
+      display.hidden = false;
+      form.hidden = true;
+      edit.textContent = "Edit";
+      event.textContent = widget.eventName || "Countdown";
+      const difference = Math.max(0, target - Date.now());
+      const values = {
+        days: Math.floor(difference / 86400000),
+        hours: Math.floor(difference % 86400000 / 3600000),
+        minutes: Math.floor(difference % 3600000 / 60000),
+        seconds: Math.floor(difference % 60000 / 1000)
+      };
+      Object.entries(values).forEach(([key, value]) => {
+        const number = display.querySelector('[data-part="' + key + '"] strong');
+        number.textContent = key === "days" ? String(value) : String(value).padStart(2, "0");
+      });
+      if (!difference) event.textContent = (widget.eventName || "Your event") + " is here!";
+    }
+
+    edit.addEventListener("click", () => {
+      form.hidden = !form.hidden;
+      if (!form.hidden) eventInput.focus();
+    });
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      if (!dateInput.value) return;
+      widget.eventName = eventInput.value.trim() || "Countdown";
+      widget.targetDate = new Date(dateInput.value).toISOString();
+      persist();
+      render();
+    });
+    render();
+    const timer = window.setInterval(() => {
+      if (!body.isConnected) return window.clearInterval(timer);
+      render();
+    }, 1000);
+  }
+
+  function renderQuote(body) {
+    const quote = QUOTES[new Date().getDate() % QUOTES.length];
+    body.append(
+      element("div", "wg-quote-mark", "“"),
+      element("div", "wg-quote-text", quote[0]),
+      element("div", "wg-quote-author", "— " + quote[1])
+    );
+  }
+
+  function renderFeedItems(body, items, emptyMessage) {
+    body.replaceChildren();
+    if (!items.length) {
+      body.appendChild(element("div", "wg-widget-message", emptyMessage));
+      return;
+    }
+    items.slice(0, 6).forEach(item => {
+      let href = "";
+      try {
+        const parsed = new URL(item.link || "");
+        if (parsed.protocol === "http:" || parsed.protocol === "https:") href = parsed.href;
+      } catch (error) {}
+      const row = element(href ? "a" : "div", "wg-news-item");
+      if (href) {
+        row.href = href;
+        row.target = "_blank";
+        row.rel = "noopener noreferrer";
+      }
+      const title = element("strong", "wg-news-headline", item.title || "Untitled story");
+      const published = item.pubDate ? new Date(item.pubDate) : null;
+      const dateText = published && !Number.isNaN(published.getTime()) ? published.toLocaleDateString() : "";
+      row.append(title, element("small", "wg-news-meta", dateText));
+      body.appendChild(row);
+    });
+  }
+
+  async function renderNews(body, widget) {
+    body.textContent = "Loading headlines…";
+    try {
+      const items = await fetchNews(widget.feedUrl || "https://feeds.bbci.co.uk/news/rss.xml");
+      if (body.isConnected) renderFeedItems(body, items, "No headlines are available.");
+    } catch (error) {
+      if (body.isConnected) renderFeedItems(body, [], "News is unavailable right now.");
+    }
+  }
+
+  function renderTodo(body, widget) {
+    const key = "360_widget_todo_" + widget.id;
+    let tasks = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || "[]");
+      tasks = Array.isArray(saved) ? saved : [];
+    } catch (error) {}
+
+    const form = element("form", "wg-todo-input-row");
+    const input = element("input", "wg-todo-input");
+    input.placeholder = "Add a task…";
+    input.maxLength = 80;
+    const add = element("button", "wg-todo-add", "+");
+    add.type = "submit";
+    form.append(input, add);
+    const list = element("div", "wg-todo-list");
+    body.append(form, list);
+
+    function save() {
+      try { localStorage.setItem(key, JSON.stringify(tasks)); } catch (error) {}
+    }
+    function render() {
+      list.replaceChildren();
+      if (!tasks.length) {
+        list.appendChild(element("div", "wg-widget-message", "No tasks yet."));
+        return;
+      }
+      tasks.forEach((task, index) => {
+        const row = element("div", "wg-todo-item" + (task.done ? " done" : ""));
+        const checkbox = element("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = !!task.done;
+        checkbox.setAttribute("aria-label", "Mark task complete");
+        checkbox.addEventListener("change", () => {
+          tasks[index].done = checkbox.checked;
+          save();
+          render();
+        });
+        const label = element("span", "wg-todo-text", task.text || "");
+        const remove = element("button", "wg-todo-del", "×");
+        remove.type = "button";
+        remove.setAttribute("aria-label", "Remove task");
+        remove.addEventListener("click", () => {
+          tasks.splice(index, 1);
+          save();
+          render();
+        });
+        row.append(checkbox, label, remove);
         list.appendChild(row);
       });
     }
-
-    body.innerHTML = `
-      <div class="wg-todo-input-row">
-        <input class="wg-todo-input" placeholder="Add task…" maxlength="80"/>
-        <button class="wg-todo-add">＋</button>
-      </div>
-      <div class="wg-todo-list"></div>
-    `;
-
-    const input = body.querySelector('.wg-todo-input');
-    const list  = body.querySelector('.wg-todo-list');
-
-    function add() {
-      const txt = input.value.trim();
-      if (!txt) return;
-      todos.unshift({ text: txt, done: false });
-      save(); render(); input.value = '';
-    }
-
-    body.querySelector('.wg-todo-add').addEventListener('click', add);
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
-
-    list.addEventListener('click', e => {
-      const i = parseInt(e.target.dataset.i);
-      if (isNaN(i)) return;
-      if (e.target.type === 'checkbox') {
-        todos[i].done = e.target.checked; save(); render();
-      } else if (e.target.classList.contains('wg-todo-del')) {
-        todos.splice(i, 1); save(); render();
-      }
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      tasks.unshift({ text, done: false });
+      input.value = "";
+      save();
+      render();
     });
-
     render();
   }
 
-  /* ── Calendar ──────────────────────────────────────────────── */
-  function initCalendar(body) {
-    const now   = new Date();
-    let   year  = now.getFullYear();
-    let   month = now.getMonth();
+  function renderCalendar(body) {
+    const today = new Date();
+    let year = today.getFullYear();
+    let month = today.getMonth();
+    const names = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const days = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+    function render() {
+      body.replaceChildren();
+      const nav = element("div", "wg-cal-nav");
+      const previous = element("button", "", "‹");
+      previous.type = "button";
+      previous.setAttribute("aria-label", "Previous month");
+      const label = element("strong", "", names[month] + " " + year);
+      const next = element("button", "", "›");
+      next.type = "button";
+      next.setAttribute("aria-label", "Next month");
+      nav.append(previous, label, next);
+      const grid = element("div", "wg-cal-grid");
+      days.forEach(day => grid.appendChild(element("div", "wg-cal-daylabel", day)));
+      const offset = new Date(year, month, 1).getDay();
+      const count = new Date(year, month + 1, 0).getDate();
+      for (let i = 0; i < offset; i++) grid.appendChild(element("div"));
+      for (let day = 1; day <= count; day++) {
+        const cell = element("div", "wg-cal-day", String(day));
+        if (day === today.getDate() && month === today.getMonth() && year === today.getFullYear()) cell.classList.add("today");
+        grid.appendChild(cell);
+      }
+      previous.addEventListener("click", () => {
+        month--;
+        if (month < 0) { month = 11; year--; }
+        render();
+      });
+      next.addEventListener("click", () => {
+        month++;
+        if (month > 11) { month = 0; year++; }
+        render();
+      });
+      body.append(nav, grid);
+    }
+    render();
+  }
 
-    const MONTHS = ['January','February','March','April','May','June',
-                    'July','August','September','October','November','December'];
-    const DAYS   = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+  function renderPomodoro(body, widget) {
+    const workSeconds = (Number(widget.workMin) || 25) * 60;
+    const breakSeconds = (Number(widget.breakMin) || 5) * 60;
+    let remaining = workSeconds;
+    let running = false;
+    let onBreak = false;
+    let timer = null;
+
+    const label = element("div", "wg-pom-label", "Focus");
+    const time = element("div", "wg-pom-time", "25:00");
+    const controls = element("div", "wg-pom-controls");
+    const toggle = element("button", "wg-pom-btn", "Start");
+    const reset = element("button", "wg-pom-btn reset", "Reset");
+    toggle.type = reset.type = "button";
+    const status = element("div", "wg-pom-status");
+    controls.append(toggle, reset);
+    body.append(label, time, controls, status);
 
     function render() {
-      const first    = new Date(year, month, 1).getDay();
-      const total    = new Date(year, month + 1, 0).getDate();
-      const isToday  = (d) => d === now.getDate() && month === now.getMonth() && year === now.getFullYear();
-
-      let cells = '';
-      DAYS.forEach(d => { cells += `<div class="wg-cal-daylabel">${d}</div>`; });
-      for (let i = 0; i < first; i++) cells += `<div></div>`;
-      for (let d = 1; d <= total; d++) {
-        cells += `<div class="wg-cal-day${isToday(d) ? ' today' : ''}">${d}</div>`;
-      }
-
-      body.innerHTML = `
-        <div class="wg-cal-nav">
-          <button class="wg-cal-prev">‹</button>
-          <span class="wg-cal-label">${MONTHS[month]} ${year}</span>
-          <button class="wg-cal-next">›</button>
-        </div>
-        <div class="wg-cal-grid">${cells}</div>
-      `;
-
-      body.querySelector('.wg-cal-prev').addEventListener('click', () => {
-        month--; if (month < 0) { month = 11; year--; } render();
-      });
-      body.querySelector('.wg-cal-next').addEventListener('click', () => {
-        month++; if (month > 11) { month = 0; year++; } render();
-      });
+      time.textContent = String(Math.floor(remaining / 60)).padStart(2, "0") + ":" + String(remaining % 60).padStart(2, "0");
+      toggle.textContent = running ? "Pause" : "Start";
     }
-
-    render();
-  }
-
-  /* ── Pomodoro ──────────────────────────────────────────────── */
-  function initPomodoro(body, w) {
-    const WORK  = (w.workMin  || 25) * 60;
-    const BREAK = (w.breakMin || 5)  * 60;
-
-    let remaining = WORK;
-    let running   = false;
-    let onBreak   = false;
-    let iv        = null;
-
-    const pad = n => String(n).padStart(2, '0');
-
-    body.innerHTML = `
-      <div class="wg-pom-label">Focus</div>
-      <div class="wg-pom-time">25:00</div>
-      <div class="wg-pom-controls">
-        <button class="wg-pom-btn start">Start</button>
-        <button class="wg-pom-btn reset">Reset</button>
-      </div>
-      <div class="wg-pom-status"></div>
-    `;
-
-    const labelEl  = body.querySelector('.wg-pom-label');
-    const timeEl   = body.querySelector('.wg-pom-time');
-    const startBtn = body.querySelector('.wg-pom-btn.start');
-    const resetBtn = body.querySelector('.wg-pom-btn.reset');
-    const statusEl = body.querySelector('.wg-pom-status');
-
     function tick() {
       remaining--;
-      render();
       if (remaining <= 0) {
-        clearInterval(iv); iv = null; running = false;
+        window.clearInterval(timer);
+        timer = null;
+        running = false;
         onBreak = !onBreak;
-        remaining = onBreak ? BREAK : WORK;
-        labelEl.textContent  = onBreak ? 'Break' : 'Focus';
-        statusEl.textContent = onBreak ? '☕ Break time!' : '🎯 Back to work!';
-        render();
+        remaining = onBreak ? breakSeconds : workSeconds;
+        label.textContent = onBreak ? "Break" : "Focus";
+        status.textContent = onBreak ? "Break time." : "Back to focus.";
       }
+      render();
     }
-
-    function render() {
-      timeEl.textContent  = `${pad(Math.floor(remaining / 60))}:${pad(remaining % 60)}`;
-      startBtn.textContent = running ? 'Pause' : 'Start';
-    }
-
-    startBtn.addEventListener('click', () => {
-      if (!document.body.contains(body)) { clearInterval(iv); return; }
+    toggle.addEventListener("click", () => {
       if (running) {
-        clearInterval(iv); iv = null; running = false;
+        window.clearInterval(timer);
+        timer = null;
+        running = false;
       } else {
         running = true;
-        iv = setInterval(() => {
-          if (!document.body.contains(body)) { clearInterval(iv); return; }
+        timer = window.setInterval(() => {
+          if (!body.isConnected) {
+            window.clearInterval(timer);
+            return;
+          }
           tick();
         }, 1000);
       }
       render();
     });
-
-    resetBtn.addEventListener('click', () => {
-      clearInterval(iv); iv = null; running = false; onBreak = false;
-      remaining = WORK; labelEl.textContent = 'Focus'; statusEl.textContent = '';
+    reset.addEventListener("click", () => {
+      window.clearInterval(timer);
+      timer = null;
+      running = false;
+      onBreak = false;
+      remaining = workSeconds;
+      label.textContent = "Focus";
+      status.textContent = "";
       render();
     });
+    render();
   }
 
-  /* ── Currency ──────────────────────────────────────────────── */
-  function initCurrency(body, w) {
-    const defaultBase = w.baseCurrency || 'USD';
-    const pairs = w.pairs || ['EUR','GBP','JPY','CAD'];
-
-    body.innerHTML = `
-      <div class="wg-cur-row">
-        <select class="wg-cur-base"></select>
-        <input class="wg-cur-amount" type="number" value="1" min="0" step="any"/>
-      </div>
-      <div class="wg-cur-results"><div class="wg-cur-loading">Loading rates…</div></div>
-    `;
-
-    const baseSelect = body.querySelector('.wg-cur-base');
-    const amountIn   = body.querySelector('.wg-cur-amount');
-    const results    = body.querySelector('.wg-cur-results');
-
-    const COMMON = ['USD','EUR','GBP','JPY','CAD','AUD','CHF','CNY','INR','BRL','MXN','KRW'];
-    COMMON.forEach(c => {
-      const opt = document.createElement('option');
-      opt.value = c; opt.textContent = c;
-      if (c === defaultBase) opt.selected = true;
-      baseSelect.appendChild(opt);
+  async function renderCurrency(body, widget, persist) {
+    const base = element("select", "wg-cur-base");
+    ["USD", "EUR", "GBP", "JPY", "CAD", "AUD", "CHF", "CNY", "INR", "BRL", "MXN", "KRW"].forEach(code => {
+      const option = element("option", "", code);
+      option.value = code;
+      if (code === (widget.baseCurrency || "USD")) option.selected = true;
+      base.appendChild(option);
     });
+    const amount = element("input", "wg-cur-amount");
+    amount.type = "number";
+    amount.min = "0";
+    amount.step = "any";
+    amount.value = "1";
+    amount.setAttribute("aria-label", "Amount to convert");
+    const results = element("div", "wg-cur-results", "Loading exchange rates…");
+    const row = element("div", "wg-cur-row");
+    row.append(base, amount);
+    body.append(row, results);
 
+    let debounce = null;
     async function load() {
-      results.innerHTML = `<div class="wg-cur-loading">Loading…</div>`;
+      results.textContent = "Loading exchange rates…";
       try {
-        const base  = baseSelect.value;
-        const amt   = parseFloat(amountIn.value) || 1;
-        const rates = await fetchRates(base);
-        results.innerHTML = pairs
-          .filter(p => rates[p])
-          .map(p => {
-            const val = (rates[p] * amt).toFixed(4);
-            return `<div class="wg-cur-pair">
-              <span class="wg-cur-code">${p}</span>
-              <span class="wg-cur-val">${val}</span>
-            </div>`;
-          }).join('');
-      } catch {
-        results.innerHTML = `<div class="wg-cur-err">Rates unavailable</div>`;
+        const rates = await fetchRates(base.value);
+        if (!body.isConnected) return;
+        const value = Math.max(0, Number(amount.value) || 0);
+        results.replaceChildren();
+        ["EUR", "GBP", "JPY", "CAD"].filter(code => code !== base.value).forEach(code => {
+          const rate = rates[code];
+          if (!Number.isFinite(Number(rate))) return;
+          const output = element("div", "wg-cur-pair");
+          output.append(
+            element("span", "wg-cur-code", code),
+            element("strong", "wg-cur-val", (Number(rate) * value).toLocaleString(undefined, { maximumFractionDigits: 4 }))
+          );
+          results.appendChild(output);
+        });
+        if (!results.children.length) results.textContent = "No rates available.";
+        widget.baseCurrency = base.value;
+        persist();
+      } catch (error) {
+        results.textContent = "Exchange rates are unavailable.";
       }
     }
-
-    baseSelect.addEventListener('change', load);
-    let debounce;
-    amountIn.addEventListener('input', () => {
-      clearTimeout(debounce);
-      debounce = setTimeout(load, 400);
+    base.addEventListener("change", load);
+    amount.addEventListener("input", () => {
+      window.clearTimeout(debounce);
+      debounce = window.setTimeout(load, 350);
     });
-
     load();
   }
 
-  /* ── RSS Feed ──────────────────────────────────────────────── */
-  async function initRss(body, w) {
-    const feedUrl = w.feedUrl || 'https://feeds.bbci.co.uk/news/rss.xml';
-    body.innerHTML = `<div class="wg-news-loading">${octicon('rss')} Loading feed…</div>`;
-    try {
-      const items = await fetchNews(feedUrl);
-      body.innerHTML = items.slice(0, 6).map(item => `
-        <a class="wg-news-item" href="${item.link}" target="_blank" rel="noopener noreferrer">
-          <div class="wg-news-headline">${item.title}</div>
-          <div class="wg-news-meta">${new Date(item.pubDate).toLocaleDateString()}</div>
-        </a>
-      `).join('');
-    } catch {
-      body.innerHTML = `<div class="wg-news-err">Feed unavailable.<br><small>Check the URL in settings.</small></div>`;
-    }
-  }
+  async function renderRss(body, widget, persist) {
+    const form = element("form", "wg-rss-form");
+    const input = element("input", "wg-rss-url");
+    input.type = "url";
+    input.placeholder = "https://example.com/feed.xml";
+    input.setAttribute("aria-label", "RSS feed URL");
+    input.value = widget.feedUrl || "https://feeds.bbci.co.uk/news/rss.xml";
+    const button = element("button", "", "Load feed");
+    button.type = "submit";
+    form.append(input, button);
+    const list = element("div", "wg-rss-list");
+    body.append(form, list);
 
-  /* ═══════════════════════════════════════════════════════════
-     DRAG & RESIZE
-  ═══════════════════════════════════════════════════════════ */
-  function makeDraggable(card, header, widget, allWidgets) {
-    let sx=0, sy=0, ox=0, oy=0, dragging=false;
-    header.addEventListener('pointerdown', e => {
-      if (e.target.classList.contains('home-widget-close')) return;
-      dragging = true;
-      sx = e.clientX; sy = e.clientY;
-      ox = widget.x ?? 20; oy = widget.y ?? 80;
-      header.style.cursor = 'grabbing';
-      card.style.zIndex   = '20';
-      header.setPointerCapture(e.pointerId);
-    });
-    header.addEventListener('pointermove', e => {
-      if (!dragging) return;
-      widget.x = Math.max(0, ox + e.clientX - sx);
-      widget.y = Math.max(0, oy + e.clientY - sy);
-      card.style.left = `${widget.x}px`;
-      card.style.top  = `${widget.y}px`;
-    });
-    header.addEventListener('pointerup', () => {
-      if (!dragging) return;
-      dragging = false;
-      header.style.cursor = '';
-      card.style.zIndex   = '';
-      saveWidgets(allWidgets);
-    });
-  }
-
-  function makeResizable(card, handle, widget, def, allWidgets) {
-    const MIN_W = Math.min(def.defaultW * 0.65, 160);
-    const MIN_H = Math.min(def.defaultH * 0.65, 100);
-    let sx=0, sy=0, ow=0, oh=0, resizing=false;
-    handle.addEventListener('pointerdown', e => {
-      resizing = true;
-      sx = e.clientX; sy = e.clientY;
-      ow = widget.width  || def.defaultW;
-      oh = widget.height || def.defaultH;
-      handle.setPointerCapture(e.pointerId);
-      e.stopPropagation();
-    });
-    handle.addEventListener('pointermove', e => {
-      if (!resizing) return;
-      widget.width  = Math.max(MIN_W, ow + (e.clientX - sx));
-      widget.height = Math.max(MIN_H, oh + (e.clientY - sy));
-      card.style.width  = `${widget.width}px`;
-      card.style.height = `${widget.height}px`;
-    });
-    handle.addEventListener('pointerup', () => {
-      if (!resizing) return;
-      resizing = false;
-      saveWidgets(allWidgets);
-    });
-  }
-
-  /* ═══════════════════════════════════════════════════════════
-     SETTINGS MODE — widget management form in settings.html
-  ═══════════════════════════════════════════════════════════ */
-  function startSettingsMode() {
-    const list = document.getElementById('widgetList');
-    if (!list) return;
-
-    let widgets      = loadWidgets();
-    let selectedType = 'clock';
-
-    /* ── Type buttons ── */
-    const typeButtons = document.querySelectorAll('[data-widget-type]');
-    typeButtons.forEach(btn => {
-      btn.addEventListener('click', () => {
-        typeButtons.forEach(b => b.classList.remove('wf-type-active'));
-        btn.classList.add('wf-type-active');
-        selectedType = btn.dataset.widgetType;
-        updateFields(selectedType);
-      });
-    });
-
-    function updateFields(type) {
-      const show = id => { const el = document.getElementById(id); if (el) el.style.display = ''; };
-      const hide = id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; };
-      ['wf-note-fields','wf-weather-fields','wf-clock-fields','wf-countdown-fields',
-       'wf-todo-fields','wf-pomodoro-fields','wf-currency-fields','wf-rss-fields']
-        .forEach(hide);
-      if (type === 'note')                     show('wf-note-fields');
-      if (type === 'weather')                  show('wf-weather-fields');
-      if (type === 'clock' || type === 'time') show('wf-clock-fields');
-      if (type === 'countdown')                show('wf-countdown-fields');
-      if (type === 'todo')                     show('wf-todo-fields');
-      if (type === 'pomodoro')                 show('wf-pomodoro-fields');
-      if (type === 'currency')                 show('wf-currency-fields');
-      if (type === 'rss')                      show('wf-rss-fields');
-    }
-
-    /* ── Form submission ── */
-    const form = document.getElementById('widgetForm');
-    if (form) {
-      form.addEventListener('submit', e => {
-        e.preventDefault();
-        const def = WIDGET_TYPES[selectedType] || WIDGET_TYPES.note;
-        const g   = id => document.getElementById(id);
-        const v   = id => g(id)?.value.trim() ?? '';
-
-        const offset = (widgets.length % 8) * 22;
-
-        widgets.push({
-          id:           uid(),
-          type:         selectedType,
-          title:        v('wf-title') || def.label,
-          width:        def.defaultW,
-          height:       def.defaultH,
-          // note
-          text:         v('wf-note-text'),
-          // weather / clock
-          unit:         g('wf-unit')?.value || 'C',
-          timezone:     v('wf-timezone'),
-          locale:       v('wf-locale'),
-          format24:     g('wf-format24')?.checked ?? false,
-          // countdown
-          targetDate:   v('wf-countdown-date') || null,
-          eventName:    v('wf-countdown-event') || 'Event',
-          // pomodoro
-          workMin:      parseInt(v('wf-work-min'))  || 25,
-          breakMin:     parseInt(v('wf-break-min')) || 5,
-          // currency
-          baseCurrency: v('wf-base-currency') || 'USD',
-          // rss / news
-          feedUrl:      v('wf-feed-url') || null,
-          x: 20 + offset,
-          y: 80 + offset,
-        });
-
-        saveWidgets(widgets);
-        form.reset();
-
-        typeButtons.forEach(b => b.classList.remove('wf-type-active'));
-        document.querySelector('[data-widget-type="clock"]')?.classList.add('wf-type-active');
-        selectedType = 'clock';
-        updateFields('clock');
-
-        refresh();
-        showToast('Widget added — drag it around on the homepage!');
-      });
-    }
-
-    /* ── Widget list ── */
-    function refresh() {
-      if (!widgets.length) {
-        list.innerHTML = `<div class="wf-empty">No widgets yet — add one above.</div>`;
+    async function load() {
+      let url;
+      try {
+        url = new URL(input.value.trim());
+        if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("Invalid protocol");
+      } catch (error) {
+        list.textContent = "Enter a valid feed URL.";
         return;
       }
-      list.innerHTML = widgets.map(w => {
-        const def = WIDGET_TYPES[w.type] || WIDGET_TYPES.note;
-        return `<div class="wf-widget-row" data-id="${w.id}">
-          <span class="wf-row-icon">${def.icon}</span>
-          <div class="wf-row-info">
-            <div class="wf-row-name">${w.title || def.label}</div>
-            <div class="wf-row-meta">${def.label} · ${w.width}×${w.height}px</div>
-          </div>
-          <button class="wf-del-btn" data-id="${w.id}" title="Delete widget">${octicon('trash')}</button>
-        </div>`;
-      }).join('');
-
-      list.querySelectorAll('.wf-del-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          widgets = widgets.filter(w => w.id !== btn.dataset.id);
-          saveWidgets(widgets);
-          refresh();
-          showToast('Widget removed.');
-        });
-      });
-    }
-
-    /* ── Toast ── */
-    function showToast(msg) {
-      let toast = document.getElementById('wf-toast');
-      if (!toast) {
-        toast = document.createElement('div');
-        toast.id = 'wf-toast';
-        Object.assign(toast.style, {
-          position: 'fixed', bottom: '28px', left: '50%',
-          transform: 'translateX(-50%) translateY(20px)',
-          background: 'linear-gradient(120deg,#3b82f6,#8b5cf6)',
-          color: '#fff', padding: '12px 24px',
-          borderRadius: '999px', fontSize: '14px', fontWeight: '600',
-          zIndex: '9999', opacity: '0',
-          transition: 'opacity .25s,transform .25s',
-          boxShadow: '0 8px 28px rgba(0,0,0,.35)',
-          pointerEvents: 'none',
-          fontFamily: '"Segoe UI",system-ui,sans-serif',
-        });
-        document.body.appendChild(toast);
+      widget.feedUrl = url.href;
+      persist();
+      list.textContent = "Loading feed…";
+      try {
+        const items = await fetchNews(url.href);
+        if (!body.isConnected) return;
+        renderFeedItems(list, items, "No posts were found in this feed.");
+      } catch (error) {
+        if (body.isConnected) list.textContent = "This feed is unavailable.";
       }
-      toast.textContent = msg;
-      requestAnimationFrame(() => {
-        toast.style.opacity   = '1';
-        toast.style.transform = 'translateX(-50%) translateY(0)';
-      });
-      clearTimeout(toast._hide);
-      toast._hide = setTimeout(() => {
-        toast.style.opacity   = '0';
-        toast.style.transform = 'translateX(-50%) translateY(20px)';
-      }, 2800);
     }
-
-    /* ── Init ── */
-    document.querySelector('[data-widget-type="clock"]')?.classList.add('wf-type-active');
-    updateFields('clock');
-    refresh();
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      load();
+    });
+    load();
   }
 
-  /* ═══════════════════════════════════════════════════════════
-     BOOT
-  ═══════════════════════════════════════════════════════════ */
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', boot);
-  } else {
-    boot();
+  function renderFeedItems(container, items, emptyMessage) {
+    container.replaceChildren();
+    if (!items.length) {
+      container.appendChild(element("div", "wg-widget-message", emptyMessage));
+      return;
+    }
+    items.slice(0, 6).forEach(item => {
+      let href = "";
+      try {
+        const url = new URL(item.link || "");
+        if (url.protocol === "https:" || url.protocol === "http:") href = url.href;
+      } catch (error) {}
+      const row = element(href ? "a" : "div", "wg-news-item");
+      if (href) {
+        row.href = href;
+        row.target = "_blank";
+        row.rel = "noopener noreferrer";
+      }
+      const title = element("strong", "wg-news-headline", item.title || "Untitled story");
+      const published = item.pubDate ? new Date(item.pubDate) : null;
+      const date = published && !Number.isNaN(published.getTime()) ? published.toLocaleDateString() : "";
+      row.append(title, element("small", "wg-news-meta", date));
+      container.appendChild(row);
+    });
+  }
+
+  function setupPicker() {
+    const picker = document.getElementById("widgetPicker");
+    const pickerList = document.getElementById("widgetPickerList");
+    const addButton = document.getElementById("widgetAddToggle");
+    const closeButton = document.getElementById("widgetPickerClose");
+    const board = document.getElementById("widgetBoard");
+    const area = document.getElementById("widgetArea");
+    if (!picker || !pickerList || !addButton || !board) return;
+
+    let widgets = loadWidgets().filter(widget => widget && widget.id && WIDGET_TYPES[widget.type]);
+    function persist() {
+      saveWidgets(widgets);
+      area.classList.toggle("has-widgets", widgets.length > 0);
+    }
+
+    function openPicker(open, restoreFocus) {
+      picker.hidden = !open;
+      addButton.setAttribute("aria-expanded", String(open));
+      if (open) pickerList.querySelector("button")?.focus();
+      else if (restoreFocus) addButton.focus();
+    }
+
+    function addWidget(type) {
+      const definition = WIDGET_TYPES[type];
+      if (!definition) return;
+      const widget = {
+        id: uid(),
+        type,
+        title: definition.label,
+        width: definition.width,
+        height: definition.height
+      };
+      setDefaultPosition(widget, widgets.length);
+      if (type === "stocks") widget.tickers = ["AAPL", "GOOGL", "MSFT"];
+      if (type === "currency") widget.baseCurrency = "USD";
+      if (type === "rss") widget.feedUrl = "https://feeds.bbci.co.uk/news/rss.xml";
+      if (type === "pomodoro") {
+        widget.workMin = 25;
+        widget.breakMin = 5;
+      }
+      widgets.push(widget);
+      persist();
+      renderAll();
+      openPicker(false, false);
+    }
+
+    function renderPicker() {
+      pickerList.replaceChildren();
+      Object.entries(WIDGET_TYPES).forEach(([type, definition]) => {
+        if (type === "time") return;
+        const button = element("button", "widget-picker-item");
+        button.type = "button";
+        const widgetIcon = element("span", "widget-picker-icon");
+        widgetIcon.innerHTML = icon(definition.icon);
+        const copy = element("span", "widget-picker-copy");
+        copy.append(
+          element("strong", "", definition.label),
+          element("small", "", definition.description)
+        );
+        button.append(widgetIcon, copy);
+        button.addEventListener("click", () => addWidget(type));
+        pickerList.appendChild(button);
+      });
+    }
+
+    function renderAll() {
+      board.replaceChildren();
+      widgets.forEach(widget => renderWidget(widget, board, persist, id => {
+        widgets = widgets.filter(item => item.id !== id);
+        persist();
+      }));
+      area.classList.toggle("has-widgets", widgets.length > 0);
+    }
+
+    addButton.addEventListener("click", () => openPicker(picker.hidden, false));
+    closeButton.addEventListener("click", () => openPicker(false, true));
+    document.addEventListener("pointerdown", event => {
+      if (!picker.hidden && !event.target.closest("#widgetDock")) openPicker(false, false);
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !picker.hidden) openPicker(false, true);
+    });
+    window.addEventListener("resize", () => {
+      if (isMobile()) return;
+      widgets.forEach(widget => {
+        const card = Array.from(board.children).find(item => item.dataset.id === widget.id);
+        if (!card) return;
+        widget.x = clamp(widget.x, 8, Math.max(8, window.innerWidth - card.offsetWidth - 8));
+        widget.y = clamp(widget.y, 72, Math.max(72, window.innerHeight - card.offsetHeight - 8));
+        card.style.left = widget.x + "px";
+        card.style.top = widget.y + "px";
+      });
+      persist();
+    });
+
+    renderPicker();
+    renderAll();
+  }
+
+  function renderAll() {
+    const board = document.getElementById("widgetBoard");
+    const area = document.getElementById("widgetArea");
+    if (!board || !area) return;
+    const widgets = loadWidgets().filter(widget => widget && widget.id && WIDGET_TYPES[widget.type]);
+    board.replaceChildren();
+    widgets.forEach(widget => renderWidget(widget, board, () => {
+      const remaining = loadWidgets().filter(item => item.id !== widget.id);
+      saveWidgets(remaining);
+      area.classList.toggle("has-widgets", remaining.length > 0);
+    }));
+    area.classList.toggle("has-widgets", widgets.length > 0);
   }
 
   function boot() {
-    startIndexMode();
-    startSettingsMode();
+    if (window.__360PinnedWidgetsLoaded) return;
+    window.__360PinnedWidgetsLoaded = true;
+    setupPicker();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot, { once: true });
+  } else {
+    boot();
   }
 })();
