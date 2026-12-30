@@ -1050,7 +1050,9 @@
   document.getElementById("unitF").classList.toggle("active", unit === "F");
 
   /* ── Auto-load last city or prompt for location ── */
-  const savedCity = localStorage.getItem("360_weather_city");
+  const requestedCity = new URLSearchParams(window.location.search).get("city");
+  if (requestedCity) document.getElementById("city").value = requestedCity;
+  const savedCity = requestedCity || localStorage.getItem("360_weather_city");
   if (savedCity) {
     loadCity(savedCity);
   }

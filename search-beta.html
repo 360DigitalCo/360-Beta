@@ -1383,6 +1383,7 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
   </style>
   <script src="assets/js/octicons.js"></script>
 <link rel="stylesheet" href="/assets/css/mobile-nav.css">
+<link rel="stylesheet" href="/assets/css/search-previews.css?v=1">
 <link rel="stylesheet" href="/assets/css/person-view.css?v=1">
 <script src="/assets/js/person-view.js?v=1"></script>
 <link rel="stylesheet" href="/assets/css/movie-view.css?v=1">
@@ -2889,6 +2890,8 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
       </label>
       <span class="tools-note">Recency is best-effort — applied as a date filter on the underlying search, not a guaranteed chronological sort.</span>
     </div>
+
+    <section id="instant-answer-preview" aria-live="polite" aria-hidden="true" aria-label="Instant answer preview"></section>
 
     <div class="results-layout">
       <aside id="knowledge-panel"></aside>
@@ -4745,6 +4748,9 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
     clearBtn.addEventListener('click', () => {
       input.value = '';
       state.query = '';
+      document.dispatchEvent(new CustomEvent('360-search-query', {
+        detail: { query: '', tab: state.tab }
+      }));
       lastSuggestQuery = '';
       state.suggestList = [];
       updateClearBtn();
@@ -4775,6 +4781,9 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
       const t = tab.getAttribute('data-tab');
       if (t === state.tab) return; // no-op if same tab
       state.tab = t;
+      document.dispatchEvent(new CustomEvent('360-search-query', {
+        detail: { query: state.query, tab: t, headers: SUPABASE_FN_HEADERS }
+      }));
       state.page = 1;
       state.searchStartTime = performance.now();
       setActiveTab(t);
@@ -5636,6 +5645,10 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
     }
 
     function doSearchCore(q) {
+      document.dispatchEvent(new CustomEvent('360-search-query', {
+        detail: { query: q, tab: state.tab, headers: SUPABASE_FN_HEADERS }
+      }));
+
       // Offline check for web/images searches
       if (!navigator.onLine && state.tab !== 'ai') {
         resultsArea.innerHTML = `
@@ -7218,10 +7231,12 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
       // only SHA-256 hashes are kept locally, and plaintext is in-memory only.
     });
 
+    window.__360SearchPreviewHeaders = SUPABASE_FN_HEADERS;
     initFromUrl();
 
   })();
   </script>
+<script src="/assets/js/search-previews.js?v=1"></script>
 <script src="/assets/js/mobile-nav.js" defer></script> <!-- too lazy to write this comment on every file but please know that this script MUST be on every html page -->
 </body>
 </html>
