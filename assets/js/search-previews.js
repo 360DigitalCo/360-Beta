@@ -511,7 +511,7 @@
             '</div>' +
             '<div class="ia-hourly">' + (hours || '<div class="ia-muted">Hourly forecast is unavailable.</div>') + '</div>' +
             weatherLocationForm(name) +
-            '<a class="ia-link" href="/weather.html">Open 360 Weather <span aria-hidden="true">→</span></a>';
+            '<a class="ia-link" href="/weather.html?city=' + encodeURIComponent(name) + '">Open 360 Weather <span aria-hidden="true">→</span></a>';
             if (requestId === state.requestId) setPanel(cardShell("Weather", name, content, "Current conditions"), "weather");
         } catch (error) {
             if (requestId !== state.requestId || error.name === "AbortError") return;
