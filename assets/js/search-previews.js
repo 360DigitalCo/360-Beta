@@ -195,7 +195,7 @@
 
     function formatNumber(value, digits) {
         const number = Number(value);
-        if (!Number.isFinite(number)) return "Not available";
+        if (value === null || value === undefined || value === "" || !Number.isFinite(number)) return "Not available";
         return number.toLocaleString(undefined, {
             minimumFractionDigits: digits == null ? 0 : digits,
             maximumFractionDigits: digits == null ? 2 : digits
@@ -204,7 +204,7 @@
 
     function formatCurrency(value, currency) {
         const number = Number(value);
-        if (!Number.isFinite(number)) return "Not available";
+        if (value === null || value === undefined || value === "" || !Number.isFinite(number)) return "Not available";
         try {
             return new Intl.NumberFormat(undefined, {
                 style: "currency",
@@ -425,7 +425,7 @@
     }
 
     function weatherTemperature(value, unit) {
-        if (!Number.isFinite(Number(value))) return "—";
+        if (value === null || value === undefined || value === "" || !Number.isFinite(Number(value))) return "—";
         return Math.round(Number(value)) + "°" + unit;
     }
 
@@ -605,6 +605,13 @@
             if (target.getFullYear() !== Number(isoDate[1]) || target.getMonth() !== Number(isoDate[2]) - 1 || target.getDate() !== Number(isoDate[3])) target = new Date(NaN);
         } else {
             target = new Date(dateText);
+            if (!/\b\d{4}\b/.test(dateText) && Number.isFinite(target.getTime())) {
+                const now = new Date();
+                target = new Date(now.getFullYear(), target.getMonth(), target.getDate(), 12);
+                if (countdown && target < new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12)) {
+                    target.setFullYear(target.getFullYear() + 1);
+                }
+            }
         }
         if (!Number.isFinite(target.getTime())) {
             const content = '<p class="ia-error">I could not interpret that date. Try a format such as January 5, 2027.</p>';
@@ -660,6 +667,7 @@
         if (text && !supportedTarget) {
             const message = document.createElement("p");
             message.className = "ia-error";
+            message.dataset.translateLanguageError = "1";
             message.textContent = "The requested language is not in this preview. Choose a supported language above.";
             panel.querySelector(".ia-translate-grid").before(message);
         }
@@ -868,6 +876,12 @@
                 utterance.lang = languageLocales[targetLanguage?.value] || "en-US";
                 window.speechSynthesis.speak(utterance);
             }
+        }
+    });
+
+    panel.addEventListener("change", event => {
+        if (event.target && event.target.id === "ia-translate-target") {
+            panel.querySelector("[data-translate-language-error]")?.remove();
         }
     });
 
