@@ -32,3 +32,51 @@
 @media (prefers-reduced-motion: reduce) {
     .mail-swipe-fill, .mail-swipe-icon { transition: none; }
 }
+
+body.mail-page #mailApp .mail-bulk-bar:not(.open) { display: none; }
+body.mail-page #mailApp .mail-bulk-bar { flex-wrap: wrap; row-gap: 6px; padding: 8px 13px; font-size: 12px; }
+body.mail-page #mailApp .mail-bulk-bar #bulkCount { flex: 1 0 100%; }
+body.mail-page #mailApp .mail-bulk-bar button { height: 32px; padding: 0 11px; font-size: 12px; }
+body.mail-page #mailApp .ml-tabs { width: 100%; box-sizing: border-box; }
+body.mail-page #inboxBadge { font-size: 11px; }
+body.mail-page .mnav-btn span:not([data-octicon]) { font-size: 11px; }
+body.mail-page #mailAdvancedSearchClear,
+body.mail-page [id^="mailAdvanced"] label,
+body.mail-page [id^="mailAdvanced"] p,
+body.mail-page [id^="mailAdvanced"] button.primary { font-size: 12px; }
+
+@media (pointer: coarse) {
+  body.mail-page #mailApp .mail-filter-chip { min-height: 34px; }
+  body.mail-page #mailApp .mi-star { min-width: 36px; min-height: 36px; }
+  body.mail-page #mailApp .mail-bulk-bar button { height: 36px; }
+  body.mail-page .mail-category-edit { min-width: 36px; }
+  body.mail-page #composeModal .fmt-btn,
+  body.mail-page #composeModal #cHtmlToggle { min-width: 36px; min-height: 36px; }
+  body.mail-page #composeModal #cFontSize,
+  body.mail-page #composeModal #cCopiesToggle { min-height: 36px; }
+  body.mail-page #sidebarToggle { min-height: 40px; }
+}
+
+@media (max-width: 720px) {
+  body.mail-page #mailApp .mail-list-scroll { padding-bottom: 88px; }
+}
+
+body.mail-page .mail-advanced-field label,
+body.mail-page .mail-advanced-checks label,
+body.mail-page .mail-advanced-search-head p,
+body.mail-page .mail-advanced-actions button { font-size: 12px; }
+
+body.mail-page #mailApp .mail-bulk-bar { flex-shrink: 0; }
+body.mail-page #mailApp.sidebar-open .mail-fab { display: none; }
+body.mail-page .user-chip-initials,
+body.mail-page .user-chip-caret { font-size: 11px; }
+@media (pointer: coarse) {
+  body.mail-page #mailApp #addDomainBtn,
+  body.mail-page #mailApp #catLabelAddBtn { min-width: 34px; min-height: 34px; }
+}
+
+body.mail-page .mail-advanced-search { margin: auto; }
+body.mail-page .mail-global-search input { text-overflow: ellipsis; }
+@media (max-width: 900px) {
+  body.mail-page #mailApp .mail-global-search kbd { display: none; }
+}
