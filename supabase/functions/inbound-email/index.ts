@@ -116,8 +116,13 @@ Deno.serve(async (req: Request) => {
   const emailId = meta.email_id as string;
   const toField = meta.to as string | string[];
   const acceptedDomains = ['@360-search.com', '@mail.360-search.com'];
-  const toAddresses = [...new Set((Array.isArray(toField) ? toField : [toField])
-    .map(value => String(value || '').toLowerCase().trim())
+  const addressList = (value: unknown) => (Array.isArray(value) ? value : [value])
+    .map(entry => String(entry || '').toLowerCase().trim())
+    .map(entry => entry.match(/<([^<>]+)>/)?.[1] || entry)
+    .filter(Boolean);
+  const headerTo = addressList(toField);
+  const headerCc = addressList(meta.cc);
+  const toAddresses = [...new Set([...headerTo, ...headerCc, ...addressList(meta.bcc)]
     .filter(address => address && acceptedDomains.some(domain => address.endsWith(domain))))];
   if (!toAddresses.length) return new Response('ok', { status: 200 });
 
@@ -331,11 +336,12 @@ Deno.serve(async (req: Request) => {
       if (ancestor?.thread_key || ancestor?.message_id) threadKey = ancestor.thread_key || ancestor.message_id;
     }
 
-    const { data: savedMessage, error } = await sb.from('inbox').insert({
+    const inbound: Record<string, unknown> = {
       owner_email: toAddr,
       direction: 'in',
       from_addr: fromAddr,
-      to_addr: toAddr,
+      to_addr: headerTo.includes(toAddr) ? toAddr : headerTo[0] || toAddr,
+      ...(headerCc.length ? { cc_addr: headerCc.join(', ') } : {}),
       subject,
       body_html: cleanBodyHtml,
       body_text: cleanBodyText,
@@ -347,7 +353,14 @@ Deno.serve(async (req: Request) => {
       in_reply_to: inReplyTo,
       references_header: referencesHeader,
       thread_key: threadKey,
-    }).select('id,owner_email_hash').single();
+    };
+    const save = () => sb.from('inbox').insert(inbound).select('id,owner_email_hash').single();
+    let { data: savedMessage, error } = await save();
+    // Keep receiving mail if this runs before the cc_addr migration.
+    if (error?.code === 'PGRST204' && inbound.cc_addr) {
+      delete inbound.cc_addr;
+      ({ data: savedMessage, error } = await save());
+    }
 
     if (error) {
       if (uploadedPaths.length) {
