@@ -116,6 +116,21 @@ function parseAttachments(value: unknown): IncomingAttachment[] {
   });
 }
 
+const ADDRESS = /^[^\s<>,;]+@[^\s<>,;]+$/;
+
+function isLocalAddress(address: string) {
+  return address.endsWith('@360-search.com') || address.endsWith('@mail.360-search.com');
+}
+
+function parseCopies(value: unknown): string[] {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value) || value.length > 20) throw new Error('Cc and Bcc can each hold up to 20 addresses.');
+  return [...new Set(value.map(entry => String(entry).trim().toLowerCase()).filter(Boolean))].map(address => {
+    if (!ADDRESS.test(address)) throw new Error(address + ' is not a valid address.');
+    return address;
+  });
+}
+
 async function profileIdsForMailbox(sbAdmin: ReturnType<typeof createClient>, mailbox: string) {
   const { data, error } = await sbAdmin.from('profiles').select('id').eq('mail_address', mailbox);
   if (error) throw new Error('Could not verify the recipient mailbox: ' + error.message);
@@ -218,6 +233,12 @@ Deno.serve(async (req: Request) => {
   try { body = await req.json(); }
   catch { return json({ error: 'Invalid JSON request body.' }, 400); }
 
+  // Lets the composer offer Cc and Bcc only once the columns exist.
+  if (body.probe === true) {
+    const { error } = await sbAdmin.from('inbox').select('cc_addr').limit(1);
+    return json({ copies: !error });
+  }
+
   const to = typeof body.to === 'string' ? body.to.trim() : '';
   const toAddr = to.toLowerCase();
   const subject = typeof body.subject === 'string' ? body.subject.trim() : '';
@@ -225,16 +246,32 @@ Deno.serve(async (req: Request) => {
   const text = typeof body.text === 'string' ? body.text : '';
   if (!to || !subject || (!html && !text)) return json({ error: 'To, subject, and message are required.' }, 400);
   if (subject.length > 998 || html.length + text.length > 1_000_000) return json({ error: 'The subject or message is too large.' }, 413);
-  if (!/^[^\s<>,;]+@[^\s<>,;]+$/.test(toAddr)) return json({ error: 'Enter one valid recipient address.' }, 400);
+  if (!ADDRESS.test(toAddr)) return json({ error: 'Enter one valid recipient address.' }, 400);
 
   const senderEmail = String(profile.mail_address).toLowerCase();
   const senderUserId = user.id;
-  const isInternal = toAddr.endsWith('@360-search.com') || toAddr.endsWith('@mail.360-search.com');
-  let recipientIds: string[] = [];
-  if (isInternal) {
-    try { recipientIds = await profileIdsForMailbox(sbAdmin, toAddr); }
+  let ccList: string[] = [];
+  let bccList: string[] = [];
+  try {
+    ccList = parseCopies(body.cc).filter(address => address !== toAddr && address !== senderEmail);
+    bccList = parseCopies(body.bcc).filter(address => address !== toAddr && address !== senderEmail && !ccList.includes(address));
+  } catch (error) {
+    return json({ error: error instanceof Error ? error.message : 'Check the Cc and Bcc addresses.' }, 400);
+  }
+  const copyColumns: Record<string, string> = {};
+  if (ccList.length) copyColumns.cc_addr = ccList.join(', ');
+
+  // 360 mailboxes get a row each. Everyone else goes through one provider send.
+  const everyone = [toAddr, ...ccList, ...bccList];
+  const localRecipients = everyone.filter(isLocalAddress);
+  const isInternal = localRecipients.length === everyone.length;
+  const mailboxes: { address: string; ids: string[] }[] = [];
+  for (const address of localRecipients) {
+    let ids: string[] = [];
+    try { ids = await profileIdsForMailbox(sbAdmin, address); }
     catch (error) { return json({ error: error instanceof Error ? error.message : 'Could not verify the recipient.' }, 503); }
-    if (!recipientIds.length) return json({ error: 'That 360 Mail address is not assigned to an account.' }, 404);
+    if (!ids.length) return json({ error: address + ' is not assigned to a 360 Mail account.' }, 404);
+    mailboxes.push({ address, ids });
   }
 
   const clientRequestId = typeof body.clientRequestId === 'string'
@@ -277,12 +314,12 @@ Deno.serve(async (req: Request) => {
 
   const inReplyTo = safeHeader(body.inReplyTo);
   const referencesHeader = safeHeader(body.references);
-  const internalMessageId = isInternal ? '<' + crypto.randomUUID() + '@360-search.com>' : null;
+  const internalMessageId = localRecipients.length ? '<' + crypto.randomUUID() + '@360-search.com>' : null;
   const requestedThreadKey = safeHeader(body.threadKey);
   const threadKey = requestedThreadKey || (referencesHeader ? referencesHeader.split(/\s+/)[0] || null : null) || inReplyTo || internalMessageId;
 
   let senderAttachments: StoredAttachment[] = [];
-  let recipientAttachments: StoredAttachment[] = [];
+  const recipientAttachments: StoredAttachment[] = [];
   try {
     senderAttachments = await uploadAttachmentsForOwners(sbAdmin, [senderUserId], rawAttachments);
 
@@ -294,6 +331,8 @@ Deno.serve(async (req: Request) => {
         direction: 'out',
         from_addr: senderEmail,
         to_addr: toAddr,
+        ...copyColumns,
+        ...(bccList.length ? { bcc_addr: bccList.join(', ') } : {}),
         subject,
         body_html: cleanHtml,
         body_text: text || null,
@@ -313,63 +352,80 @@ Deno.serve(async (req: Request) => {
       return json({ success: true, delivery: 'scheduled', scheduledAt: scheduleDate.toISOString(), clientRequestId });
     }
 
+    const sentCopy = {
+      owner_email: senderEmail,
+      sender_user_id: senderUserId,
+      client_request_id: clientRequestId,
+      direction: 'out',
+      from_addr: senderEmail,
+      to_addr: toAddr,
+      ...copyColumns,
+      ...(bccList.length ? { bcc_addr: bccList.join(', ') } : {}),
+      subject,
+      body_html: cleanHtml,
+      body_text: text || null,
+      attachments: senderAttachments,
+      read: true,
+      status: 'sent',
+      in_reply_to: inReplyTo,
+      references_header: referencesHeader,
+    };
+
+    // bcc_addr is left off these rows so blind copies stay hidden.
+    const deliverLocally = async () => {
+      const rows = [];
+      for (const mailbox of mailboxes) {
+        const stored = await uploadAttachmentsForOwners(sbAdmin, mailbox.ids, rawAttachments);
+        recipientAttachments.push(...stored);
+        rows.push({
+          owner_email: mailbox.address,
+          sender_user_id: senderUserId,
+          client_request_id: clientRequestId,
+          direction: 'in',
+          from_addr: senderEmail,
+          to_addr: toAddr,
+          ...copyColumns,
+          subject,
+          body_html: cleanHtml,
+          body_text: text || null,
+          attachments: stored,
+          resend_id: null,
+          read: false,
+          status: 'sent',
+          expires_at: expiresAt ? expiresAt.toISOString() : null,
+          self_destruct: selfDestruct,
+          in_reply_to: inReplyTo,
+          references_header: referencesHeader,
+          message_id: internalMessageId,
+          thread_key: threadKey,
+        });
+      }
+      // A single insert either delivers every local copy or none of them.
+      const { error } = await sbAdmin.from('inbox').insert(rows);
+      if (error) throw error;
+    };
+
     if (isInternal) {
-      recipientAttachments = await uploadAttachmentsForOwners(sbAdmin, recipientIds, rawAttachments);
+      // Writing to yourself stores one sent and one received row under the same owner.
       const sentRow = await sbAdmin.from('inbox').insert({
-        owner_email: senderEmail,
-        sender_user_id: senderUserId,
-        client_request_id: clientRequestId,
-        direction: 'out',
-        from_addr: senderEmail,
-        to_addr: toAddr,
-        subject,
-        body_html: cleanHtml,
-        body_text: text || null,
-        attachments: senderAttachments,
+        ...sentCopy,
         resend_id: null,
-        read: true,
-        status: 'sent',
-        in_reply_to: inReplyTo,
-        references_header: referencesHeader,
         message_id: internalMessageId,
         thread_key: threadKey,
       }).select('id').single();
       if (sentRow.error) {
         if (sentRow.error.code === '23505') {
           await removeStoredAttachments(sbAdmin, senderAttachments);
-          await removeStoredAttachments(sbAdmin, recipientAttachments);
           const existing = await queryExistingRequest(sbAdmin, senderEmail, clientRequestId);
           if (existing) return json({ success: true, duplicate: true, delivery: 'already-sent' });
         }
         throw sentRow.error;
       }
-
-      const recipientRow = await sbAdmin.from('inbox').insert({
-        owner_email: toAddr,
-        sender_user_id: senderUserId,
-        client_request_id: clientRequestId,
-        direction: 'in',
-        from_addr: senderEmail,
-        to_addr: toAddr,
-        subject,
-        body_html: cleanHtml,
-        body_text: text || null,
-        attachments: recipientAttachments,
-        resend_id: null,
-        read: false,
-        status: 'sent',
-        expires_at: expiresAt ? expiresAt.toISOString() : null,
-        self_destruct: selfDestruct,
-        in_reply_to: inReplyTo,
-        references_header: referencesHeader,
-        message_id: internalMessageId,
-        thread_key: threadKey,
-      });
-      if (recipientRow.error) {
+      try {
+        await deliverLocally();
+      } catch (error) {
         await sbAdmin.from('inbox').delete().eq('id', sentRow.data.id);
-        await removeStoredAttachments(sbAdmin, senderAttachments);
-        await removeStoredAttachments(sbAdmin, recipientAttachments);
-        throw recipientRow.error;
+        throw error;
       }
       return json({ success: true, delivery: 'internal', clientRequestId });
     }
@@ -396,6 +452,8 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         from: senderEmail,
         to: [toAddr],
+        cc: ccList.length ? ccList : undefined,
+        bcc: bccList.length ? bccList : undefined,
         subject,
         html: cleanHtml || undefined,
         text: text || '',
@@ -425,24 +483,14 @@ Deno.serve(async (req: Request) => {
     }
 
     const saved = await sbAdmin.from('inbox').insert({
-      owner_email: senderEmail,
-      sender_user_id: senderUserId,
-      client_request_id: clientRequestId,
-      direction: 'out',
-      from_addr: senderEmail,
-      to_addr: toAddr,
-      subject,
-      body_html: cleanHtml,
-      body_text: text || null,
-      attachments: senderAttachments,
+      ...sentCopy,
       resend_id: typeof resendData.id === 'string' ? resendData.id : null,
-      read: true,
-      status: 'sent',
-      in_reply_to: inReplyTo,
-      references_header: referencesHeader,
       message_id: providerMessageId,
       thread_key: threadKey || providerMessageId,
     }).select('id').single();
+
+    // The provider also delivers back to our own domains through inbound-email,
+    // so local recipients of a mixed message are not written here.
 
     if (saved.error) {
       if (saved.error.code === '23505') {

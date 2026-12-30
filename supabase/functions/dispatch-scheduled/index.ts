@@ -158,7 +158,7 @@ Deno.serve(async (req: Request) => {
   if (leaseError) console.error('Could not recover expired scheduled-mail leases:', leaseError.message);
 
   const { data: due, error } = await sbAdmin.from('inbox_readable')
-    .select('id,owner_email,from_addr,to_addr,subject,body_html,body_text,attachments,scheduled_at,expires_at,self_destruct,client_request_id,sender_user_id,message_id,in_reply_to,references_header,thread_key')
+    .select('*')
     .eq('status', 'scheduled')
     .eq('direction', 'out')
     .lte('scheduled_at', new Date().toISOString())
@@ -196,7 +196,11 @@ Deno.serve(async (req: Request) => {
     let providerResendId: string | null = null;
     try {
       const toAddr = String(candidate.to_addr || '').toLowerCase().trim();
-      const isInternal = toAddr.endsWith('@360-search.com') || toAddr.endsWith('@mail.360-search.com');
+      const list = (value: unknown) => String(value || '').split(',').map(entry => entry.trim().toLowerCase()).filter(Boolean);
+      const ccList = list(candidate.cc_addr);
+      const bccList = list(candidate.bcc_addr);
+      const everyone = [toAddr, ...ccList, ...bccList];
+      const isInternal = everyone.every(address => address.endsWith('@360-search.com') || address.endsWith('@mail.360-search.com'));
       const senderUserId = candidate.sender_user_id ? String(candidate.sender_user_id) : null;
       const storedAttachments = Array.isArray(candidate.attachments) ? candidate.attachments as AttachmentMeta[] : [];
       const resolvedAttachments: { meta: AttachmentMeta; bytes: Uint8Array }[] = [];
@@ -206,41 +210,45 @@ Deno.serve(async (req: Request) => {
       }
 
       if (isInternal) {
-        const { data: recipientProfiles, error: profileError } = await sbAdmin
-          .from('profiles').select('id').eq('mail_address', toAddr);
-        if (profileError) throw profileError;
-        const recipientIds = [...new Set((recipientProfiles || []).map((profile: { id: string }) => profile.id))];
-        if (!recipientIds.length) throw new Error('The internal recipient address is no longer assigned to an account.');
+        const sharedMessageId = candidate.message_id || '<' + crypto.randomUUID() + '@360-search.com>';
+        for (const address of everyone) {
+          const { data: recipientProfiles, error: profileError } = await sbAdmin
+            .from('profiles').select('id').eq('mail_address', address);
+          if (profileError) throw profileError;
+          const recipientIds = [...new Set((recipientProfiles || []).map((profile: { id: string }) => profile.id))];
+          if (!recipientIds.length) throw new Error('The internal recipient address is no longer assigned to an account.');
 
-        const alreadyDelivered = await existingRecipientCopy(sbAdmin, toAddr, candidate.client_request_id);
-        if (!alreadyDelivered) {
-          const recipientAttachments = await uploadPrivateAttachments(sbAdmin, resolvedAttachments, recipientIds);
-          pendingRecipientAttachments = recipientAttachments;
-          const messageId = candidate.message_id || '<' + crypto.randomUUID() + '@360-search.com>';
-          const threadKey = candidate.thread_key || candidate.in_reply_to || candidate.references_header || messageId;
-          const { error: insertError } = await sbAdmin.from('inbox').insert({
-            owner_email: toAddr,
-            sender_user_id: senderUserId,
-            client_request_id: candidate.client_request_id || null,
-            direction: 'in',
-            from_addr: candidate.from_addr,
-            to_addr: toAddr,
-            subject: candidate.subject,
-            body_html: candidate.body_html,
-            body_text: candidate.body_text,
-            attachments: recipientAttachments,
-            resend_id: null,
-            read: false,
-            status: 'sent',
-            expires_at: candidate.expires_at,
-            self_destruct: candidate.self_destruct,
-            message_id: messageId,
-            in_reply_to: candidate.in_reply_to,
-            references_header: candidate.references_header,
-            thread_key: threadKey,
-          });
-          if (insertError) throw insertError;
-          pendingRecipientAttachments = [];
+          const alreadyDelivered = await existingRecipientCopy(sbAdmin, address, candidate.client_request_id);
+          if (!alreadyDelivered) {
+            const recipientAttachments = await uploadPrivateAttachments(sbAdmin, resolvedAttachments, recipientIds);
+            pendingRecipientAttachments = recipientAttachments;
+            const messageId = sharedMessageId;
+            const threadKey = candidate.thread_key || candidate.in_reply_to || candidate.references_header || messageId;
+            const { error: insertError } = await sbAdmin.from('inbox').insert({
+              owner_email: address,
+              sender_user_id: senderUserId,
+              client_request_id: candidate.client_request_id || null,
+              direction: 'in',
+              from_addr: candidate.from_addr,
+              to_addr: toAddr,
+              ...(ccList.length ? { cc_addr: candidate.cc_addr } : {}),
+              subject: candidate.subject,
+              body_html: candidate.body_html,
+              body_text: candidate.body_text,
+              attachments: recipientAttachments,
+              resend_id: null,
+              read: false,
+              status: 'sent',
+              expires_at: candidate.expires_at,
+              self_destruct: candidate.self_destruct,
+              message_id: messageId,
+              in_reply_to: candidate.in_reply_to,
+              references_header: candidate.references_header,
+              thread_key: threadKey,
+            });
+            if (insertError) throw insertError;
+            pendingRecipientAttachments = [];
+          }
         }
       } else {
         if (!RESEND_API_KEY) throw new Error('Email delivery is not configured.');
@@ -265,6 +273,8 @@ Deno.serve(async (req: Request) => {
           body: JSON.stringify({
             from: candidate.from_addr,
             to: [toAddr],
+            cc: ccList.length ? ccList : undefined,
+            bcc: bccList.length ? bccList : undefined,
             subject: candidate.subject,
             html: candidate.body_html || undefined,
             text: candidate.body_text || '',

@@ -1185,9 +1185,12 @@
       : ":where(html){margin:0;min-height:100%;}:where(body){margin:0;padding:16px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;line-height:1.6;color:" + (darkMode ? "#e5e7eb" : "#1f2937") + ";background:transparent;overflow-wrap:anywhere;word-wrap:break-word;}:where(img,video){max-width:100%;height:auto;}:where(table){max-width:100%;}:where(pre){white-space:pre-wrap;overflow-wrap:anywhere;}:where(a){overflow-wrap:anywhere;}";
     fallback.textContent = fallbackStyle;
     head.prepend(csp, referrer, fallback);
+    const sizing = parsed.createElement("style");
+    sizing.textContent = "html,body{height:auto!important;min-height:0!important}";
+    head.appendChild(sizing);
     const script = parsed.createElement("script");
     script.setAttribute("nonce", token);
-    script.textContent = "(() => { const token = " + JSON.stringify(token) + "; const report = () => { const root = document.documentElement; const body = document.body; const height = Math.ceil(Math.max(root?.scrollHeight || 0, root?.offsetHeight || 0, body?.scrollHeight || 0, body?.offsetHeight || 0)); if (height > 0) parent.postMessage({type:'360mail:frame-height',token,height}, '*'); }; window.addEventListener('load', report); if (window.ResizeObserver) { const observer = new ResizeObserver(() => requestAnimationFrame(report)); observer.observe(document.documentElement); if (document.body) observer.observe(document.body); } if (document.fonts?.ready) document.fonts.ready.then(report).catch(() => {}); requestAnimationFrame(report); })();";
+    script.textContent = "(() => { const token = " + JSON.stringify(token) + "; const report = () => { const body = document.body; const height = body ? Math.ceil(Math.max(body.scrollHeight, body.offsetHeight)) : 0; if (height > 0) parent.postMessage({type:'360mail:frame-height',token,height}, '*'); }; window.addEventListener('load', report); if (window.ResizeObserver) { const observer = new ResizeObserver(() => requestAnimationFrame(report)); observer.observe(document.documentElement); if (document.body) observer.observe(document.body); } if (document.fonts?.ready) document.fonts.ready.then(report).catch(() => {}); requestAnimationFrame(report); })();";
     parsed.body.appendChild(script);
     return "<!doctype html>" + parsed.documentElement.outerHTML;
   }
@@ -1506,7 +1509,7 @@
     try {
       if (!message._bodyLoaded) {
         const { data, error } = await sb.from("inbox_readable")
-          .select("body_html,body_text")
+          .select("*")
           .eq("id", message.id)
           .eq("owner_email", mailAddress)
           .maybeSingle();
@@ -1514,6 +1517,10 @@
         if (!data) throw new Error("This message is no longer available.");
         message.body_html = data.body_html || "";
         message.body_text = data.body_text || message.body_text || "";
+        message.cc_addr = data.cc_addr || "";
+        message.bcc_addr = data.bcc_addr || "";
+        const addressLine = card.querySelector(".mail-thread-message-to");
+        if (addressLine) addressLine.textContent += copyLine(message);
         await decryptEmail(message);
         message._bodyLoaded = true;
       }
@@ -1613,8 +1620,8 @@
     body.replaceChildren();
     currentThreadMessages = messages.slice();
 
-    messages.forEach((message, index) => {
-      const expanded = index === messages.length - 1;
+    [...messages].reverse().forEach((message, index) => {
+      const expanded = index === 0;
       const card = document.createElement("article");
       card.className = "mail-thread-message" + (expanded ? " expanded" : "");
       card.dataset.messageId = message.id;
@@ -1638,7 +1645,7 @@
       from.textContent = senderName;
       const to = document.createElement("span");
       to.className = "mail-thread-message-to";
-      to.textContent = "To: " + (message.to_addr || "Unknown recipient");
+      to.textContent = "To: " + (message.to_addr || "Unknown recipient") + copyLine(message);
       info.append(from, to);
 
       const meta = document.createElement("time");
@@ -1843,13 +1850,15 @@
     if (!e._bodyLoaded) {
       try {
         const { data, error } = await sb.from("inbox_readable")
-          .select("body_html")
+          .select("*")
           .eq("id", id)
           .eq("owner_email", mailAddress)
           .maybeSingle();
         if (error) throw error;
         if (!data) throw new Error("This message is no longer available.");
         e.body_html = data.body_html || "";
+        e.cc_addr = data.cc_addr || "";
+        e.bcc_addr = data.bcc_addr || "";
         await decryptEmail(e);
         e._bodyLoaded = true;
       } catch (error) {
@@ -2901,6 +2910,9 @@
     currentReplyContext = null;
     currentReplyMessages = [];
     $("cTo").value      = to;
+    if ($("cCc")) $("cCc").value = "";
+    if ($("cBcc")) $("cBcc").value = "";
+    $("composeModal").classList.remove("show-copies");
     $("cSubject").value = subject;
     $("cEditor").classList.remove("hide");
     $("cHtmlSource").classList.remove("show");
@@ -2926,11 +2938,22 @@
     updateE2EEIndicator();
   }
 
+  function copyLine(message) {
+    return (message.cc_addr ? ", Cc: " + message.cc_addr : "") + (message.bcc_addr ? ", Bcc: " + message.bcc_addr : "");
+  }
+
+  function copyAddresses(id) {
+    return ($(id)?.value || "").split(/[,;\s]+/).filter(Boolean);
+  }
+
   function updateE2EEIndicator() {
     const to = $("cTo").value.trim();
     const el = $("cE2eeIndicator");
     if (!el) return;
-    if (is360Address(to) && is360Address(mailAddress)) {
+    if (copyAddresses("cCc").length || copyAddresses("cBcc").length) {
+      el.textContent = "Messages with Cc or Bcc are not end-to-end encrypted.";
+      el.className = "compose-e2ee off";
+    } else if (is360Address(to) && is360Address(mailAddress)) {
       el.textContent = "Encryption will be attempted when sent; missing keys can mean plaintext delivery.";
       el.className = "compose-e2ee pending";
     } else {
@@ -3002,7 +3025,11 @@
       // Fall back to plaintext if recipient has no public key on file.
       let e2ee = false;
       let encSubject = subject, encHtml = html, encText = text;
-      if (is360Address(to)) {
+      const cc = copyAddresses("cCc");
+      const bcc = copyAddresses("cBcc");
+      const hasCopies = cc.length > 0 || bcc.length > 0;
+      // The e2ee2 format wraps the content key for a single recipient.
+      if (is360Address(to) && !hasCopies) {
         await getOrGenerateKeyPair();
         btn.innerHTML = `<span data-octicon="lock"></span> Fetching key…`;
         if (window.Octicons) Octicons.hydrate(btn);
@@ -3017,7 +3044,7 @@
         }
       }
       const requestFingerprint = JSON.stringify({
-        to, subject, html, text, expiresAt, selfDestruct, scheduledAt,
+        to, cc, bcc, subject, html, text, expiresAt, selfDestruct, scheduledAt,
         reply: currentReplyContext || null,
         attachments: pendingAttachments.map(item => ({
           filename: item.filename,
@@ -3032,7 +3059,7 @@
         pendingSendFingerprint = requestFingerprint;
       }
       const payload = {
-        to, expiresAt, selfDestruct, scheduledAt,
+        to, cc, bcc, expiresAt, selfDestruct, scheduledAt,
         subject: encSubject, html: encHtml, text: encText, e2ee,
         clientRequestId: pendingSendRequestId,
         inReplyTo: currentReplyContext?.inReplyTo || null,
@@ -3055,6 +3082,7 @@
       if (e2ee) encryptionNote = pendingAttachments.length
         ? " Message content is encrypted; attachments are not."
         : " Message content is encrypted.";
+      else if (hasCopies) encryptionNote = " Sent without E2EE because it has Cc or Bcc.";
       else if (is360Address(to)) encryptionNote = " Sent without E2EE because a recipient key was unavailable.";
       else encryptionNote = " External delivery is not E2EE.";
       pendingSendRequestId = null;
@@ -3869,6 +3897,13 @@
   // Narrow bridge for browser-local workspace features. Authentication, delivery,
   // encryption and the existing mail database operations stay in this module.
   window.Mail360 = {
+    async supportsCopies() {
+      const { data, error } = await sb.functions.invoke("send-email", { body: { probe: true } });
+      return !error && data?.copies === true;
+    },
+    copiesChanged() {
+      updateE2EEIndicator();
+    },
     getContext() {
       return {
         user: currentUser,

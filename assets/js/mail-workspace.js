@@ -525,6 +525,9 @@
         activeDraftId = id;
         window.Mail360.openCompose();
         $('cTo').value = draft.to || '';
+        if ($('cCc')) $('cCc').value = draft.cc || '';
+        if ($('cBcc')) $('cBcc').value = draft.bcc || '';
+        $('composeModal').classList.toggle('show-copies', Boolean(draft.cc || draft.bcc));
         $('cSubject').value = draft.subject || '';
         const restoredHtml = draft.html || (draft.text ? '<p>' + escapeHtml(draft.text).replace(/\n/g, '<br>') + '</p>' : '');
         $('cEditor').innerHTML = window.DOMPurify
@@ -559,6 +562,8 @@
         return {
             id: activeDraftId || ('draft-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8)),
             to: $('cTo').value.trim(),
+            cc: $('cCc')?.value.trim() || '',
+            bcc: $('cBcc')?.value.trim() || '',
             subject: $('cSubject').value.trim(),
             html,
             text,
@@ -616,7 +621,7 @@
     }
 
     function setupDrafts() {
-        const fields = ['cTo', 'cSubject', 'cEditor', 'cHtmlSource', 'cExpireToggle', 'cExpireAt', 'cSelfDestructToggle', 'cScheduleAt'];
+        const fields = ['cTo', 'cCc', 'cBcc', 'cSubject', 'cEditor', 'cHtmlSource', 'cExpireToggle', 'cExpireAt', 'cSelfDestructToggle', 'cScheduleAt'];
         fields.forEach(id => {
             const element = $(id);
             if (!element) return;
