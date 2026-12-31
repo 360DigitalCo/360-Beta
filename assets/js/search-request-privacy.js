@@ -71,7 +71,7 @@
     }
 
     const host = url.hostname.toLowerCase();
-    if (hostMatches(host, "ep2.adtrafficquality.google")) return null;
+    if (isBlockedUrl(url.href)) return null;
 
     const isGoogle = hostMatches(host, "google.com");
     const isSyndicatedSearch = hostMatches(host, "syndicatedsearch.goog");
