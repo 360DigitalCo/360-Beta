@@ -1,4 +1,3 @@
-
 <!-- ===============================
   SEARCH.HTML V.4.0 EXTREME METASEARCH!!!
 ================================ -->
@@ -210,10 +209,6 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
     body.dark #custom-clear-btn:hover { background: rgba(255,255,255,0.20); color: var(--txtd); }
     #custom-clear-btn.visible { display: flex; }
 
-    .aura-lens-btn { flex-shrink:0; display:inline-flex; width:30px; height:30px; border-radius:50%; align-items:center; justify-content:center; color:var(--mut); margin-right:4px; text-decoration:none; transition:background .18s,color .18s; }
-    .aura-lens-btn:hover { background:rgba(0,0,0,.10); color:var(--txt); }
-    body.dark .aura-lens-btn:hover { background:rgba(255,255,255,.12); color:var(--txtd); }
-    .aura-lens-btn:focus-visible { outline:2px solid var(--a); outline-offset:2px; }
     #voice-search-btn {
       flex-shrink: 0;
       width: 30px; height: 30px;
@@ -266,7 +261,8 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
       border-radius: 18px;
       box-shadow: var(--glass-shadow), var(--glass-inset);
       z-index: 200;
-      overflow: hidden;
+      max-height: min(440px, calc(100vh - 110px));
+      overflow-y: auto;
       display: none;
       animation: suggFadeIn 0.16s cubic-bezier(.22,.68,0,1.2);
     }
@@ -296,6 +292,41 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
     .suggestion-item:last-child { border-bottom: none; }
     .suggestion-item:hover, .suggestion-item.active { background: rgba(59,130,246,0.10); }
     body.dark .suggestion-item:hover, body.dark .suggestion-item.active { background: rgba(59,130,246,0.15); }
+    .suggestion-entity {
+      min-height: 58px;
+      gap: 10px;
+      padding: 8px 12px;
+    }
+    .suggestion-entity-image {
+      width: 40px;
+      height: 40px;
+      flex: 0 0 40px;
+      object-fit: cover;
+      border-radius: 7px;
+      background: rgba(148,163,184,.16);
+    }
+    .suggestion-entity-copy {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-width: 0;
+      gap: 3px;
+    }
+    .suggestion-entity-title {
+      font-size: 14px;
+      line-height: 1.25;
+      font-weight: 600;
+    }
+    .suggestion-entity-description {
+      color: var(--mut);
+      font-size: 12px;
+      line-height: 1.25;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    body.dark .suggestion-entity-description { color: var(--mutd); }
+    .suggestion-entity .suggestion-arrow { display: none; }
 
     .suggestion-icon {
       flex-shrink: 0;
@@ -1351,6 +1382,7 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
   </style>
   <script src="assets/js/octicons.js"></script>
 <link rel="stylesheet" href="/assets/css/mobile-nav.css">
+<link rel="stylesheet" href="/assets/css/search-previews.css?v=1">
 <link rel="stylesheet" href="/assets/css/person-view.css?v=1">
 <script src="/assets/js/person-view.js?v=1"></script>
 <link rel="stylesheet" href="/assets/css/movie-view.css?v=1">
@@ -2771,8 +2803,7 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
           <button id="custom-clear-btn" aria-label="Clear search" title="Clear" data-useanimations="search-to-x" data-useanimations-interaction="click-toggle" data-useanimations-state="end">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
           </button>
-          <a aria-label="Search with your camera (AURA)" class="aura-lens-btn" href="/aura" title="Search with your camera"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg></a>
-<button id="voice-search-btn" aria-label="Search by voice" title="Search by voice" style="display:none;" data-useanimations="microphone" data-useanimations-interaction="click-replay" data-useanimations-reset="true">
+          <button id="voice-search-btn" aria-label="Search by voice" title="Search by voice" style="display:none;" data-useanimations="microphone" data-useanimations-interaction="click-replay" data-useanimations-reset="true">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
           </button>
           <button id="custom-search-btn">Search</button>
@@ -2858,6 +2889,8 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
       </label>
       <span class="tools-note">Recency is best-effort — applied as a date filter on the underlying search, not a guaranteed chronological sort.</span>
     </div>
+
+    <section id="instant-answer-preview" aria-live="polite" aria-hidden="true" aria-label="Instant answer preview"></section>
 
     <div class="results-layout">
       <aside id="knowledge-panel"></aside>
@@ -4473,39 +4506,62 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
           if (reqToken !== lastSuggestQuery) return;
           if (!inputFocused) return;
           const suggs = (data?.suggestions || []).slice(0, 8).map(s => s.text || s);
-          showSuggestions(suggs, q);
+          showSuggestions(suggs, q, data?.entities || []);
         })
         .catch(() => { /* suggestions are best-effort — fail silently */ });
     }
 
-    function showSuggestions(items, query) {
-      if (!items || !items.length || !inputFocused) { hideSuggestions(); return; }
+    function showSuggestions(items, query, entities = []) {
+      const confirmed = (Array.isArray(entities) ? entities : [])
+        .filter(entity => entity?.title && entity?.description && /^https:\/\/upload\.wikimedia\.org\//i.test(entity.thumbnail || ''));
+      if ((!items.length && !confirmed.length) || !inputFocused) { hideSuggestions(); return; }
 
-      state.suggestList = items;
+      state.suggestList = [
+        ...confirmed.map(entity => entity.title),
+        ...items
+      ];
       state.suggestIdx = -1;
       state.suggestOpen = true;
 
       const q = query.toLowerCase();
-      dropdown.innerHTML = items.map((s, i) => {
+      const entityRows = confirmed.map((entity, i) => {
+        const subtitle = [entity.alias, entity.description]
+          .filter(value => value && value.toLowerCase() !== entity.title.toLowerCase())
+          .join(' — ');
+        return '<div class="suggestion-item suggestion-entity" data-idx="' + i + '" data-val="' + escHtml(entity.title) + '">' +
+          '<img class="suggestion-entity-image" src="' + escHtml(entity.thumbnail) + '" alt="" loading="eager" referrerpolicy="no-referrer">' +
+          '<span class="suggestion-entity-copy">' +
+            '<span class="suggestion-entity-title">' + escHtml(entity.title) + '</span>' +
+            '<span class="suggestion-entity-description">' + escHtml(subtitle) + '</span>' +
+          '</span></div>';
+      }).join('');
+
+      const textRows = items.map((s, i) => {
+        const index = confirmed.length + i;
         const lower = s.toLowerCase();
         let display;
         if (lower.startsWith(q)) {
-          display = `<em>${escHtml(s.slice(0, q.length))}</em>${escHtml(s.slice(q.length))}`;
+          display = '<em>' + escHtml(s.slice(0, q.length)) + '</em>' + escHtml(s.slice(q.length));
         } else {
           display = escHtml(s);
         }
-        return `<div class="suggestion-item" data-idx="${i}" data-val="${escHtml(s)}">
-          <span class="suggestion-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></span>
-          <span class="suggestion-text">${display}</span>
-          <span class="suggestion-arrow"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></span>
-        </div>`;
+        return '<div class="suggestion-item" data-idx="' + index + '" data-val="' + escHtml(s) + '">' +
+          '<span class="suggestion-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></span>' +
+          '<span class="suggestion-text">' + display + '</span>' +
+          '<span class="suggestion-arrow"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></span>' +
+        '</div>';
       }).join('');
 
+      dropdown.innerHTML = entityRows + textRows;
       dropdown.classList.add('visible');
+
+      dropdown.querySelectorAll('.suggestion-entity-image').forEach(image => {
+        image.addEventListener('error', () => { image.style.visibility = 'hidden'; });
+      });
 
       dropdown.querySelectorAll('.suggestion-item').forEach(item => {
         item.addEventListener('mousedown', e => {
-          e.preventDefault(); // prevent blur from firing before click
+          e.preventDefault(); // prevent blur from firing before selection
           const val = item.getAttribute('data-val');
           input.value = val;
           state.query = val;
@@ -4691,6 +4747,9 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
     clearBtn.addEventListener('click', () => {
       input.value = '';
       state.query = '';
+      document.dispatchEvent(new CustomEvent('360-search-query', {
+        detail: { query: '', tab: state.tab }
+      }));
       lastSuggestQuery = '';
       state.suggestList = [];
       updateClearBtn();
@@ -4721,6 +4780,9 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
       const t = tab.getAttribute('data-tab');
       if (t === state.tab) return; // no-op if same tab
       state.tab = t;
+      document.dispatchEvent(new CustomEvent('360-search-query', {
+        detail: { query: state.query, tab: t, headers: SUPABASE_FN_HEADERS }
+      }));
       state.page = 1;
       state.searchStartTime = performance.now();
       setActiveTab(t);
@@ -5582,6 +5644,10 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
     }
 
     function doSearchCore(q) {
+      document.dispatchEvent(new CustomEvent('360-search-query', {
+        detail: { query: q, tab: state.tab, headers: SUPABASE_FN_HEADERS }
+      }));
+
       // Offline check for web/images searches
       if (!navigator.onLine && state.tab !== 'ai') {
         resultsArea.innerHTML = `
@@ -7164,10 +7230,12 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
       // only SHA-256 hashes are kept locally, and plaintext is in-memory only.
     });
 
+    window.__360SearchPreviewHeaders = SUPABASE_FN_HEADERS;
     initFromUrl();
 
   })();
   </script>
+<script src="/assets/js/search-previews.js?v=1"></script>
 <script src="/assets/js/mobile-nav.js" defer></script> <!-- too lazy to write this comment on every file but please know that this script MUST be on every html page -->
 </body>
 </html>
