@@ -815,8 +815,8 @@
         )
         .slice(0, 4)
         .map(page => {
-          const extract = page.extract.replace(/\\s+/g, ' ').trim();
-          const sentence = extract.match(/^.{35,180}?(?:[.!?](?=\\s|$)|$)/);
+          const extract = page.extract.replace(/\s+/g, ' ').trim();
+          const sentence = extract.match(/^.{35,180}?(?:[.!?](?=\s|$)|$)/);
           return {
             title: page.title,
             description: (sentence?.[0] || extract).slice(0, 180),
