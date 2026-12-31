@@ -47,7 +47,7 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
   <link rel="stylesheet" href="/assets/css/cursor.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/assets/js/360-settings.js"></script>
-  <script src="/assets/js/search-request-privacy.js?v=1"></script>
+  <script src="/assets/js/search-request-privacy.js?v=2"></script>
 
   <style>
     /* ══════════════════════════════════════════
@@ -3915,15 +3915,8 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
         return;
       }
 
-      knowledgePanel.classList.add('active');
-      knowledgePanel.innerHTML = `
-        <div class="kp-skel-img"></div>
-        <div class="kp-skel-line" style="width:70%"></div>
-        <div class="kp-skel-line" style="width:40%"></div>
-        <div class="kp-skel-line"></div>
-        <div class="kp-skel-line"></div>
-        <div class="kp-skel-line" style="width:55%"></div>
-      `;
+      // Keep the panel hidden until the entity type is known. Movies mount
+      // their own stable loading state; non-movie panels render after lookup.
 
       try {
         // Wikipedia's summary endpoint needs an EXACT page title — most real
@@ -4002,6 +3995,7 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
           ? `<div class="kp-facts">${facts.map(f => `<div class="kp-fact-row"><div class="kp-fact-label">${escHtml(f.label)}</div><div class="kp-fact-value">${f.isUrl ? `<a href="${escHtml(f.value)}" target="_blank" rel="noopener noreferrer" style="color:var(--a);text-decoration:none;">${escHtml(f.value.replace('https://', '').replace('http://', ''))}</a>` : escHtml(f.value)}</div></div>`).join('')}</div>`
           : '';
 
+        knowledgePanel.classList.add('active');
         knowledgePanel.innerHTML = `
           ${img ? `<img class="kp-image" src="${escHtml(img)}" alt="${escHtml(title || q)}" loading="lazy">` : ''}
           <div class="kp-title">${escHtml(title || q)}</div>
