@@ -47,6 +47,7 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
   <link rel="stylesheet" href="/assets/css/cursor.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/assets/js/360-settings.js"></script>
+  <script src="/assets/js/search-request-privacy.js?v=1"></script>
 
   <style>
     /* ══════════════════════════════════════════
@@ -85,6 +86,8 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
 
     /* ── Page layout — NO background set ── */
     .search-results-page {
+      position: relative;
+      isolation: isolate;
       display: flex;
       flex-direction: column;
       min-height: 100vh;
@@ -2732,7 +2735,19 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
     body.dark #classic-person-extras .kp-person-section {
       background: color-mix(in srgb, var(--glass-dark-mid) 84%, #000 16%) !important;
     }
-  </style>
+  
+    body.has-custom-bg .search-results-page::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: rgba(12, 18, 30, .14);
+    }
+    body.dark.has-custom-bg .search-results-page::before {
+      background: rgba(0, 0, 0, .22);
+    }
+</style>
 
 </head>
 <body>
@@ -3075,6 +3090,7 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
     const sb360 = (typeof supabaseClient !== 'undefined' && supabaseClient)
       ? supabaseClient
       : supabase.createClient('https://wiswfpfsjiowtrdyqpxy.supabase.co', SUPABASE_ANON_KEY);
+    const settingsReadyPromise = window.settings360Ready || Settings360.init(sb360);
 
     /* ─────────────────────────────────
        ELEMENT REFS
@@ -5258,7 +5274,7 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
 
       // Reconcile against the signed-in account once it loads, so Safe
       // Search follows you across devices instead of resetting per-browser.
-      Settings360.init(sb360).then(() => {
+      settingsReadyPromise.then(() => {
         const remote = Settings360.get('safeSearch');
         if (typeof remote === 'boolean' && remote !== state.safeSearch) {
           state.safeSearch = remote;
@@ -5293,7 +5309,7 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
         if (state.aiSummary && state.query) runAiSearch(state.query);
       });
 
-      Settings360.init(sb360).then(() => {
+      settingsReadyPromise.then(() => {
         const remote = Settings360.get('aiSummary');
         if (typeof remote === 'boolean' && remote !== state.aiSummary) {
           state.aiSummary = remote;
@@ -5309,12 +5325,17 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
        above) — no re-render needed on toggle since the same result-card
        markup is reused either way.
     ───────────────────────────────── */
+    let viewModeReadyPromise = Promise.resolve();
+
     (function setupViewModeToggle() {
       const btn = document.getElementById('view-mode-toggle');
       const label = document.getElementById('view-mode-label');
       const initialView = new URL(location.href).searchParams.get('view');
       const explicitView = initialView === 'classic' || initialView === 'normal';
       let classicMode = explicitView ? initialView === 'classic' : localStorage.getItem('360_view_mode') !== 'standard';
+      let ready = false;
+
+      btn.disabled = true;
 
       function render() {
         document.body.classList.toggle('classic-results', classicMode);
@@ -5324,27 +5345,33 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
         btn.title = classicMode ? 'Switch to normal card view' : 'Switch to classic web results';
         btn.setAttribute('aria-label', btn.title);
         btn.setAttribute('aria-pressed', String(classicMode));
+        btn.disabled = false;
         const url = new URL(location.href);
         url.searchParams.set('view', classicMode ? 'classic' : 'normal');
         history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
         syncClassicPersonSections();
       }
-      render();
 
       btn.addEventListener('click', () => {
+        if (!ready) return;
         classicMode = !classicMode;
         localStorage.setItem('360_view_mode', classicMode ? 'classic' : 'standard');
         Settings360.set('viewMode', classicMode ? 'classic' : 'standard');
         render();
       });
 
-      Settings360.init(sb360).then(() => {
-        const remote = Settings360.get('viewMode');
-        if (!explicitView && remote && remote !== (classicMode ? 'classic' : 'standard')) {
-          classicMode = remote === 'classic';
-          localStorage.setItem('360_view_mode', remote);
-          render();
+      viewModeReadyPromise = settingsReadyPromise.then(() => {
+        const saved = Settings360.get('viewMode');
+        if (!explicitView && (saved === 'classic' || saved === 'standard')) {
+          classicMode = saved === 'classic';
+        } else if (!explicitView) {
+          classicMode = localStorage.getItem('360_view_mode') !== 'standard';
         }
+        ready = true;
+        render();
+      }).catch(() => {
+        ready = true;
+        render();
       });
     })();
 
@@ -5387,7 +5414,7 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
       });
 
       // Restore saved values
-      Settings360.init(sb360).then(() => {
+      settingsReadyPromise.then(() => {
         const tr = Settings360.get('timeRange');
         const sm = Settings360.get('sortMode');
         if (tr && rangeSel.querySelector(`option[value="${tr}"]`)) {
@@ -7302,14 +7329,8 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
        BOOT
     ───────────────────────────────── */
 
-    // Seed all persisted preferences from the user's account on load (seprate from full account preferences that are saved from ACTUAL settings)
-    Settings360.init(sb360).then(() => {
-      // Note: recentSearches are no longer synced to/from the server —
-      // only SHA-256 hashes are kept locally, and plaintext is in-memory only.
-    });
-
     window.__360SearchPreviewHeaders = SUPABASE_FN_HEADERS;
-    initFromUrl();
+    viewModeReadyPromise.then(initFromUrl);
 
   })();
   </script>
