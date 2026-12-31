@@ -4491,9 +4491,9 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
 
     /* ─────────────────────────────────
        LIVE SUGGESTIONS
-       Mirror to GCSE with suppressObserver=true
-       so the observer doesn't fire on suggestion updates.
-       Use JSONP from Google Suggest as primary source.
+       360 suggestions come from the 360 autocomplete endpoint.
+       Mirroring partial queries to GCSE is optional and controlled
+       by the Google autocomplete setting above.
     ───────────────────────────────── */
     let suggestTimeout   = null;
     let lastSuggestQuery = '';
