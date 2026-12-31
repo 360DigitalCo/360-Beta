@@ -2713,6 +2713,14 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
       <span style="font-size:14px;">Dark mode</span>
       <input type="checkbox" id="darkToggle" />
     </label>
+    <h3 style="margin-top:20px;">Search</h3>
+    <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+      <span style="font-size:14px;">Google autocomplete</span>
+      <input type="checkbox" id="googleAutocompleteToggle" />
+    </label>
+    <p style="font-size:12px;line-height:1.45;opacity:.72;margin:6px 0 0;">
+      When enabled, Google may receive partial queries to provide its own suggestions. 360 suggestions work either way.
+    </p>
     <h3 style="margin-top:20px;">Cursor</h3>
     <div class="settings-label">Style</div>
     <div class="cursor-options">
@@ -3059,6 +3067,9 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
     if (resultsLayout && aiPanel && aiPanel.parentElement !== resultsLayout) {
       resultsLayout.appendChild(aiPanel);
     }
+    const movieViewHost = document.createElement('div');
+    movieViewHost.id = 'movie-view';
+    if (resultsLayout && resultsLayout.parentNode) resultsLayout.parentNode.insertBefore(movieViewHost, resultsLayout);
     const personViewHost = document.createElement('div');
     personViewHost.id = 'person-view';
     if (resultsLayout && resultsLayout.parentNode) resultsLayout.parentNode.insertBefore(personViewHost, resultsLayout);
@@ -3071,6 +3082,7 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
 
     function syncClassicPersonSections() {
       if (window.PersonView) PersonView.sync(state.tab);
+      if (window.MovieView) MovieView.sync(state.tab);
       if (!classicPersonExtras || !knowledgePanel) return;
       const extra = knowledgePanel.querySelector('#kp-person-extra');
       const gallery = document.getElementById('kp-gallery-section');
@@ -3757,6 +3769,7 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
     async function loadKnowledgePanel(q) {
       const myToken = ++kpToken; // guards against a slow earlier request clobbering a newer one
       if (window.PersonView) PersonView.clear();
+      if (window.MovieView) MovieView.clear();
       classicPersonExtras.replaceChildren();
       classicPersonExtras.classList.remove('visible');
       if (!q?.trim()) { knowledgePanel.classList.remove('active'); knowledgePanel.innerHTML = ''; return; }
@@ -3941,8 +3954,17 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
               search: name => { hideSuggestions(); doSearch(name); }
             });
           }
-          if (!isPerson && bestTitle && window.MovieView && /film|movie|miniseries|television series|TV series/i.test(wiki.description || '') && !knowledgePanel.querySelector('.mv-card')) {
-            MovieView.mount({ host: knowledgePanel, title: bestTitle, isValid: () => myToken === kpToken });
+          if (!isPerson && bestTitle && window.MovieView && /film|movie|miniseries|television series|TV series/i.test(wiki.description || '') && !knowledgePanel.querySelector('.mv-inline-card')) {
+            MovieView.mount({
+              host: movieViewHost,
+              panelHost: knowledgePanel,
+              title: bestTitle,
+              wiki,
+              isMovie: true,
+              isValid: () => myToken === kpToken,
+              getTab: () => state.tab,
+              onChange: syncKnowledgePanelLayout
+            });
           }
           if (isPerson && bestTitle && !knowledgePanel.querySelector('#kp-person-extra')) {
             knowledgePanel.insertAdjacentHTML('beforeend', `<div class="kp-person-extra" id="kp-person-extra">
@@ -4469,14 +4491,33 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
 
     /* ─────────────────────────────────
        LIVE SUGGESTIONS
-       Mirror to GCSE with suppressObserver=true
-       so the observer doesn't fire on suggestion updates.
-       Use JSONP from Google Suggest as primary source.
+       360 suggestions come from the 360 autocomplete endpoint.
+       Mirroring partial queries to GCSE is optional and controlled
+       by the Google autocomplete setting above.
     ───────────────────────────────── */
     let suggestTimeout   = null;
     let lastSuggestQuery = '';
     // Track whether input is currently focused
     let inputFocused = false;
+
+    const GOOGLE_AUTOCOMPLETE_KEY = '360_google_autocomplete_enabled';
+    const googleAutocompleteToggle = document.getElementById('googleAutocompleteToggle');
+    let googleAutocompleteEnabled = true;
+    try {
+      const savedGoogleAutocomplete = localStorage.getItem(GOOGLE_AUTOCOMPLETE_KEY);
+      if (savedGoogleAutocomplete !== null) {
+        googleAutocompleteEnabled = savedGoogleAutocomplete === 'true';
+      }
+    } catch (e) {}
+    if (googleAutocompleteToggle) {
+      googleAutocompleteToggle.checked = googleAutocompleteEnabled;
+      googleAutocompleteToggle.addEventListener('change', () => {
+        googleAutocompleteEnabled = googleAutocompleteToggle.checked;
+        try {
+          localStorage.setItem(GOOGLE_AUTOCOMPLETE_KEY, String(googleAutocompleteEnabled));
+        } catch (e) {}
+      });
+    }
 
     function fetchSuggestions(q) {
       if (!q.trim()) return;
@@ -4485,14 +4526,16 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
       if (navigator.doNotTrack === '1') return;
       lastSuggestQuery = q;
 
-      // Mirror to GCSE for its own autocomplete — suppress observer
-      const gcseInput = getGcseInput();
-      if (gcseInput) {
-        state.suppressObserver = true;
-        gcseInput.value = q;
-        gcseInput.dispatchEvent(new Event('input', { bubbles: true }));
-        gcseInput.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
-        setTimeout(() => { state.suppressObserver = false; }, 300);
+      // Only mirror partial queries to GCSE when Google autocomplete is enabled.
+      if (googleAutocompleteEnabled) {
+        const gcseInput = getGcseInput();
+        if (gcseInput) {
+          state.suppressObserver = true;
+          gcseInput.value = q;
+          gcseInput.dispatchEvent(new Event('input', { bubbles: true }));
+          gcseInput.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
+          setTimeout(() => { state.suppressObserver = false; }, 300);
+        }
       }
 
       const reqToken = q;
