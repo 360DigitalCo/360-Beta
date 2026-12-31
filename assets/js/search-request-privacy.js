@@ -2,6 +2,12 @@
   "use strict";
 
   const blockedHosts = ["ep2.adtrafficquality.google"];
+  const adResourceHosts = ["cse.google.com", "syndicatedsearch.goog"];
+  const adResourcePaths = [
+    /(?:^|\/)async-ads\.js$/i,
+    /(?:^|\/)afs\/ads\/i\/iframe\.html$/i,
+    /(?:^|\/)adsense\/search\/iframe\.html$/i
+  ];
   const trackingParameters = new Set([
     "gclid", "dclid", "gclsrc", "gbraid", "wbraid", "gad_source",
     "gad_campaignid", "_gl", "ved", "ei", "usg", "uact", "sa",
@@ -22,7 +28,15 @@
     const raw = value && typeof value.url === "string" ? value.url : String(value || "");
     try {
       const url = new URL(raw, base || global.location.href);
-      return hostMatches(url.hostname.toLowerCase(), "ep2.adtrafficquality.google");
+      const host = url.hostname.toLowerCase();
+      if (hostMatches(host, "ep2.adtrafficquality.google")) return true;
+      if (!adResourceHosts.some(domain => hostMatches(host, domain))) return false;
+
+      if (adResourcePaths.some(pattern => pattern.test(url.pathname))) return true;
+
+      // The uploaded Google ads module builds this request from its service host.
+      // It also loads the iframe endpoint found in that same module.
+      return hostMatches(host, "cse.google.com") && /(?:^|\/)cse_v2\/ads\/?$/i.test(url.pathname);
     } catch (_) {
       return false;
     }
@@ -298,6 +312,7 @@
 
   global.SearchRequestPrivacy = Object.freeze({
     sanitizeUrl: sanitizeUrl,
-    isBlockedUrl: isBlockedUrl
+    isBlockedUrl: isBlockedUrl,
+    isBlockedRequest: isBlockedUrl
   });
 })(window);
