@@ -3966,6 +3966,12 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
         const hasMovieClaims = Boolean(factsResult?.claims?.P57?.length || factsResult?.claims?.P161?.length || factsResult?.claims?.P2047?.length);
         const isMovie = Boolean(factsResult?.isMovie || (movieDescription && hasMovieClaims));
 
+        if (title && !kpTitleRelevant(q, title)) {
+          knowledgePanel.classList.remove('active');
+          knowledgePanel.replaceChildren();
+          return;
+        }
+
         if (!title && !desc && !related.length && !facts.length && !isMovie) {
           knowledgePanel.classList.remove('active');
           knowledgePanel.replaceChildren();
@@ -3989,12 +3995,6 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
             getTab: () => state.tab,
             onChange: syncKnowledgePanelLayout
           });
-          return;
-        }
-
-        if (title && !kpTitleRelevant(q, title)) {
-          knowledgePanel.classList.remove('active');
-          knowledgePanel.replaceChildren();
           return;
         }
 
