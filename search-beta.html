@@ -1384,10 +1384,10 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
   <script src="assets/js/octicons.js"></script>
 <link rel="stylesheet" href="/assets/css/mobile-nav.css">
 <link rel="stylesheet" href="/assets/css/search-previews.css?v=1">
-<link rel="stylesheet" href="/assets/css/person-view.css?v=1">
+<link rel="stylesheet" href="/assets/css/person-view.css?v=2">
 <script src="/assets/js/person-view.js?v=1"></script>
-<link rel="stylesheet" href="/assets/css/movie-view.css?v=1">
-<script src="/assets/js/movie-view.js?v=1"></script>
+<link rel="stylesheet" href="/assets/css/movie-view.css?v=2">
+<script src="/assets/js/movie-view.js?v=2"></script>
   <style id="beta-standard-serp">
     #view-mode-toggle {
       display: flex !important;
@@ -2689,6 +2689,51 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
     }
   </style>
 
+<style id="beta-search-result-legibility">
+    #knowledge-panel {
+      background: color-mix(in srgb, var(--glass-light-mid) 82%, #c2c9d4 18%) !important;
+      border-color: color-mix(in srgb, var(--glass-border) 80%, #737d8e 20%) !important;
+    }
+    body.dark #knowledge-panel {
+      background: color-mix(in srgb, var(--glass-dark-mid) 84%, #000 16%) !important;
+      border-color: color-mix(in srgb, var(--glass-border-dk) 82%, #000 18%) !important;
+    }
+    body:not(.classic-results) #custom-results-area .result-card,
+    body:not(.classic-results) #custom-results-area .web-result {
+      background: color-mix(in srgb, var(--glass-light-mid) 82%, #c2c9d4 18%) !important;
+    }
+    body.dark:not(.classic-results) #custom-results-area .result-card,
+    body.dark:not(.classic-results) #custom-results-area .web-result {
+      background: color-mix(in srgb, var(--glass-dark-mid) 84%, #000 16%) !important;
+    }
+    body.classic-results #custom-results-area .web-result,
+    body.classic-results #custom-results-area .news-result,
+    body.classic-results #custom-results-area .forum-result {
+      background: color-mix(in srgb, var(--glass-light-mid) 89%, #c2c9d4 11%) !important;
+      border-radius: 10px !important;
+      padding-left: 12px !important;
+      padding-right: 12px !important;
+      margin-bottom: 5px !important;
+    }
+    body.dark.classic-results #custom-results-area .web-result,
+    body.dark.classic-results #custom-results-area .news-result,
+    body.dark.classic-results #custom-results-area .forum-result {
+      background: color-mix(in srgb, var(--glass-dark-mid) 85%, #000 15%) !important;
+    }
+    #instant-answer-preview .ia-card {
+      background: color-mix(in srgb, var(--glass-light-mid) 82%, #c2c9d4 18%) !important;
+    }
+    body.dark #instant-answer-preview .ia-card {
+      background: color-mix(in srgb, var(--glass-dark-mid) 84%, #000 16%) !important;
+    }
+    #classic-person-extras .kp-person-section {
+      background: color-mix(in srgb, var(--glass-light-mid) 82%, #c2c9d4 18%) !important;
+    }
+    body.dark #classic-person-extras .kp-person-section {
+      background: color-mix(in srgb, var(--glass-dark-mid) 84%, #000 16%) !important;
+    }
+  </style>
+
 </head>
 <body>
   <div class="cursor-dot"></div>
@@ -3049,7 +3094,8 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
     const resultsLayout = document.querySelector('.results-layout');
     function syncKnowledgePanelLayout() {
       if (!resultsLayout || !knowledgePanel) return;
-      const hasPanelContent = knowledgePanel.classList.contains('active') && knowledgePanel.childElementCount > 0;
+      const fullPreviewActive = document.body.classList.contains('pv-active') || document.body.classList.contains('mv-active');
+      const hasPanelContent = !fullPreviewActive && knowledgePanel.classList.contains('active') && knowledgePanel.childElementCount > 0;
       resultsLayout.classList.toggle('no-kp-layout', !hasPanelContent);
     }
     if (resultsLayout && knowledgePanel && typeof MutationObserver !== 'undefined') {
@@ -3063,6 +3109,9 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
     const personViewHost = document.createElement('div');
     personViewHost.id = 'person-view';
     if (resultsLayout && resultsLayout.parentNode) resultsLayout.parentNode.insertBefore(personViewHost, resultsLayout);
+    const movieViewHost = document.createElement('div');
+    movieViewHost.id = 'movie-view';
+    if (resultsLayout && resultsLayout.parentNode) resultsLayout.parentNode.insertBefore(movieViewHost, resultsLayout);
     const classicPersonExtras = document.createElement('div');
     classicPersonExtras.id = 'classic-person-extras';
     classicPersonExtras.setAttribute('aria-live', 'polite');
@@ -3072,6 +3121,8 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
 
     function syncClassicPersonSections() {
       if (window.PersonView) PersonView.sync(state.tab);
+      if (window.MovieView) MovieView.sync(state.tab);
+      syncKnowledgePanelLayout();
       if (!classicPersonExtras || !knowledgePanel) return;
       const extra = knowledgePanel.querySelector('#kp-person-extra');
       const gallery = document.getElementById('kp-gallery-section');
@@ -3476,12 +3527,18 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
     }
 
     async function fetchWikidataFacts(title, token) {
+      const empty = { facts: [], isMovie: false, claims: {}, labels: {} };
       try {
         const entRes = await fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&sites=enwiki&titles=${encodeURIComponent(title)}&props=claims&languages=en&format=json&origin=*`);
-        if (!entRes.ok || token !== kpToken) return [];
+        if (!entRes.ok || token !== kpToken) return empty;
         const entData = await entRes.json();
         const entity = Object.values(entData.entities || {})[0];
-        if (!entity || !entity.claims || entity.id === undefined) return [];
+        if (!entity || !entity.claims || entity.id === undefined) return empty;
+
+        const claims = entity.claims;
+        const movieTypes = new Set(['Q11424', 'Q24862', 'Q202866', 'Q5398426', 'Q21191270', 'Q506240']);
+        const instanceIds = (claims.P31 || []).map(claim => claim?.mainsnak?.datavalue?.value?.id).filter(Boolean);
+        const isMovie = instanceIds.some(id => movieTypes.has(id));
 
         const rawFacts = [];
         for (const [pid, label] of Object.entries(WIKIDATA_PROPS)) {
@@ -3489,10 +3546,14 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
           if (dv) rawFacts.push({ pid, label, dv });
           if (rawFacts.length >= 14) break; // keep the useful facts without overwhelming the panel
         }
-        if (!rawFacts.length) return [];
-
         const qids = new Set();
         rawFacts.forEach(f => { if (f.dv.type === 'wikibase-entityid') qids.add(f.dv.value.id); });
+        ['P31', 'P57', 'P161', 'P136', 'P495', 'P272', 'P58', 'P162'].forEach(pid => {
+          (claims[pid] || []).slice(0, pid === 'P161' ? 8 : 5).forEach(claim => {
+            const id = claim?.mainsnak?.datavalue?.value?.id;
+            if (id) qids.add(id);
+          });
+        });
 
         let labelMap = {};
         if (qids.size) {
@@ -3531,8 +3592,8 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
           if (age > 0 && age < 130) facts.splice(1, 0, { label: 'Age', value: `${age} years` });
         }
 
-        return facts;
-      } catch (e) { return []; }
+        return { facts, isMovie, claims, labels: labelMap };
+      } catch (e) { return empty; }
     }
 
 
@@ -3758,6 +3819,7 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
     async function loadKnowledgePanel(q) {
       const myToken = ++kpToken; // guards against a slow earlier request clobbering a newer one
       if (window.PersonView) PersonView.clear();
+      if (window.MovieView) MovieView.clear();
       classicPersonExtras.replaceChildren();
       classicPersonExtras.classList.remove('visible');
       if (!q?.trim()) { knowledgePanel.classList.remove('active'); knowledgePanel.innerHTML = ''; return; }
@@ -3861,7 +3923,7 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
         const searchData = searchRes.ok ? await searchRes.json() : {};
         const bestTitle = searchData?.query?.search?.[0]?.title;
 
-        const factsPromise = bestTitle ? fetchWikidataFacts(bestTitle, myToken) : Promise.resolve([]);
+        const factsPromise = bestTitle ? fetchWikidataFacts(bestTitle, myToken) : Promise.resolve({ facts: [], isMovie: false, claims: {}, labels: {} });
         const [wikiRes, ddgRes] = await Promise.all([
           bestTitle
             ? fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(bestTitle)}`)
@@ -3889,7 +3951,7 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
         if (!title && !desc && !related.length) {
           const fallbackFacts = await factsPromise;
           if (myToken !== kpToken) return;
-          if (!fallbackFacts.length) {
+          if (!fallbackFacts.facts.length && !fallbackFacts.isMovie) {
             knowledgePanel.classList.remove('active');
             knowledgePanel.innerHTML = '';
             return;
@@ -3924,8 +3986,9 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
         knowledgePanel.querySelectorAll('.kp-pill').forEach(btn => {
           btn.addEventListener('click', () => { hideSuggestions(); doSearch(btn.dataset.q); });
         });
-        factsPromise.then(facts => {
+        factsPromise.then(factsResult => {
           if (myToken !== kpToken || !knowledgePanel.classList.contains('active')) return;
+          const facts = factsResult?.facts || [];
           const factSlot = knowledgePanel.querySelector('#kp-facts-slot');
           if (factSlot && facts.length) {
             factSlot.outerHTML = `<div class="kp-facts">${facts.map(f => `<div class="kp-fact-row"><div class="kp-fact-label">${escHtml(f.label)}</div><div class="kp-fact-value">${f.isUrl ? `<a href="${escHtml(f.value)}" target="_blank" rel="noopener noreferrer" style="color:var(--a);text-decoration:none;">${escHtml(f.value.replace(/^https?:\/\//,''))}</a>` : escHtml(f.value)}</div></div>`).join('')}</div>`;
@@ -3942,8 +4005,22 @@ NOTE: Google CSE is no longer going to work well for 360 Search beginning Januar
               search: name => { hideSuggestions(); doSearch(name); }
             });
           }
-          if (!isPerson && bestTitle && window.MovieView && /film|movie|miniseries|television series|TV series/i.test(wiki.description || '') && !knowledgePanel.querySelector('.mv-card')) {
-            MovieView.mount({ host: knowledgePanel, title: bestTitle, isValid: () => myToken === kpToken });
+          const movieDescription = /film|movie|motion picture|miniseries|television series|TV series/i.test(wiki.description || '');
+          const hasMovieClaims = Boolean(factsResult?.claims?.P57?.length || factsResult?.claims?.P161?.length || factsResult?.claims?.P2047?.length);
+          const isMovie = Boolean(factsResult?.isMovie || (movieDescription && hasMovieClaims));
+          if (!isPerson && isMovie && bestTitle && window.MovieView) {
+            MovieView.mount({
+              host: movieViewHost,
+              panelHost: knowledgePanel,
+              title: bestTitle,
+              wiki,
+              claims: factsResult.claims,
+              labels: factsResult.labels,
+              isMovie: true,
+              isValid: () => myToken === kpToken,
+              getTab: () => state.tab,
+              onChange: syncKnowledgePanelLayout
+            });
           }
           if (isPerson && bestTitle && !knowledgePanel.querySelector('#kp-person-extra')) {
             knowledgePanel.insertAdjacentHTML('beforeend', `<div class="kp-person-extra" id="kp-person-extra">
