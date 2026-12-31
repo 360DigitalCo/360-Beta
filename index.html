@@ -848,18 +848,29 @@
         .map(item => String(item?.text || item || '').trim())
         .filter(Boolean)
         .slice(0, 8);
-      let entities = Array.isArray(data?.entities) ? data.entities : [];
-      const hasUsablePreviews = entities.some(entity =>
+      const entitiesFromAutocomplete = Array.isArray(data?.entities) ? data.entities : [];
+      const usableEntities = entitiesFromAutocomplete.filter(entity =>
         entity?.title &&
         entity?.description &&
         /^https:\/\/upload\.wikimedia\.org\//i.test(entity.thumbnail || '')
       );
 
-      // The autocomplete function can return text suggestions without entity
-      // cards when its Wikidata lookup has no usable thumbnail. Fall back to
-      // one Wikipedia search request so the home dropdown still gets previews.
-      if (!hasUsablePreviews) {
-        entities = await fetchEntityPreviews(query, requestController.signal);
+      // The autocomplete function can return fewer than four entity cards
+      // when its Wikidata lookup has no usable thumbnails. Fill the remaining
+      // slots with one Wikipedia search request so the home dropdown still
+      // shows image-backed previews alongside regular suggestions.
+      entities = usableEntities.slice(0, 4);
+      if (entities.length < 4) {
+        const fallbackEntities = await fetchEntityPreviews(query, requestController.signal);
+        const knownTitles = new Set(entities.map(entity => entity.title.toLowerCase()));
+        for (const entity of fallbackEntities) {
+          const key = entity.title.toLowerCase();
+          if (!knownTitles.has(key)) {
+            entities.push(entity);
+            knownTitles.add(key);
+          }
+          if (entities.length === 4) break;
+        }
       }
       if (token !== requestNumber || !inputFocused || input.value.trim() !== query) return;
 
