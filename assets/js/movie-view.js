@@ -238,6 +238,29 @@
         '</section>';
     }
 
+    function renderWideLoading(title) {
+        return '<section class="mv-shell mv-loading-shell" aria-label="Loading movie preview" aria-busy="true">' +
+            '<div class="mv-loading-poster mv-loading-placeholder"></div>' +
+            '<div class="mv-loading-copy">' +
+                '<div class="mv-eyebrow">Movie</div>' +
+                '<h2 class="mv-name">' + esc(title) + '</h2>' +
+                '<div class="mv-loading-line mv-loading-placeholder"></div>' +
+                '<div class="mv-loading-line mv-loading-placeholder"></div>' +
+                '<div class="mv-loading-paragraph mv-loading-placeholder"></div>' +
+                '<div class="mv-loading-line mv-loading-placeholder"></div>' +
+            '</div>' +
+        '</section>';
+    }
+
+    function renderInlineLoading(title) {
+        return '<section class="mv-inline-card mv-inline-loading" aria-label="Loading movie details" aria-busy="true">' +
+            '<div><div class="mv-eyebrow">Movie</div><h3 class="mv-inline-title">' + esc(title) + '</h3></div>' +
+            '<div class="mv-loading-line mv-loading-placeholder"></div>' +
+            '<div class="mv-loading-line mv-loading-placeholder"></div>' +
+            '<p class="mv-empty">Loading movie details…</p>' +
+        '</section>';
+    }
+
     function bindActions(root) {
         if (!root) return;
         root.querySelectorAll(".mv-play").forEach(function (button) {
@@ -287,21 +310,35 @@
             state.host = opts.host;
             state.panelHost = opts.panelHost;
             state.onChange = opts.onChange || null;
-            state.movie = false;
+            state.movie = true;
             var token = ++state.token;
 
             state.host.replaceChildren();
+            state.host.innerHTML = renderWideLoading(opts.title);
             if (state.panelHost) {
-                state.panelHost.querySelectorAll(".mv-inline-card").forEach(function (card) { card.remove(); });
+                state.panelHost.replaceChildren();
+                state.panelHost.innerHTML = renderInlineLoading(opts.title);
             }
 
-            var movie = await loadMovie(opts);
-            if (!movie || token !== state.token || !opts.isValid()) return false;
+            // Claim the movie layout before the optional poster lookup starts.
+            // This prevents the generic knowledge panel from appearing briefly.
+            MovieView.sync(opts.getTab());
 
-            state.movie = true;
+            var movie = await loadMovie(opts);
+            if (token !== state.token || !opts.isValid()) return false;
+            if (!movie) {
+                state.movie = false;
+                state.host.replaceChildren();
+                state.host.classList.remove("mv-on");
+                if (state.panelHost) state.panelHost.replaceChildren();
+                document.body.classList.remove("mv-active");
+                if (state.onChange) state.onChange();
+                return false;
+            }
+
             state.host.innerHTML = renderWide(movie);
             if (state.panelHost) {
-                state.panelHost.insertAdjacentHTML("beforeend", renderInline(movie));
+                state.panelHost.innerHTML = renderInline(movie);
                 bindActions(state.panelHost);
             }
             bindActions(state.host);

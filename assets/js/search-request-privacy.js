@@ -6,8 +6,8 @@
     "gclid", "dclid", "gclsrc", "gbraid", "wbraid", "gad_source",
     "gad_campaignid", "_gl", "ved", "ei", "usg", "uact", "sa",
     "sourceid", "oq", "aqs", "sclient", "sxsrf", "sca_esv",
-    "iflsig", "gs_lcrp", "gs_lp", "ictx", "fbs", "biw", "bih",
-    "dpr", "cd", "cad", "rct", "esrc", "opi", "ref_src",
+    "iflsig", "gs_lcrp", "gs_lp", "ictx", "fbs",
+    "cd", "cad", "rct", "esrc", "opi", "ref_src",
     "ref_url", "srsltid", "gcl_aw", "gcl_dc", "fbclid", "msclkid"
   ]);
   const urlAttributes = new Set([
