@@ -279,3 +279,26 @@
     transition: none !important;
   }
 }
+
+
+/* Prevent common media and flex containers from forcing horizontal overflow. */
+:where(img, video, iframe, canvas, object, embed) {
+    max-width: 100%;
+}
+
+:where(
+    .home-inner,
+    .search-shell,
+    .stock-form,
+    .shortener-box,
+    .lang-row,
+    .ai-page,
+    .weather-page,
+    .chat-page,
+    .translator-page,
+    .stocks-page,
+    .shortener-page,
+    .games-page
+) {
+    min-width: 0;
+}

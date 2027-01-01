@@ -196,14 +196,15 @@
     color: var(--a);
   }
 
+  /* Native 360 navigation indicates selection with the label and icon color. */
   .mnav-btn.active::before {
-    content: "";
-    position: absolute;
-    top: 6px;
-    width: 22px;
-    height: 3px;
-    border-radius: 999px;
-    background: var(--a);
+    display: none;
+  }
+
+  .mnav-btn:focus-visible {
+    outline: 2px solid var(--a);
+    outline-offset: -4px;
+    border-radius: 12px;
   }
 
   .mnav-btn:active {
