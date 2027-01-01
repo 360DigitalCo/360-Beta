@@ -328,7 +328,7 @@ body.dark .settings-input {
     min-width: 0;
     max-width: calc(100vw - 32px);
     padding: 8px clamp(12px, 3vw, 26px);
-    font-size: clamp(36px, 8vw, 54px);
+    font-size: clamp(44px, 14vw, 54px);
     letter-spacing: clamp(.02em, .11em, .13em);
     line-height: 1;
     white-space: nowrap;
