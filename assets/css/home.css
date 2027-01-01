@@ -319,24 +319,14 @@ body.dark .settings-input {
 .logo-stage--celebration .logo-main {
     position: relative;
     z-index: 1;
-    width: 160px;
+    inline-size: 160px;
+    max-inline-size: calc(100vw - 104px);
     box-sizing: border-box;
-    padding-inline: 56px;
-}
-
-@media (min-width: 601px) and (max-width: 1024px) {
-    .logo-stage--celebration .logo-main {
-        width: 208px;
-        padding-inline: 50px;
-    }
-}
-
-@media (max-width: 600px) {
-    .logo-stage--celebration .logo-main {
-        width: 190px;
-        max-width: calc(100vw - 68px);
-        padding-inline: 46px;
-    }
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 0;
+    white-space: nowrap;
 }
 
 /* Keep the BETA logo's box radius identical to the master logo in every mode. */
