@@ -224,10 +224,52 @@
     }).catch(() => {});
   }
 
+  function enhanceMailMobile() {
+    const app = document.getElementById("mailApp");
+    if (!app) return;
+
+    document.body.classList.add("mail-page");
+
+    const toolbar = app.querySelector(".ml-toolbar");
+    if (!toolbar || toolbar.querySelector(".mail-mobile-folder-button")) return;
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "ml-toolbar-btn mail-mobile-folder-button";
+    button.setAttribute("aria-label", "Mail folders");
+    button.setAttribute("aria-expanded", "false");
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h6l2 2h10v9.5H3z"></path><path d="M3 6.5V5h7l2 2"></path></svg>';
+
+    const setOpen = open => {
+      app.classList.toggle("mail-mobile-folders-open", open);
+      button.setAttribute("aria-expanded", String(open));
+    };
+
+    button.addEventListener("click", event => {
+      event.stopPropagation();
+      setOpen(!app.classList.contains("mail-mobile-folders-open"));
+    });
+
+    app.addEventListener("click", event => {
+      if (event.target.closest(".mail-left")) return;
+      if (event.target.closest(".mail-mobile-folder-button")) return;
+      setOpen(false);
+    });
+
+    app.querySelector(".mail-left")?.addEventListener("click", event => {
+      if (event.target.closest(".folder-item, .mail-compose-btn, #mailSettingsBtn, #addCategoryBtnAlt, #addDomainBtn")) {
+        setOpen(false);
+      }
+    });
+
+    toolbar.prepend(button);
+  }
+
   function init() {
     buildTopBar();
     buildBottomNav();
     hookMailBadge();
+    enhanceMailMobile();
   }
 
   if (document.readyState === "loading") {
