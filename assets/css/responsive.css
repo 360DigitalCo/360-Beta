@@ -4,9 +4,9 @@
    ============================================================ */
 
 /* ============================================================
-   TABLET (601px – 1024px)
+   TABLET (641px – 1024px)
    ============================================================ */
-@media (min-width: 601px) and (max-width: 1024px) {
+@media (min-width: 641px) and (max-width: 1024px) {
   .sidebar { width: 200px; }
 
   .home-inner {
@@ -36,16 +36,70 @@
 }
 
 /* ============================================================
-   MOBILE (max 600px)
+   MOBILE (max 640px)
    ============================================================ */
-@media (max-width: 600px) {
+@media (max-width: 640px) {
 
-  /* Sidebar — fullscreen on mobile */
-  .sidebar {
-    width: 100vw;
-    height: 100vh;
-    padding: 24px 20px;
-    border-right: none;
+  /* The Android More drawer becomes a bottom sheet on phones. */
+  body .sidebar {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: auto;
+    max-height: min(76dvh, calc(100dvh - 80px));
+    padding: 12px 20px max(20px, env(safe-area-inset-bottom, 0px));
+    border: 1px solid var(--br);
+    border-bottom: 0;
+    border-radius: 24px 24px 0 0;
+    transform: translateY(105%);
+    transition: transform .24s cubic-bezier(.32,.72,0,1);
+    z-index: 300;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  body .sidebar.open { transform: translateY(0); }
+
+  body .sidebar::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 0 auto 12px;
+    border-radius: 99px;
+    background: var(--mut);
+    opacity: .45;
+    flex: 0 0 auto;
+  }
+
+  body .sidebar .sidebar-header { margin-bottom: 12px; }
+
+  body .sidebar .nav-list,
+  body .sidebar .nav-section {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  body .sidebar .nav-list { margin-top: 0; }
+  body .sidebar .nav-section-label { grid-column: 1 / -1; }
+
+  body .sidebar .nav-item {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    min-height: 48px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  body .sidebar .sidebar-footer {
+    padding-bottom: max(4px, env(safe-area-inset-bottom, 0px));
   }
 
   .sidebar .nav-list { gap: 8px; }
@@ -200,4 +254,40 @@
 @media (hover: none) and (pointer: coarse) {
   html, body, * { cursor: auto !important; }
   .cursor-dot, .cursor-trail { display: none !important; }
+}
+
+
+/* Mobile controls and content follow the practical sizing used in 360 Android. */
+@media (max-width: 640px) {
+  .auth-btn,
+  body .sidebar .nav-item,
+  body .settings-panel button,
+  body .settings-panel summary,
+  body .settings-panel select,
+  body .settings-panel input:not([type="checkbox"]):not([type="radio"]):not([type="color"]) {
+    min-height: 44px;
+  }
+
+  .page-template,
+  .app-template,
+  .app-template__workspace,
+  .app-template__main {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .page-template img,
+  .page-template video,
+  .app-template img,
+  .app-template video {
+    max-width: 100%;
+    height: auto;
+  }
+
+  input,
+  textarea,
+  select {
+    max-width: 100%;
+    font-size: 16px;
+  }
 }
