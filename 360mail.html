@@ -474,11 +474,10 @@ body.liquid-glass-mode .mail-root .mail-global-search {
   background: var(--mp-soft);
 }
 
-/* responsive.css uses 600px for mobile and mobile-nav.css adds a 56px bar
-   plus the device safe area. Keep the fixed Mail workspace above that bar. */
-@media (max-width: 600px) {
+/* The shared mobile shell switches at 640px and reserves a 64px bottom bar. */
+@media (max-width: 640px) {
   body.mail-page .mail-root {
-    bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
   }
   body.mail-page .mail-root input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]),
   body.mail-page .mail-root textarea,
@@ -1242,8 +1241,8 @@ body.mail-page #mailApp .mail-fab [data-octicon]{display:inline-flex}
 body.mail-page #mailApp .mrd-topbar{flex-wrap:wrap;overflow:visible;row-gap:6px}
 body.mail-page #mailApp #mailShortcutsBtn{display:none}
 }
-@media(max-width:600px){
-body.mail-page #mailApp{inset:0 0 calc(56px + env(safe-area-inset-bottom,0px))}
+@media(max-width:640px){
+body.mail-page #mailApp{inset:0 0 calc(64px + env(safe-area-inset-bottom,0px))}
 body.mail-page #mailApp .mail-app-header{padding-top:10px;flex-basis:104px}
 body.mail-page #mailApp .mail-app-header>.mail-header-actions{margin-right:104px}
 body.mail-page #mailApp .mail-app-brand span:not(.mail-brand-icon){display:none}
