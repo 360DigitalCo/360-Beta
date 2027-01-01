@@ -104,7 +104,7 @@
       el.className = 'mnav-btn' + (isActive ? ' active' : '');
       if (item.href) {
         el.href = item.href;
-        el.setAttribute('aria-current', isActive ? 'page' : undefined);
+        if (isActive) el.setAttribute('aria-current', 'page');
       }
       el.setAttribute('aria-label', item.label);
       el.innerHTML = item.svg + `<span>${item.label}</span>`;
