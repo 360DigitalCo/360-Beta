@@ -201,3 +201,81 @@
   html, body, * { cursor: auto !important; }
   .cursor-dot, .cursor-trail { display: none !important; }
 }
+
+
+/* ============================================================
+   360 MOBILE UI V2
+   Shared compact rules, Android-inspired control sizing,
+   safe-area handling, and stable homepage proportions.
+   ============================================================ */
+
+@media (max-width: 600px) {
+  html {
+    min-height: 100dvh;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .home-inner {
+    padding-top: calc(16px + env(safe-area-inset-top, 0px));
+  }
+
+  .logo-main {
+    width: fit-content;
+    max-width: calc(100vw - 32px);
+    box-sizing: border-box;
+    font-size: clamp(2.55rem, 13vw, 3.375rem);
+    line-height: 1;
+    letter-spacing: clamp(.02em, .5vw, .08em);
+    padding-inline: clamp(10px, 3vw, 18px);
+    white-space: nowrap;
+  }
+
+  .home-inner .clock-pill,
+  .home-inner .weather-chip {
+    max-width: calc(100vw - 32px);
+  }
+
+  .home-inner #search-form,
+  .home-inner .search-shell {
+    max-width: calc(100vw - 28px);
+  }
+
+  .settings-panel {
+    box-sizing: border-box;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+
+  button,
+  input,
+  select,
+  textarea,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .logo-main:hover {
+    transform: none !important;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .logo-main:hover {
+    transform: scale(1.04) rotate(1deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-main,
+  .mobile-topbar-action,
+  .mnav-btn {
+    transition: none !important;
+  }
+}

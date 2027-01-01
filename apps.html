@@ -116,6 +116,79 @@
     }
   </style>
 <meta content="Explore 360 apps for productivity, communication, creativity, music, maps, notes, mail and more." name="description"/><meta content="index, follow" name="robots"/><meta content="website" property="og:type"/><meta content="360 Apps — Productivity, Communication &amp; More" property="og:title"/><meta content="Explore 360 apps for productivity, communication, creativity, music, maps, notes, mail and more." property="og:description"/><meta content="https://360-search.com/apps.html" property="og:url"/><meta content="360" property="og:site_name"/><meta content="summary" name="twitter:card"/><meta content="360 Apps — Productivity, Communication &amp; More" name="twitter:title"/><meta content="Explore 360 apps for productivity, communication, creativity, music, maps, notes, mail and more." name="twitter:description"/><link href="https://360-search.com/apps.html" rel="canonical"/><link rel="stylesheet" href="/assets/css/mobile-nav.css">
+
+<style>
+  @media (max-width: 600px) {
+    .apps-page {
+      width: 100%;
+      max-width: 900px;
+      box-sizing: border-box;
+      padding: calc(16px + env(safe-area-inset-top, 0px)) 14px calc(30px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .apps-page h2 {
+      font-size: 20px;
+      margin-bottom: 6px;
+    }
+
+    .apps-subtitle {
+      margin-bottom: 20px;
+    }
+
+    .apps-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .app-card {
+      min-width: 0;
+      min-height: 156px;
+      padding: 18px 12px;
+      border-radius: 14px;
+      gap: 8px;
+    }
+
+    .app-icon,
+    .app-icon img {
+      width: 38px;
+      height: 38px;
+      min-height: 38px;
+      font-size: 34px;
+    }
+
+    .app-title {
+      font-size: 14px;
+      line-height: 1.2;
+    }
+
+    .app-desc {
+      font-size: 11.5px;
+      line-height: 1.4;
+    }
+
+    .app-badge {
+      top: 8px;
+      right: 8px;
+      max-width: calc(100% - 16px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 9px;
+    }
+  }
+
+  @media (min-width: 601px) and (max-width: 900px) {
+    .apps-page {
+      max-width: 90vw;
+      padding-inline: 18px;
+    }
+
+    .apps-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>
+
 </head>
 <body>
 <div class="cursor-dot"></div>

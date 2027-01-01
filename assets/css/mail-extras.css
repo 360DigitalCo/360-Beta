@@ -80,3 +80,167 @@ body.mail-page .mail-global-search input { text-overflow: ellipsis; }
 @media (max-width: 900px) {
   body.mail-page #mailApp .mail-global-search kbd { display: none; }
 }
+
+
+/* ============================================================
+   360 MAIL MOBILE WORKSPACE
+   The Android mail experience maps to a full-width message list,
+   a folder sheet, a persistent compose action, and a stacked
+   reading view on compact screens.
+   ============================================================ */
+
+@media (max-width: 720px) {
+  body.mail-page #mailApp {
+    inset: calc(56px + env(safe-area-inset-top, 0px)) 0 calc(64px + env(safe-area-inset-bottom, 0px)) 0;
+  }
+
+  body.mail-page #mailApp .mail-left {
+    position: fixed;
+    inset: auto 0 calc(64px + env(safe-area-inset-bottom, 0px)) 0;
+    width: auto;
+    max-height: min(78dvh, 620px);
+    padding: 14px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    border: 1px solid var(--br);
+    border-bottom: 0;
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -14px 40px rgba(15,23,42,.18);
+    transform: translateY(calc(100% + 16px));
+    transition: transform .22s cubic-bezier(.2,.75,.25,1);
+    z-index: 340;
+  }
+
+  body.dark .mail-left {
+    box-shadow: 0 -14px 40px rgba(0,0,0,.35);
+  }
+
+  body.mail-page #mailApp.mail-mobile-folders-open .mail-left {
+    transform: translateY(0);
+  }
+
+  body.mail-page #mailApp .mail-list-panel {
+    width: 100%;
+    min-width: 0;
+    border-right: 0;
+  }
+
+  body.mail-page #mailApp .mail-compose-btn {
+    width: 100%;
+    height: 48px;
+    min-height: 48px;
+    justify-content: center;
+    border-radius: 13px;
+    margin: 0 0 10px;
+  }
+
+  body.mail-page #mailApp .mail-left .folder-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 4px 6px;
+  }
+
+  body.mail-page #mailApp .mail-left .folder-item {
+    width: 100%;
+    height: auto;
+    min-height: 46px;
+    margin-bottom: 4px;
+    justify-content: flex-start;
+    gap: 9px;
+    padding: 9px 12px;
+  }
+
+  body.mail-page #mailApp .mail-left .fi-name,
+  body.mail-page #mailApp .mail-left .folder-reload-btn,
+  body.mail-page #mailApp .mail-left .folder-del-btn,
+  body.mail-page #mailApp .mail-left .mail-address-pill,
+  body.mail-page #mailApp .mail-left .mail-security-strip,
+  body.mail-page #mailApp .mail-left .domain-list,
+  body.mail-page #mailApp .mail-left #addDomainBtn,
+  body.mail-page #mailApp .mail-left #addCategoryBtnAlt {
+    display: flex;
+  }
+
+  body.mail-page #mailApp .mail-left .folder-reload-btn,
+  body.mail-page #mailApp .mail-left .folder-del-btn {
+    margin-left: auto;
+  }
+
+  body.mail-page #mailApp .mail-left .folder-section-gap {
+    height: 4px;
+  }
+
+  body.mail-page #mailApp .mail-left .domain-list {
+    flex-direction: column;
+  }
+
+  body.mail-page #mailApp .mail-left .mail-address-pill {
+    margin: 8px 0 6px;
+  }
+
+  body.mail-page #mailApp .ml-toolbar {
+    padding: 8px 12px;
+    gap: 6px;
+  }
+
+  body.mail-page #mailApp .ml-search-wrap {
+    min-width: 0;
+  }
+
+  body.mail-page #mailApp .ml-tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  body.mail-page #mailApp .ml-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  body.mail-page #mailApp .ml-tab {
+    min-width: 110px;
+  }
+
+  body.mail-page #mailApp .mail-item {
+    min-height: 64px;
+    padding: 10px 12px;
+  }
+
+  body.mail-page #mailApp .mail-read-body {
+    padding: 18px 14px calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.mail-page #mailApp .mail-read-actions {
+    padding: 8px 12px;
+  }
+
+  body.mail-page #mailApp .mrd-subject-row,
+  body.mail-page #mailApp .mrd-sender-row {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  body.mail-page #mailApp .compose-box {
+    width: min(100vw - 16px, 720px);
+    max-height: calc(100dvh - 16px);
+    margin: 8px;
+    border-radius: 16px;
+  }
+
+  body.mail-page #mailApp .compose-footer {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.mail-page #mailApp .mail-mobile-folder-button {
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.mail-page #mailApp .mail-left {
+    transition: none;
+  }
+}
